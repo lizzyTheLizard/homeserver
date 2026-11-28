@@ -6,11 +6,9 @@ Renovate creates branches for outdated dependencies but opens no pull request fo
 
 ## What Changes
 
-- Renovate does not create a branch for an update until the release is at least one day old (`internalChecksFilter: 'strict'`).
-- Renovate opens the pull request as soon as the branch exists (the default `prCreation: 'immediate'`, no longer overridden with `not-pending`), so it no longer waits for a check that cannot run before the pull request.
+- Renovate opens a pull request as soon as it finds an update, also for a release younger than a day, by no longer overriding `prCreation` with `not-pending` (the default `immediate` applies). Such a pull request may fail its install, because pnpm refuses versions younger than a day, until the release is old enough; it then merges after its "Quality Gate" passed.
 - Every major update gets a commit message prefix and a pull request header saying that it is a major update and needs a manual merge (a package rule for `major`, placed before the PostgreSQL rule, which keeps its own more specific warning).
-- The settings `prCreation`, `platformAutomerge` and `prHourlyLimit` are removed; Renovate's defaults (`immediate`, `true`, 2 per hour) apply.
-- The branch limit that only existed to hold the branches waiting for their minimum age (`branchConcurrentLimit`) is removed, because such branches no longer exist.
+- The settings `prCreation`, `platformAutomerge` and `prHourlyLimit` are removed; Renovate's defaults (`immediate`, `true`, 2 per hour) apply. `branchConcurrentLimit` is removed too: it only held branches that waited for their minimum age, and such branches have a pull request now.
 
 ## Capabilities
 
@@ -18,9 +16,10 @@ Renovate creates branches for outdated dependencies but opens no pull request fo
 
 ### Modified Capabilities
 
-- `pipeline`: updates are proposed as soon as their release is old enough and no longer wait for a status check that cannot run before the pull request exists; waiting updates no longer exist as branches.
+- `pipeline`: updates are proposed immediately instead of waiting for their minimum age or a status check that cannot run before the pull request exists; major updates are marked for manual merge.
 
 ## Impact
 
 - `.github/renovate.json5` only. No code, no workflow and no image change.
 - The updates currently waiting in the dependency dashboard get their pull requests on the first Renovate run after the merge.
+- A pull request for a release younger than a day can be red until the release is old enough and the pipeline runs again.

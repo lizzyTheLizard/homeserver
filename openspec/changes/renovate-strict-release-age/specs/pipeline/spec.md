@@ -2,7 +2,7 @@
 
 ### Requirement: Renovate opens pull requests for outdated dependencies and images
 
-Renovate SHALL check the npm/pnpm packages, the GitHub Actions and the Docker images referenced by every Dockerfile and by the docker-compose file daily and open one pull request per dependency update, only for versions at least one day old, including major versions. A pull request SHALL be opened as soon as its version is old enough and SHALL NOT wait for a status check that can only run once the pull request exists. Dependabot SHALL NOT open version-update pull requests.
+Renovate SHALL check the npm/pnpm packages, the GitHub Actions and the Docker images referenced by every Dockerfile and by the docker-compose file daily and open one pull request per dependency update, including major versions. A pull request SHALL be opened as soon as Renovate finds the update, also for a version younger than one day, and SHALL NOT wait for a status check that can only run once the pull request exists. Dependabot SHALL NOT open version-update pull requests.
 
 #### Scenario: Every Dockerfile is covered
 - **WHEN** a Dockerfile exists in `services/web`, `services/wichteln`, `services/dev-machine` or `services/backup`
@@ -32,22 +32,26 @@ Renovate SHALL check the npm/pnpm packages, the GitHub Actions and the Docker im
 - **WHEN** Renovate opens the pull request for a new major version of `postgres`
 - **THEN** it carries the data migration warning and not the generic major update warning
 
-#### Scenario: An old enough update gets its pull request without waiting
-- **WHEN** a release is at least one day old and merges to main keep happening
-- **THEN** the pull request for it is opened in the next Renovate run without anyone selecting it in the dependency dashboard
+#### Scenario: An update gets its pull request without waiting
+- **WHEN** Renovate finds an update and merges to main keep happening
+- **THEN** the pull request for it is opened in that Renovate run, without anyone selecting it in the dependency dashboard
 
-#### Scenario: A too young release gets no pull request
+#### Scenario: A very young release gets a pull request that merges only after it passed
 - **WHEN** a release is less than one day old
-- **THEN** no pull request is opened for it until it is one day old
+- **THEN** a pull request is opened for it, and it is merged only after its "Quality Gate" passed
 
-### Requirement: Updates waiting for their minimum age do not block other updates
+## ADDED Requirements
 
-Updates whose release is not yet old enough SHALL NOT use up the limit of open pull requests or of branches, so other updates are still proposed. The number of open pull requests SHALL stay limited.
+### Requirement: The number of open Renovate pull requests stays limited
 
-#### Scenario: Many updates wait for their minimum age
-- **WHEN** more updates are waiting for their minimum release age than the limit of open pull requests allows
-- **THEN** further updates are still proposed and are not held back as rate-limited
+The number of open Renovate pull requests SHALL stay limited, so that the pipeline runs they cause after each merge stay bounded.
 
 #### Scenario: Open pull requests stay limited
 - **WHEN** more updates are ready than the limit of open pull requests allows
 - **THEN** only that many pull requests are open at once and the rest follow as they merge
+
+## REMOVED Requirements
+
+### Requirement: Updates waiting for their minimum age do not block other updates
+**Reason**: Updates whose release is not yet old enough no longer wait as branches without a pull request; they get a pull request at once, so there is nothing that waits and uses up a branch limit.
+**Migration**: The limit on open pull requests is kept as its own requirement, "The number of open Renovate pull requests stays limited".
