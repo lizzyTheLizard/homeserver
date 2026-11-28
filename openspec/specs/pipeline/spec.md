@@ -112,7 +112,7 @@ Every `FROM` instruction in the repository's Dockerfiles that loads an image fro
 
 ### Requirement: Renovate opens pull requests for outdated dependencies and images
 
-Renovate SHALL check the npm/pnpm packages, the GitHub Actions and the Docker images referenced by every Dockerfile and by the docker-compose file daily and open one pull request per dependency update, only for versions at least one day old, including major versions. Dependabot SHALL NOT open version-update pull requests.
+Renovate SHALL check the npm/pnpm packages, the GitHub Actions and the Docker images referenced by every Dockerfile and by the docker-compose file daily and open one pull request per dependency update, only for versions at least one day old, including major versions. The one-day age SHALL match the cooldown of the package manager, so that no pull request fails because of it. Dependabot SHALL NOT open version-update pull requests.
 
 #### Scenario: Every Dockerfile is covered
 - **WHEN** a Dockerfile exists in `services/web`, `services/wichteln`, `services/dev-machine` or `services/backup`
@@ -134,13 +134,29 @@ Renovate SHALL check the npm/pnpm packages, the GitHub Actions and the Docker im
 - **WHEN** Renovate opens the pull request for a new major version of `postgres`
 - **THEN** its title starts with a warning that a data migration is required and its description starts with a warning not to merge before the migration and the upgrade of the backup image's PostgreSQL client are done
 
-### Requirement: Patch and minor dependency updates merge automatically and stay current with main
+#### Scenario: A major update is marked for manual merge
+- **WHEN** Renovate opens the pull request for a major update other than `postgres`
+- **THEN** its title starts with a warning that it is a major update and its description starts with a warning that it is not merged automatically and needs a manual merge
 
-Renovate pull requests for patch and minor updates SHALL be merged automatically once the required "Quality Gate" passed, while the main branch keeps requiring pull requests to be up to date with main. Renovate SHALL bring a pull request that is behind main up to date by rebasing it, and SHALL rebase one that conflicts with main, so that every such pull request eventually merges without manual action regardless of how many are open. Major updates SHALL NOT be merged automatically. No workflow of this repository except the Renovate workflow SHALL push to a Renovate branch.
+#### Scenario: The PostgreSQL warning stays specific
+- **WHEN** Renovate opens the pull request for a new major version of `postgres`
+- **THEN** it carries the data migration warning and not the generic major update warning
+
+#### Scenario: A young release gets no pull request yet
+- **WHEN** a release is less than one day old
+- **THEN** no branch and no pull request exist for it until it is one day old
+
+#### Scenario: An old enough update gets its pull request
+- **WHEN** a release is at least one day old
+- **THEN** its pull request is opened in the next Renovate run without anyone selecting it in the dependency dashboard, and its pipeline does not fail because of the release age
+
+### Requirement: Patch and minor dependency updates merge automatically
+
+Renovate pull requests for patch and minor updates SHALL be merged automatically once the required "Quality Gate" passed. The main branch SHALL NOT require pull requests to be up to date with main, so a merge does not make the other pull requests run their pipeline again. Renovate SHALL rebase a pull request that conflicts with main. Major updates SHALL NOT be merged automatically. No workflow of this repository except the Renovate workflow SHALL push to a Renovate branch.
 
 #### Scenario: Several updates are open
 - **WHEN** several patch or minor update pull requests are open and one of them merges
-- **THEN** the others are rebased onto the new main without waiting for the next daily run, run the pipeline again and merge once it passed
+- **THEN** the others are not rebased or tested again because of it and merge once their own "Quality Gate" passed
 
 #### Scenario: An update conflicts with main
 - **WHEN** a merge to main leaves another update pull request with a merge conflict
@@ -154,18 +170,6 @@ Renovate pull requests for patch and minor updates SHALL be merged automatically
 - **WHEN** the "Quality Gate" of an update pull request fails
 - **THEN** it is not merged and stays open
 
-### Requirement: Updates waiting for their minimum age do not block other updates
-
-Renovate branches that exist only because their release is not yet old enough SHALL NOT use up the limit of open pull requests, so other updates are still proposed. The number of open pull requests SHALL stay limited.
-
-#### Scenario: Many updates wait for their minimum age
-- **WHEN** more updates are waiting for their minimum release age than the limit of open pull requests allows
-- **THEN** further updates are still proposed and are not held back as rate-limited
-
-#### Scenario: Open pull requests stay limited
-- **WHEN** more updates are ready than the limit of open pull requests allows
-- **THEN** only that many pull requests are open at once and the rest follow as they merge
-
 ### Requirement: Tool versions pinned in Dockerfiles are kept current by Renovate
 
 Tools that a Dockerfile installs from outside its base image or a package manager manifest, such as command-line tools downloaded as release archives or installed globally with npm, SHALL be pinned to an exact version in the Dockerfile in a way Renovate recognizes, so that Renovate opens a pull request when a newer version is released. A tool that is run only to look up or install operating-system packages, such as Playwright's dependency installer, MAY use its current release.
@@ -177,30 +181,6 @@ Tools that a Dockerfile installs from outside its base image or a package manage
 #### Scenario: No tool follows a floating version
 - **WHEN** a Dockerfile installs a tool that stays in the image
 - **THEN** it installs an exact version and not `latest`
-
-### Requirement: Renovate runs as a GitHub Actions workflow
-
-Renovate SHALL run as a workflow of this repository, using the repository's Renovate configuration, and no other Renovate instance (such as the hosted Renovate GitHub App) SHALL act on the repository. The workflow SHALL run every night, after every push to the main branch, and when started by hand, and the repository's Renovate configuration SHALL NOT restrict when it may act. Runs SHALL NOT overlap. The workflow SHALL authenticate with a token from the repository secret `RENOVATE_TOKEN` so that branch pushes and merges made by Renovate start the pipeline, and SHALL NOT open an onboarding pull request.
-
-#### Scenario: Nightly run
-- **WHEN** the nightly schedule fires
-- **THEN** the Renovate workflow runs and opens or updates pull requests for outdated dependencies
-
-#### Scenario: A merge to main triggers a run
-- **WHEN** a commit is pushed to the main branch, for example by merging a Renovate pull request
-- **THEN** the Renovate workflow runs and rebases the open Renovate pull requests that are now behind main, at any time of day
-
-#### Scenario: A run can be started by hand
-- **WHEN** the owner dispatches the Renovate workflow at any time of day
-- **THEN** it runs immediately, optionally with a debug log level, and opens or updates pull requests without waiting for a time window
-
-#### Scenario: Runs do not overlap
-- **WHEN** a run is in progress and another is triggered
-- **THEN** the second waits until the first has finished
-
-#### Scenario: Renovate pull requests run the pipeline
-- **WHEN** Renovate pushes a branch or merges a pull request
-- **THEN** the pipeline starts for it, because the push was made with `RENOVATE_TOKEN` and not with `GITHUB_TOKEN`
 
 ### Requirement: Pull requests and merges to main run separate pipelines
 
@@ -365,3 +345,27 @@ The Renovate workflow SHALL author its commits with the owner's GitHub noreply i
 #### Scenario: No default-author warning
 - **WHEN** a Renovate run starts
 - **THEN** its log contains no warning about the default `gitAuthor` address
+
+### Requirement: Renovate runs nightly and by hand as a GitHub Actions workflow
+
+Renovate SHALL run as a workflow of this repository, using the repository's Renovate configuration, and no other Renovate instance (such as the hosted Renovate GitHub App) SHALL act on the repository. The workflow SHALL run every night and when started by hand, and the repository's Renovate configuration SHALL NOT restrict when it may act. Runs SHALL NOT overlap. The workflow SHALL authenticate with a token from the repository secret `RENOVATE_TOKEN` so that branch pushes and merges made by Renovate start the pipeline, and SHALL NOT open an onboarding pull request.
+
+#### Scenario: Nightly run
+- **WHEN** the nightly schedule fires
+- **THEN** the Renovate workflow runs and opens or updates pull requests for outdated dependencies
+
+#### Scenario: A merge to main starts no run
+- **WHEN** a commit is pushed to the main branch, for example by merging a Renovate pull request
+- **THEN** the Renovate workflow does not run; the next nightly or manual run continues
+
+#### Scenario: A run can be started by hand
+- **WHEN** the owner dispatches the Renovate workflow at any time of day
+- **THEN** it runs immediately, optionally with a debug log level, and opens or updates pull requests without waiting for a time window
+
+#### Scenario: Runs do not overlap
+- **WHEN** a run is in progress and another is triggered
+- **THEN** the second waits until the first has finished
+
+#### Scenario: Renovate pull requests run the pipeline
+- **WHEN** Renovate pushes a branch or merges a pull request
+- **THEN** the pipeline starts for it, because the push was made with `RENOVATE_TOKEN` and not with `GITHUB_TOKEN`

@@ -3,9 +3,6 @@ on:
   schedule:
     # 03:00 UTC is 04:00 or 05:00 in Zurich; the timing of all runs is decided here, renovate.json5 has no schedule
     - cron: "0 3 * * *"
-  push:
-    # Under the strict ruleset every merge leaves the other pull requests behind main; Renovate rebases them
-    branches: [main]
   workflow_dispatch:
     inputs:
       log-level:

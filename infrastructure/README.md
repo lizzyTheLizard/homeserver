@@ -471,7 +471,7 @@ A mail that cannot be sent is only logged; it never fails a backup.
     removed. Deploys on the host are serialised with `flock`.
 - **Dependency updates (Renovate):** the workflow `.github/workflows/renovate.yml`
   runs Renovate with the policy in `.github/renovate.json5`. It runs every night
-  at 03:00 UTC, after every push to `main` and on demand
+  at 03:00 UTC and on demand
   (`gh workflow run renovate.yml -f log-level=debug`, then `gh run watch`; the
   log of each run is in the Actions tab). The workflow triggers are the only
   timing, `renovate.json5` has no schedule, so every run may open and update
@@ -483,13 +483,12 @@ A mail that cannot be sent is only logged; it never fails a backup.
   and merge after "Quality Gate" passed; major updates stay open for manual
   review, and `postgres` major updates are ignored (they need a data migration
   and a matching client in `services/backup/Dockerfile`). The `main` ruleset
-  requires branches to be up to date, so after every merge the run on `main`
-  rebases the remaining pull requests; at most 5 are open at a time to keep the
-  re-runs small. Nothing else may push to a `renovate/*` branch, or Renovate
-  stops rebasing it. A stuck pull request is rebased with the rebase checkbox
-  in its description (or the Dependency Dashboard issue) at the next run, so
-  dispatch the workflow to do it right away, or close it so that Renovate
-  recreates it. The workflow authenticates with the Actions secret
+  does not require branches to be up to date, so Renovate only rebases a pull
+  request that conflicts with `main`. Nothing else may push to a `renovate/*`
+  branch, or Renovate stops rebasing it. A stuck pull request is rebased with
+  the rebase checkbox in its description (or the Dependency Dashboard issue) at
+  the next run, so dispatch the workflow to do it right away, or close it so
+  that Renovate recreates it. The workflow authenticates with the Actions secret
   `RENOVATE_TOKEN`, not `GITHUB_TOKEN`, because pushes and merges made with
   `GITHUB_TOKEN` start no pipeline run. The token is a fine-grained personal
   access token limited to this repository with read/write access to contents,
