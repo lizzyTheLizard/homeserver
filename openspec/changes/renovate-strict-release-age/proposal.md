@@ -2,13 +2,14 @@
 
 ## Why
 
-Renovate creates branches for outdated dependencies but opens no pull request for them. With `prCreation: 'not-pending'` it waits for a real status check on the branch. The only status on a Renovate branch is its own `renovate/stability-days`, and the "Pull request" pipeline runs only once a pull request exists, so Renovate treats the branch as pending until it is 25 hours old (`prNotPendingHours`). Every merge to main makes Renovate rebase all branches (`rebaseWhen: 'behind-base-branch'`), which resets that age, so the pull requests are never opened unless someone ticks them in the dashboard.
+Renovate creates branches for outdated dependencies but opens no pull request for them. With `prCreation: 'not-pending'` it waits for a real status check that cannot exist before the pull request, and holds the branch for 25 hours; because the `main` ruleset requires up-to-date branches, every merge makes Renovate rebase all branches, which resets that age, so the pull requests are never opened. The rebase churn (`rebaseWhen`, the `push: main` trigger, the pull request and branch limits) exists only because of that ruleset.
 
 ## What Changes
 
-- Renovate opens a pull request as soon as it finds an update, also for a release younger than a day, by no longer overriding `prCreation` with `not-pending` (the default `immediate` applies). Such a pull request may fail its install, because pnpm refuses versions younger than a day, until the release is old enough; it then merges after its "Quality Gate" passed.
-- Every major update gets a commit message prefix and a pull request header saying that it is a major update and needs a manual merge (a package rule for `major`, placed before the PostgreSQL rule, which keeps its own more specific warning).
-- The settings `prCreation`, `platformAutomerge` and `prHourlyLimit` are removed; Renovate's defaults (`immediate`, `true`, 2 per hour) apply. `branchConcurrentLimit` is removed too: it only held branches that waited for their minimum age, and such branches have a pull request now.
+- The `main` ruleset no longer requires branches to be up to date (a setting in GitHub, done by the owner). Renovate then rebases only a pull request that conflicts with `main`.
+- The Renovate workflow no longer runs after every push to `main`; it runs nightly and by hand.
+- `.github/renovate.json5` is reduced to the defaults plus: `minimumReleaseAge: '1 day'` with `internalChecksFilter: 'strict'` (the same cooldown as pnpm, so no branch or pull request exists before the release is old enough and the install never fails on it), automerge for minor and patch, and the existing labelling of major updates (a generic rule, and the more specific PostgreSQL rule after it). `prCreation`, `rebaseWhen`, `prConcurrentLimit`, `branchConcurrentLimit`, `platformAutomerge` and `prHourlyLimit` are removed.
+- The operations documentation is updated accordingly.
 
 ## Capabilities
 
@@ -16,10 +17,10 @@ Renovate creates branches for outdated dependencies but opens no pull request fo
 
 ### Modified Capabilities
 
-- `pipeline`: updates are proposed immediately instead of waiting for their minimum age or a status check that cannot run before the pull request exists; major updates are marked for manual merge.
+- `pipeline`: pull requests are opened once a release is old enough and merge automatically for patch and minor updates without a rebase after every merge; the Renovate workflow no longer runs on pushes to `main`; major updates are marked for manual merge.
 
 ## Impact
 
-- `.github/renovate.json5` only. No code, no workflow and no image change.
+- `.github/renovate.json5`, `.github/workflows/renovate.yml`, `infrastructure/README.md`.
+- Outside the repository, the owner turns off "Require branches to be up to date before merging" in the `main` ruleset. A pull request is then tested against the `main` it was branched from, not the newest one.
 - The updates currently waiting in the dependency dashboard get their pull requests on the first Renovate run after the merge.
-- A pull request for a release younger than a day can be red until the release is old enough and the pipeline runs again.

@@ -1,12 +1,9 @@
 {
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   extends: ['config:recommended', 'customManagers:dockerfileVersions'],
-  // Renovate sets the status renovate/stability-days and arms automerge only for a release this old. A pull request is still opened at once; pnpm refuses a younger version, so its install fails until the release is old enough (a re-run or rebase then fixes it)
+  // The same one-day cooldown as pnpm: with 'strict' no branch or pull request exists before the release is old enough, so the install never fails on it
   minimumReleaseAge: '1 day',
-  // Every merge must be tested on top of the current main (strict ruleset), so a pull request is rebased as soon as it is behind
-  rebaseWhen: 'behind-base-branch',
-  // Each merge makes the other open pull requests behind and they are re-tested; the limit bounds that
-  prConcurrentLimit: 5,
+  internalChecksFilter: 'strict',
   packageRules: [
     {
       matchUpdateTypes: ['minor', 'patch'],
