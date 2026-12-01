@@ -219,7 +219,7 @@ jobs:
       - name: Create placeholder TLS certificates
         # nginx refuses to start without the certificates that certbot issues on the real host
         run: |
-          for host in dev logs www wichteln; do
+          for host in dev logs www wichteln auth; do
             dir="infrastructure/certbot/conf/live/$host.gutschi.site"
             mkdir -p "$dir"
             openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=$host.gutschi.site" \

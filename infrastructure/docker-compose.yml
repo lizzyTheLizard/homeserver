@@ -19,6 +19,8 @@ services:
         condition: service_healthy
       wichteln:
         condition: service_started
+      auth:
+        condition: service_started
     healthcheck:
       test: ['CMD', 'wget', '-q', '-Y', 'off', '-O', '/dev/null', 'http://127.0.0.1/health']
       interval: 30s
@@ -104,6 +106,21 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
+
+  auth:
+    container_name: Auth
+    image: casbin/casdoor:v4.33.0
+    restart: unless-stopped
+    environment:
+      runmode: prod
+      origin: https://auth.gutschi.site
+      driverName: postgres
+      dataSourceName: user=homeserver password=${PROD_DB_PASSWORD} host=postgresprod port=5432 sslmode=disable dbname=homeserver
+      dbName: homeserver
+      tableNamePrefix: auth_
+    depends_on:
+      postgresprod:
+        condition: service_healthy
 
   postgresprod:
     container_name: Database
