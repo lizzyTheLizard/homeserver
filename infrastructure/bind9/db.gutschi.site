@@ -1,6 +1,6 @@
 $TTL 300
 @       IN      SOA     ns.gutschi.site. noc.gutschi.site. (
-                        2026112601  ; serial
+                        2026120101  ; serial
                         3600        ; refresh
                         600         ; retry
                         604800      ; expire
@@ -18,5 +18,6 @@ dev     IN      A       __HOST_IP__
 logs    IN      A       __HOST_IP__
 www     IN A      __HOST_IP__
 wichteln IN A     __HOST_IP__
+auth    IN      A       __HOST_IP__
 _dmarc  IN      TXT     "v=DMARC1; p=quarantine; rua=mailto:dmarc-reports@gutschi.site; ruf=mailto:dmarc-forensics@gutschi.site"
 autodiscover IN  CNAME   autodiscover.outlook.com.

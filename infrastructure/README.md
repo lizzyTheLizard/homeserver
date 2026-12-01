@@ -26,6 +26,7 @@ workflows and pulled onto the server at deploy time (see [§6.8](#68-deploying--
 | App (prod)      | `applicationprod` (`Prod-Application`)       | `ghcr.io/lizzythelizard/homeserver-web:latest`                        |
 | WhatsApp (WAHA) | `waha` (`WAHA`), dev: `wahadev` (`DEV-WAHA`) | `devlikeapro/waha:latest-2026.10.1` (upstream image; not built by us) |
 | Wichteln app    | `wichteln` (`Wichteln`)                      | `ghcr.io/lizzythelizard/homeserver-wichteln:latest`                   |
+| Casdoor (auth)  | `auth` (`Auth`)                              | `casbin/casdoor:v4.33.0`                                              |
 | Prod database   | `postgresprod` (`Prod-Database`)             | `postgres:16-alpine`                                                  |
 | Dev database    | `postgresdev` (`Dev-Database`)               | `postgres:16-alpine`                                                  |
 | Front TLS proxy | `nginx` (`Nginx`)                            | `nginx:alpine`                                                        |
@@ -48,6 +49,7 @@ workflows and pulled onto the server at deploy time (see [§6.8](#68-deploying--
   | --------------------------- | ---------- | ---------------------------- | ---------------------- |
   | `www.gutschi.site:443`      | —          | `applicationprod:3000`       | The application        |
   | `wichteln.gutschi.site:443` | —          | `wichteln:3000`              | Wichteln app           |
+  | `auth.gutschi.site:443`     | —          | `auth:8000`                  | Casdoor (login / SSO)  |
   | `dev.gutschi.site:443`      | —          | `dev-machine:3000`           | Dev app (when running) |
   | `dev.gutschi.site:8443`     | dev        | `caddy` → `dev-machine:8080` | VS Code (code-server)  |
   | `dev.gutschi.site:8445`     | dev        | `caddy` → `dev-machine:6006` | Storybook              |
@@ -55,7 +57,7 @@ workflows and pulled onto the server at deploy time (see [§6.8](#68-deploying--
   | `www.gutschi.site:8443`     | admin      | `caddy` → `pgwebprod:8081`   | Prod DB web UI         |
 
 - **`bind9`** is the authoritative DNS for `gutschi.site`, so the subdomains
-  (`www`, `dev`, `logs`, `wichteln`) resolve to the home server. Its zone template
+  (`www`, `dev`, `logs`, `wichteln`, `auth`) resolve to the home server. Its zone template
   (`bind9/db.gutschi.site`) is rendered with `HOST_IP` substituted at start.
 - **`certbot`** issues and auto-renews Let's Encrypt certificates into
   `./certbot/conf`; nginx reloads every 6h to pick up renewed certs.
@@ -107,6 +109,12 @@ prefixed) and has its own secrets. The three `WICHTELN_*` values in
   admin area.
 
 Without them the `wichteln` container reports unhealthy and returns `503`.
+
+Casdoor (`auth`, <https://auth.gutschi.site>) also uses the production database, with
+its tables prefixed `auth_`. Its connection comes from `AUTH_DB_USER` and
+`AUTH_DB_PASSWORD` in `.env` (by default the `homeserver` role, so the password equals
+`PROD_DB_PASSWORD`). Its initial admin login is `built-in/admin` / `123`: **change it
+immediately** after the first start. The `auth_*` tables are part of the nightly backup.
 
 For local development against `postgresdev`, the Wichteln app shares the dev
 `homeserver` database (no separate database to create). `pnpm dev` starts it on
@@ -222,6 +230,12 @@ docker run --rm \
   -v "$PWD/certbot/www:/var/www/certbot" \
   -p 80:80 \
   certbot/certbot certonly --standalone -d wichteln.gutschi.site
+# Casdoor has its own certificate lineage too:
+docker run --rm \
+  -v "$PWD/certbot/conf:/etc/letsencrypt" \
+  -v "$PWD/certbot/www:/var/www/certbot" \
+  -p 80:80 \
+  certbot/certbot certonly --standalone -d auth.gutschi.site
 docker compose up -d           # now nginx has certs and can start
 ```
 
@@ -234,6 +248,10 @@ running webroot instead of stopping everything:
 docker compose run --rm --entrypoint certbot certbot certonly \
   --webroot -w /var/www/certbot -d wichteln.gutschi.site
 ```
+
+The same applies to `auth.gutschi.site` (`-d auth.gutschi.site`): its certificate must
+exist before the nginx configuration referencing it is deployed, and its DNS record
+must already resolve.
 
 The certs land in `./certbot/conf/live/<domain>/` and are picked up by nginx.
 `nginx` also serves the ACME challenge at `:80/.well-known/acme-challenge/`, so
