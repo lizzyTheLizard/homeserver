@@ -6,8 +6,8 @@
 
 ## 2. Casdoor service
 
-- [ ] 2.1 Choose the exact current stable `casbin/casdoor` tag and verify by `docker run` whether the image has `wget` for the healthcheck.
-- [x] 2.2 Add the `auth` service (container `Auth`, restart `unless-stopped`, image pinned, no published ports, `depends_on` `postgresprod` healthy, env `driverName`, `dataSourceName` using the `homeserver` role and `${PROD_DB_PASSWORD}`, `dbName`, `tableNamePrefix: auth_`, `origin`, `runmode`, healthcheck) to `infrastructure/docker-compose.yml`; verify with `docker compose config` and that the stack starts with the service healthy and `auth_*` tables present in the database.
+- [x] 2.1 Choose the exact current stable `casbin/casdoor` tag and confirm from the Casdoor documentation that the image ships its own healthcheck, so none is declared in compose.
+- [x] 2.2 Add the `auth` service (container `Auth`, restart `unless-stopped`, image pinned, no published ports, `depends_on` `postgresprod` healthy, env `driverName`, `dataSourceName` using the `homeserver` role and `${PROD_DB_PASSWORD}`, `dbName`, `tableNamePrefix: auth_`, `origin`, `runmode`) to `infrastructure/docker-compose.yml`; verify with `docker compose config` and that the stack starts with the service healthy and `auth_*` tables present in the database.
 - [x] 2.3 Add `nginx` `depends_on` for `auth` with `condition: service_started`; verify with `docker compose config`.
 - [x] 2.4 Confirm no new environment variable is needed (the existing `PROD_DB_PASSWORD` is reused); verify the compose file references only variables defined in `infrastructure/env.example`.
 

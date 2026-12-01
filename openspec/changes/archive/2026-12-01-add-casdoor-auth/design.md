@@ -23,7 +23,7 @@ The stack (see `openspec/specs/infrastructure/spec.md`) already publishes `wicht
 - **`origin=https://auth.gutschi.site`** so Casdoor generates correct redirect/callback URLs behind the proxy; `runmode=prod`.
 - **Own certbot lineage** for `auth.gutschi.site` (like Wichteln), referenced in nginx at `live/auth.gutschi.site/`; the `*.gutschi.site` CAA already allows Let's Encrypt, so bind9 only needs the A record (and a serial bump).
 - **nginx block** copies the Wichteln block (Host, X-Real-IP, X-Forwarded-*, Upgrade headers) pointing to `auth:8000`.
-- **Healthcheck**: `wget` against `http://127.0.0.1:8000/` inside the container if the image contains it; otherwise a node-free TCP probe. nginx does not depend on `auth` being healthy (like Wichteln: `service_started`), so Casdoor problems never block the other sites.
+- **Healthcheck**: the Casdoor image defines its own `HEALTHCHECK` (`/api/health` on port 8000, 60s start period), so the compose service declares none; `docker compose --wait` and `ps` use the image's. nginx does not depend on `auth` being healthy (like Wichteln: `service_started`), so Casdoor problems never block the other sites.
 - **Image pin**: an exact `casbin/casdoor` version tag chosen at apply time (latest stable); never `latest`, per the pinning requirement.
 
 ## Risks / Trade-offs
@@ -32,7 +32,6 @@ The stack (see `openspec/specs/infrastructure/spec.md`) already publishes `wicht
 - [Shared DB role gives Casdoor access to all tables] → Accepted trade-off of the shared-database approach, same as Wichteln; a dedicated role can be introduced later via the env variables without changing the design.
 - [nginx refuses to start without the certificate] → Issue the certificate through the running webroot before the config is deployed (README step), exactly as done for Wichteln.
 - [Casdoor ships default admin credentials (`built-in/admin`, `123`)] → Must be changed immediately after first start; documented in the README.
-- [Healthcheck binary may be missing in the image] → Verify at apply time with `docker run`; fall back to a different probe.
 
 ## Migration Plan
 
