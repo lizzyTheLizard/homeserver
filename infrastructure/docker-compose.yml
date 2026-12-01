@@ -112,12 +112,10 @@ services:
     image: casbin/casdoor:v4.33.0
     restart: unless-stopped
     environment:
-      # Casdoor reads these (same names as its app.conf keys) in preference to app.conf.
-      # It shares the prod database and keeps its tables under the `auth_` prefix.
       runmode: prod
       origin: https://auth.gutschi.site
       driverName: postgres
-      dataSourceName: user=${AUTH_DB_USER} password=${AUTH_DB_PASSWORD} host=postgresprod port=5432 sslmode=disable dbname=homeserver
+      dataSourceName: user=homeserver password=${PROD_DB_PASSWORD} host=postgresprod port=5432 sslmode=disable dbname=homeserver
       dbName: homeserver
       tableNamePrefix: auth_
     depends_on:

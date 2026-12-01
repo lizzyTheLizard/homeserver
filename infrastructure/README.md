@@ -111,9 +111,8 @@ prefixed) and has its own secrets. The three `WICHTELN_*` values in
 Without them the `wichteln` container reports unhealthy and returns `503`.
 
 Casdoor (`auth`, <https://auth.gutschi.site>) also uses the production database, with
-its tables prefixed `auth_`. Its connection comes from `AUTH_DB_USER` and
-`AUTH_DB_PASSWORD` in `.env` (by default the `homeserver` role, so the password equals
-`PROD_DB_PASSWORD`). Its initial admin login is `built-in/admin` / `123`: **change it
+its tables prefixed `auth_`. It connects as the `homeserver` role with
+`PROD_DB_PASSWORD` from `.env`, like the other services. Its initial admin login is `built-in/admin` / `123`: **change it
 immediately** after the first start. The `auth_*` tables are part of the nightly backup.
 
 For local development against `postgresdev`, the Wichteln app shares the dev

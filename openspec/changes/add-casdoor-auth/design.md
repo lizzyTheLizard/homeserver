@@ -19,7 +19,7 @@ The stack (see `openspec/specs/infrastructure/spec.md`) already publishes `wicht
 
 - **Service name `auth`, container `Auth`**: the request calls it "server auth"; matches the hostname and the nginx upstream `http://auth:8000`.
 - **Shared prod database, prefix `auth_`**: `tableNamePrefix` is concatenated verbatim by Casdoor, so the value is `auth_` (consistent with `wichteln_`). Alternative: a dedicated database — rejected, the user asked for the prod database with a prefix and this keeps backups covering it.
-- **Connection via environment**: compose sets `driverName=postgres`, `dbName=homeserver`, `tableNamePrefix=auth_` and `dataSourceName` built from `${AUTH_DB_USER}`, `${AUTH_DB_PASSWORD}` and the fixed host/port/dbname/`sslmode=disable` (the Postgres key/value format). The credentials are new `.env` variables documented in `env.example`. Default values in `env.example` point at the existing `homeserver` user with `${PROD_DB_PASSWORD}`'s value placeholder; a dedicated Postgres role is possible but is not created automatically (the Postgres image only creates one user), so by default `AUTH_DB_USER=homeserver` and `AUTH_DB_PASSWORD` equals the prod password.
+- **Connection via environment**: compose sets `driverName=postgres`, `dbName=homeserver`, `tableNamePrefix=auth_` and `dataSourceName` (Postgres key/value format) with the `homeserver` role and the existing `${PROD_DB_PASSWORD}`, exactly as the web application and Wichteln do. No new variable is introduced. A dedicated Postgres role is possible later but is not created automatically (the Postgres image only creates one user).
 - **`origin=https://auth.gutschi.site`** so Casdoor generates correct redirect/callback URLs behind the proxy; `runmode=prod`.
 - **Own certbot lineage** for `auth.gutschi.site` (like Wichteln), referenced in nginx at `live/auth.gutschi.site/`; the `*.gutschi.site` CAA already allows Let's Encrypt, so bind9 only needs the A record (and a serial bump).
 - **nginx block** copies the Wichteln block (Host, X-Real-IP, X-Forwarded-*, Upgrade headers) pointing to `auth:8000`.
@@ -36,6 +36,6 @@ The stack (see `openspec/specs/infrastructure/spec.md`) already publishes `wicht
 
 ## Migration Plan
 
-1. Merge; before the infrastructure deploy, add `AUTH_DB_*` to the server's `.env` and issue the `auth.gutschi.site` certificate (DNS must resolve first, so deploy bind9 first or issue after the zone is live).
+1. Merge; before the infrastructure deploy (no new `.env` values are needed), issue the `auth.gutschi.site` certificate (DNS must resolve first, so deploy bind9 first or issue after the zone is live).
 2. Deploy; the infrastructure deploy recreates the stack. Open `https://auth.gutschi.site`, log in with the default admin and change its password.
 3. Rollback: remove the service, block and record; the `auth_*` tables can be dropped manually.
