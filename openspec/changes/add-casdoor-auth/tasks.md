@@ -1,0 +1,22 @@
+# Tasks
+
+## 1. DNS
+
+- [ ] 1.1 Add `auth IN A __HOST_IP__` to `infrastructure/bind9/db.gutschi.site` and bump the SOA serial; verify the file keeps the template placeholder and the serial is higher than before.
+
+## 2. Casdoor service
+
+- [ ] 2.1 Choose the exact current stable `casbin/casdoor` tag and verify by `docker run` whether the image has `wget` for the healthcheck.
+- [ ] 2.2 Add the `auth` service (container `Auth`, restart `unless-stopped`, image pinned, no published ports, `depends_on` `postgresprod` healthy, env `driverName`, `dataSourceName` from `AUTH_DB_USER`/`AUTH_DB_PASSWORD`, `dbName`, `tableNamePrefix: auth_`, `origin`, `runmode`, healthcheck) to `infrastructure/docker-compose.yml`; verify with `docker compose config` and that the stack starts with the service healthy and `auth_*` tables present in the database.
+- [ ] 2.3 Add `nginx` `depends_on` for `auth` with `condition: service_started`; verify with `docker compose config`.
+- [ ] 2.4 Add the Casdoor variables (`AUTH_DB_USER`, `AUTH_DB_PASSWORD`) with explanatory comments to `infrastructure/env.example`; verify the compose file references only variables defined there.
+
+## 3. nginx and certificate
+
+- [ ] 3.1 Add `auth.gutschi.site` to the port 80 `server_name` list and a 443 server block (certificate `live/auth.gutschi.site/`, proxy to `http://auth:8000` with the standard proxy and upgrade headers) in `infrastructure/nginx/nginx.conf`; verify with `nginx -t` in the pinned nginx image using a stub certificate.
+- [ ] 3.2 Check `infrastructure/nginx/nginx-bootstrap.conf` and add the hostname if it lists the other hostnames; verify by reading it.
+
+## 4. Documentation and spec
+
+- [ ] 4.1 Update `infrastructure/README.md`: service table, the reachability table and hostname list, the certbot bootstrap (own lineage for `auth.gutschi.site`, webroot command), the Casdoor environment variables and the note to change the default admin password; verify the README has no stale hostname list.
+- [ ] 4.2 Run `pnpm lint` and the pipeline's compose start-up check if runnable locally; verify no failures.
