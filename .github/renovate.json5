@@ -4,6 +4,9 @@
   // The same one-day cooldown as pnpm: with 'strict' no branch or pull request exists before the release is old enough, so the install never fails on it
   minimumReleaseAge: '1 day',
   internalChecksFilter: 'strict',
+  // Renovate runs once a night, so the default of 2 new pull requests per hour (and 10 open at once) would leave most updates waiting; open them all in one run
+  prHourlyLimit: 0,
+  prConcurrentLimit: 30,
   packageRules: [
     {
       matchUpdateTypes: ['minor', 'patch'],
