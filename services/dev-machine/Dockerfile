@@ -30,7 +30,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # 2. Node.js in the version of .nvmrc
 COPY .nvmrc /tmp/.nvmrc
-RUN NODE_VERSION="$(cat /tmp/.nvmrc)" && curl -fsSL "https://nodejs.org/dist/${NODE_VERSION}/node-${NODE_VERSION}-linux-x64.tar.xz" \
+RUN NODE_VERSION="$(cat /tmp/.nvmrc)" && curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" \
     | tar -xJ -C /usr/local --strip-components=1 --no-same-owner --exclude='*.md' --exclude='*/LICENSE'
 
 # 3. GitHub CLI (gh)
