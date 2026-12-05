@@ -241,7 +241,7 @@ importers:
     dependencies:
       '@ai-sdk/groq':
         specifier: ^4.0.85
-        version: 4.0.90(zod@4.6.7)
+        version: 4.0.91(zod@4.6.7)
       '@js-temporal/polyfill':
         specifier: ^0.5.1
         version: 0.5.1
@@ -448,14 +448,20 @@ packages:
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/groq@4.0.90':
-    resolution: {integrity: sha512-+XeX20WmWpv7Wqm6U1U7ve+Fo5EZBhPMDjskUvhyyJzM2RaRM7y8SUkvaK7CQFSzgUDv8EPltkfkm8uy5aEDdA==}
+  '@ai-sdk/groq@4.0.91':
+    resolution: {integrity: sha512-4aRtnqb9K7RPki9hSmgn2epz998w8xYPyGGK4iwCxkxdehx+RedMcwfiO3Eab09gNpJsdUJxQyK1qwQ+gIlIBQ==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
   '@ai-sdk/provider-utils@5.0.87':
     resolution: {integrity: sha512-sBCPLn2nKKgBw6p5Fn/w5CmNnBQaKfAcsQYe4MC2oNur87lz8/ZtwT/EM1lEqzFkqLyK4HQGxfjz+pPRkzmCzQ==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  '@ai-sdk/provider-utils@5.0.88':
+    resolution: {integrity: sha512-uo+8dBXdAMFSszHEKz29N3iY8WtK5fQQytcw4DDXPAfxq8vCfmVfq7bOJiAJpRCfBTihQKWVQd2Pc/2UTuctEg==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -4047,13 +4053,21 @@ snapshots:
       '@vercel/oidc': 3.2.0
       zod: 4.6.7
 
-  '@ai-sdk/groq@4.0.90(zod@4.6.7)':
+  '@ai-sdk/groq@4.0.91(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 4.0.40
-      '@ai-sdk/provider-utils': 5.0.87(zod@4.6.7)
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
       zod: 4.6.7
 
   '@ai-sdk/provider-utils@5.0.87(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.40
+      '@standard-schema/spec': 1.1.0
+      '@workflow/serde': 4.1.0
+      eventsource-parser: 3.1.1
+      zod: 4.6.7
+
+  '@ai-sdk/provider-utils@5.0.88(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 4.0.40
       '@standard-schema/spec': 1.1.0
