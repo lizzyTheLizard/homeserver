@@ -17,7 +17,7 @@
 
 @media (max-width: 600px) {
   .container {
-    width: calc(100% - 2* var(--gap));
+    width: calc(100% - 2 * var(--gap));
     margin: var(--gap) 0;
   }
 }
@@ -25,7 +25,7 @@
 @media print {
   .container {
     max-width: 100%;
-    width: calc(49% - 4* var(--gap-small));
+    width: calc(49% - 4 * var(--gap-small));
     padding: var(--gap-small);
     margin: var(--gap-small);
     page-break-inside: avoid;
