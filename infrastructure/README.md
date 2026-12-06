@@ -487,8 +487,8 @@ A mail that cannot be sent is only logged; it never fails a backup.
     is recreated and containers of services no longer in the compose file are
     removed. Deploys on the host are serialised with `flock`.
 - **Dependency updates (Renovate):** the workflow `.github/workflows/renovate.yml`
-  runs Renovate with the policy in `.github/renovate.json5`. It runs every night
-  at 03:00 UTC and on demand
+  runs Renovate with the policy in `.github/renovate.json5`. It runs every second
+  hour (UTC, on the hour), after every push to `main` and on demand
   (`gh workflow run renovate.yml -f log-level=debug`, then `gh run watch`; the
   log of each run is in the Actions tab). The workflow triggers are the only
   timing, `renovate.json5` has no schedule, so every run may open and update
