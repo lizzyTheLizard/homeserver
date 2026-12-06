@@ -57,8 +57,8 @@ describe('store', () => {
   async function addWishes(group: store.Group) {
     for (const user of group.users) {
       const result = await store.saveWish(queryable, group.id, user.id, {
-        title: `Wish ${user.name}`,
         description: `Description ${user.name}`,
+        title: `Wish ${user.name}`,
       })
       if (!result.ok) throw new Error(result.error)
     }
@@ -79,7 +79,7 @@ describe('store', () => {
   })
 
   test('rejects a group without a name', async () => {
-    expect(await store.createGroup(queryable, '')).toEqual({ ok: false, error: 'Bitte einen Gruppennamen eingeben.' })
+    expect(await store.createGroup(queryable, '')).toEqual({ error: 'Bitte einen Gruppennamen eingeben.', ok: false })
     expect(await store.listGroups(queryable)).toHaveLength(0)
   })
 
@@ -98,9 +98,9 @@ describe('store', () => {
     const other = await createTestGroup([])
 
     const sameGroup = await store.registerAccount(queryable, group.id, 'ANNA', await hashPassword('whatever1'))
-    expect(sameGroup).toEqual({ ok: false, error: NAME_TAKEN })
+    expect(sameGroup).toEqual({ error: NAME_TAKEN, ok: false })
     const otherGroup = await store.registerAccount(queryable, other.id, 'anna', await hashPassword('whatever1'))
-    expect(otherGroup).toEqual({ ok: false, error: NAME_TAKEN })
+    expect(otherGroup).toEqual({ error: NAME_TAKEN, ok: false })
 
     expect((await store.getGroup(queryable, group.id))?.users).toHaveLength(1)
     expect((await store.getGroup(queryable, other.id))?.users).toHaveLength(0)
@@ -121,7 +121,7 @@ describe('store', () => {
     expect(inFirst.id).not.toBe(inSecond.id)
     expect(inSecond.name).toBe('Anna')
 
-    await store.saveWish(queryable, first.id, inFirst.id, { title: 'Book', description: 'A good one' })
+    await store.saveWish(queryable, first.id, inFirst.id, { description: 'A good one', title: 'Book' })
     expect((await participant(first.id, anna.id)).wish?.title).toBe('Book')
     expect((await participant(second.id, anna.id)).wish).toBeNull()
 
@@ -180,7 +180,7 @@ describe('store', () => {
 
     const first = group.users.at(0)
     if (!first) throw new Error('Group has no participants')
-    expect((await store.saveWish(queryable, group.id, first.id, { title: 'Late', description: 'Too late' })).ok).toBe(false)
+    expect((await store.saveWish(queryable, group.id, first.id, { description: 'Too late', title: 'Late' })).ok).toBe(false)
   })
 
   test('never assigns the same wish twice and leaves everyone with a foreign wish', async () => {
@@ -257,7 +257,7 @@ describe('store', () => {
     const rows = await queryable.query<{ password_hash: string }>('SELECT password_hash FROM wichteln_accounts WHERE id = $1', [anna.accountId])
     expect(rows[0]?.password_hash).not.toBe(reset.value)
 
-    expect(await store.resetPassword(queryable, randomUUID())).toEqual({ ok: false, error: 'Konto nicht gefunden.' })
+    expect(await store.resetPassword(queryable, randomUUID())).toEqual({ error: 'Konto nicht gefunden.', ok: false })
   })
 
   test('resets the password of an account that belongs to no group', async () => {
@@ -286,9 +286,9 @@ describe('store', () => {
     await store.removeParticipant(queryable, family.value.id, (await participant(family.value.id, cara.id)).id)
 
     expect(await store.listAccounts(queryable)).toEqual([
-      { id: anna.accountId, name: 'Anna', groups: ['Familie', 'Team'] },
-      { id: ben.accountId, name: 'ben', groups: ['Team'] },
-      { id: cara.id, name: 'Cara', groups: [] },
+      { groups: ['Familie', 'Team'], id: anna.accountId, name: 'Anna' },
+      { groups: ['Team'], id: ben.accountId, name: 'ben' },
+      { groups: [], id: cara.id, name: 'Cara' },
     ])
   })
 
@@ -344,7 +344,7 @@ describe('store', () => {
   })
 
   test('refuses a group for an unknown owner account', async () => {
-    expect(await store.createGroup(queryable, 'Mine', randomUUID())).toEqual({ ok: false, error: 'Konto nicht gefunden.' })
+    expect(await store.createGroup(queryable, 'Mine', randomUUID())).toEqual({ error: 'Konto nicht gefunden.', ok: false })
     expect(await store.listGroups(queryable)).toHaveLength(0)
   })
 
@@ -385,8 +385,8 @@ describe('store', () => {
   test('refuses an unknown owner account or group when setting the owner', async () => {
     const group = await createTestGroup(['Anna'])
 
-    expect(await store.setGroupOwner(queryable, group.id, randomUUID())).toEqual({ ok: false, error: 'Konto nicht gefunden.' })
-    expect(await store.setGroupOwner(queryable, randomUUID(), null)).toEqual({ ok: false, error: 'Gruppe nicht gefunden.' })
+    expect(await store.setGroupOwner(queryable, group.id, randomUUID())).toEqual({ error: 'Konto nicht gefunden.', ok: false })
+    expect(await store.setGroupOwner(queryable, randomUUID(), null)).toEqual({ error: 'Gruppe nicht gefunden.', ok: false })
   })
 
   test('keeps the group when its owner account disappears', async () => {

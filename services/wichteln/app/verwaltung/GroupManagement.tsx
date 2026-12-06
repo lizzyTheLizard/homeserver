@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { Group } from '@/lib/store'
-import { CopyInviteLink, OwnerForm, OwnParticipationForm, SubmitButton } from '../components'
+import { CopyInviteLink, OwnParticipationForm, OwnerForm, SubmitButton } from '../components'
 import { setOwner } from '../admin/actions'
 import { deleteGroup, joinOwnGroup, leaveOwnGroup, removeParticipant, startSelection } from './actions'
 
