@@ -350,17 +350,21 @@ The Renovate workflow SHALL author its commits with the owner's GitHub noreply i
 - **WHEN** a Renovate run starts
 - **THEN** its log contains no warning about the default `gitAuthor` address
 
-### Requirement: Renovate runs nightly and by hand as a GitHub Actions workflow
+### Requirement: Renovate runs regularly, after merges and by hand as a GitHub Actions workflow
 
-Renovate SHALL run as a workflow of this repository, using the repository's Renovate configuration, and no other Renovate instance (such as the hosted Renovate GitHub App) SHALL act on the repository. The workflow SHALL run every night and when started by hand, and the repository's Renovate configuration SHALL NOT restrict when it may act. Runs SHALL NOT overlap. The workflow SHALL authenticate with a token from the repository secret `RENOVATE_TOKEN` so that branch pushes and merges made by Renovate start the pipeline, and SHALL NOT open an onboarding pull request.
+Renovate SHALL run as a workflow of this repository, using the repository's Renovate configuration, and no other Renovate instance (such as the hosted Renovate GitHub App) SHALL act on the repository. The workflow SHALL run every second hour, after every push to the main branch and when started by hand, and the repository's Renovate configuration SHALL NOT restrict when it may act. Runs SHALL NOT overlap. The workflow SHALL authenticate with a token from the repository secret `RENOVATE_TOKEN` so that branch pushes and merges made by Renovate start the pipeline, and SHALL NOT open an onboarding pull request.
 
-#### Scenario: Nightly run
-- **WHEN** the nightly schedule fires
+#### Scenario: Scheduled run
+- **WHEN** the two-hourly schedule fires
 - **THEN** the Renovate workflow runs and opens or updates pull requests for outdated dependencies
 
-#### Scenario: A merge to main starts no run
+#### Scenario: A merge to main starts a run
 - **WHEN** a commit is pushed to the main branch, for example by merging a Renovate pull request
-- **THEN** the Renovate workflow does not run; the next nightly or manual run continues
+- **THEN** the Renovate workflow runs and rebases pull requests that conflict with the new main
+
+#### Scenario: A push to another branch starts no run
+- **WHEN** a commit is pushed to a branch other than main, for example a Renovate branch
+- **THEN** the Renovate workflow does not run because of it
 
 #### Scenario: A run can be started by hand
 - **WHEN** the owner dispatches the Renovate workflow at any time of day
