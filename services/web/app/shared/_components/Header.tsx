@@ -1,6 +1,7 @@
 'use client'
 
-import { type Application, applications } from '@/app/shared/Application'
+import { applications } from '@/app/shared/Application';
+import type { Application } from '@/app/shared/Application';
 import { Icon } from '@/app/shared/_components/Icon'
 import Link from 'next/link'
 import style from './Header.module.css'

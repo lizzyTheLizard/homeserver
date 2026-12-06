@@ -1,7 +1,9 @@
 'use client'
 
-import { AiChatConnection, type ChatState } from './AiChatConnection'
-import { AiChatMessageList, type Message } from './AiChatMessageList'
+import { AiChatConnection } from './AiChatConnection';
+import type { ChatState } from './AiChatConnection';
+import { AiChatMessageList } from './AiChatMessageList';
+import type { Message } from './AiChatMessageList';
 import { useEffect, useRef, useState } from 'react'
 import { AiChatInput } from '@/app/shared/_components/chat/AiChatInput'
 import { Icon } from '@/app/shared/_components/Icon'

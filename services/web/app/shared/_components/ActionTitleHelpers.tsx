@@ -1,5 +1,6 @@
 'use client'
-import { type ReactNode, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
 import actionTitleStyle from './ActionTitle.module.css'
 import { createPortal } from 'react-dom'
 

@@ -1,4 +1,5 @@
-import { type ToolSet, tool } from 'ai'
+import { tool } from 'ai';
+import type { ToolSet } from 'ai';
 import { getLocationByName } from '../_external/openstreetmap'
 import { z } from 'zod/v4'
 

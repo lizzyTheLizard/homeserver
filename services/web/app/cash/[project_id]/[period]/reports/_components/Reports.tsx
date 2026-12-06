@@ -1,5 +1,6 @@
 'use client'
-import { type Period, lastDay, toString } from '@/app/cash/_helper/Period'
+import { lastDay, toString } from '@/app/cash/_helper/Period';
+import type { Period } from '@/app/cash/_helper/Period';
 import { close, reopen } from '../server'
 import type { Account } from '@/app/cash/_data/Account'
 import type { AccountTransaction } from '@/app/cash/_data/AccountTransaction'

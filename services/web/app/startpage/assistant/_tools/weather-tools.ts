@@ -1,4 +1,5 @@
-import { type ToolSet, tool } from 'ai'
+import { tool } from 'ai';
+import type { ToolSet } from 'ai';
 import { openmeteoRequest, parseOpenMeteoData } from '../_external/openmeteo'
 import { Temporal } from '@js-temporal/polyfill'
 import { logger } from '@/app/shared/logger'

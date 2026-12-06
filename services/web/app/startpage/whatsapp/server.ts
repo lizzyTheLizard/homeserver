@@ -1,5 +1,6 @@
 'use server'
-import { type ActionResponse, toResponse } from '@/app/shared/_helper/ActionResponse'
+import { toResponse } from '@/app/shared/_helper/ActionResponse';
+import type { ActionResponse } from '@/app/shared/_helper/ActionResponse';
 import type { Chat, Message, SyncStatus } from './_external/types'
 import {
   archiveWhatsappChat,

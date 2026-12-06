@@ -1,17 +1,16 @@
 'use server'
-import { type ActionResponse, toResponse } from '@/app/shared/_helper/ActionResponse'
-import { type AiPortInput, aiPort } from '../_external/AiPort'
-import {
-  type CommandInput,
-  type CommandResult,
-  PREDEFINED_COMMAND_TYPES,
-  type PredefinedCommandType,
-  createCommand,
-  findCommandsByDiscussion,
-} from '../_data/Command'
-import { type Discussion, type DiscussionInput, createDiscussion, findDiscussionById, modifyDiscussion } from '../_data/Discussion'
-import { type Profile, findProfileByOwnerAndLanguage } from '../_data/Profile'
-import { type Template, findTemplateById, findTemplatesByOwner } from '../_data/Template'
+import { toResponse } from '@/app/shared/_helper/ActionResponse';
+import type { ActionResponse } from '@/app/shared/_helper/ActionResponse';
+import { aiPort } from '../_external/AiPort';
+import type { AiPortInput } from '../_external/AiPort';
+import { PREDEFINED_COMMAND_TYPES, createCommand, findCommandsByDiscussion } from '../_data/Command';
+import type { CommandInput, CommandResult, PredefinedCommandType } from '../_data/Command';
+import { createDiscussion, findDiscussionById, modifyDiscussion } from '../_data/Discussion';
+import type { Discussion, DiscussionInput } from '../_data/Discussion';
+import { findProfileByOwnerAndLanguage } from '../_data/Profile';
+import type { Profile } from '../_data/Profile';
+import { findTemplateById, findTemplatesByOwner } from '../_data/Template';
+import type { Template } from '../_data/Template';
 import { nontransactional, transactional } from '@/app/shared/_external/db/access'
 import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
 import { invalidInput } from '@/app/shared/_helper/BackendError'

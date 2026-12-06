@@ -1,5 +1,6 @@
 'use client'
-import { type HTMLAttributes, type PropsWithChildren, useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { HTMLAttributes, PropsWithChildren } from 'react';
 import { SidebarContext } from './SidebarContext'
 import style from './SidebarContainer.module.css'
 

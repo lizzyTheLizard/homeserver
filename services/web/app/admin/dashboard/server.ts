@@ -1,4 +1,5 @@
-import { type Event, findRecentEvents } from '@/app/shared/_data/Event'
+import { findRecentEvents } from '@/app/shared/_data/Event';
+import type { Event } from '@/app/shared/_data/Event';
 import { get24HoursAgo, get30DaysAgo } from '@/app/cash/_helper/Dates'
 import type { LineItem } from '../_components/DashboardCard'
 import { Temporal } from '@js-temporal/polyfill'

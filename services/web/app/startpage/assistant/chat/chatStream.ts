@@ -1,5 +1,6 @@
 import type { AssistantEvent, InitialContext } from './types'
-import { type Conversation, discardConversation } from './conversations'
+import { discardConversation } from './conversations';
+import type { Conversation } from './conversations';
 import { logger } from '@/app/shared/logger'
 
 export type ChatEvent = AssistantEvent | { type: 'initialized'; uuid: string } | { type: 'error'; message: string }

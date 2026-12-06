@@ -1,7 +1,9 @@
 'use client'
-import { ACCOUNT_TYPES, type AccountType, toAccountType } from '@/app/cash/_data/AccountType'
+import { ACCOUNT_TYPES, toAccountType } from '@/app/cash/_data/AccountType';
+import type { AccountType } from '@/app/cash/_data/AccountType';
 import { AccountBadgeIcon, AccountBadgeIconColor } from '@/app/cash/_components/AccountBadgeIcons'
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { boolColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
 import { deleteAccount, saveAccount } from '../server'
 import type { Account } from '@/app/cash/_data/Account'

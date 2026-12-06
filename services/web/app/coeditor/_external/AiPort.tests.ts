@@ -1,4 +1,5 @@
-import { type AiPortInput, getFullNewText, mapToChatMessages, parseOutput } from './AiPort'
+import { getFullNewText, mapToChatMessages, parseOutput } from './AiPort';
+import type { AiPortInput } from './AiPort';
 import { describe, expect, test } from 'vitest'
 import type { Command } from '../_data/Command'
 

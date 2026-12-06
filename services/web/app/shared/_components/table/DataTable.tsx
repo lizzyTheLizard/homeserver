@@ -1,6 +1,8 @@
 'use client'
-import { type CSSProperties, type ReactNode, type TableHTMLAttributes, useMemo, useState } from 'react'
-import { type SortingOrder, sortAndFilter } from './sortAndFilter'
+import { useMemo, useState } from 'react';
+import type { CSSProperties, ReactNode, TableHTMLAttributes } from 'react';
+import { sortAndFilter } from './sortAndFilter';
+import type { SortingOrder } from './sortAndFilter';
 import { DataTableHeader } from './DataTableHeader'
 import { DataTableRow } from './DataTableRow'
 import { SearchBar } from './SearchBar'

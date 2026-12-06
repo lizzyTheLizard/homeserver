@@ -1,4 +1,5 @@
-import { type Entity, type Queryable, count, removeNull } from '@/app/shared/_external/db/access'
+import { count, removeNull } from '@/app/shared/_external/db/access';
+import type { Entity, Queryable } from '@/app/shared/_external/db/access';
 import type { AccountType } from './AccountType'
 import { logger } from '@/app/shared/logger'
 

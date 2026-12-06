@@ -1,4 +1,5 @@
-import { AiChatConnection, type ChatState } from './AiChatConnection'
+import { AiChatConnection } from './AiChatConnection';
+import type { ChatState } from './AiChatConnection';
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 const originalFetch = globalThis.fetch

@@ -1,4 +1,5 @@
-import { type ToolSet, tool } from 'ai'
+import { tool } from 'ai';
+import type { ToolSet } from 'ai';
 import { archiveWhatsappChat, getWhatsappChats, getWhatsappMessages, getWhatsappStatus, sendWhatsappMessage } from '@/app/startpage/whatsapp/_external/whatsapp'
 import type { UserSession } from '@/app/shared/auth/session'
 import { logger } from '@/app/shared/logger'

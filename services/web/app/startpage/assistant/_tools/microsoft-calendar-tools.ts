@@ -1,5 +1,7 @@
-import { type MicrosoftCalendarEvent, getMicrosoftCalendarWorker } from '@/app/startpage/microsoft/_external/calendar'
-import { type ToolSet, tool } from 'ai'
+import { getMicrosoftCalendarWorker } from '@/app/startpage/microsoft/_external/calendar';
+import type { MicrosoftCalendarEvent } from '@/app/startpage/microsoft/_external/calendar';
+import { tool } from 'ai';
+import type { ToolSet } from 'ai';
 import type { UserSession } from '@/app/shared/auth/session'
 import { toInstant } from '@/app/startpage/microsoft/_external/graph'
 import { z } from 'zod/v4'

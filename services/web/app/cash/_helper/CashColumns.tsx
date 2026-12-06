@@ -1,4 +1,5 @@
-import { type Period, toUrlString } from './Period'
+import { toUrlString } from './Period';
+import type { Period } from './Period';
 import type { Account } from '../_data/Account'
 import { AccountBadge } from '../_components/AccountBadge'
 import type { ColumnDefinition } from '@/app/shared/_components/table/DataTable'

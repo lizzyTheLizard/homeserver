@@ -1,5 +1,6 @@
 'use server'
-import { type ActionResponse, toResponse } from '@/app/shared/_helper/ActionResponse'
+import { toResponse } from '@/app/shared/_helper/ActionResponse';
+import type { ActionResponse } from '@/app/shared/_helper/ActionResponse';
 import type { MicrosoftConnectionStatus, MicrosoftStatus, SerializedMessageFull } from './_external/types'
 import { readMicrosoftConnectionStatus, readMicrosoftMessage, readMicrosoftStatus } from './_external/status'
 import { config } from '@/app/shared/config'

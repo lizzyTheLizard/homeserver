@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { type Period, all } from '../_helper/Period'
+import { all } from '../_helper/Period';
+import type { Period } from '../_helper/Period';
 import { expect, fn } from 'storybook/test'
 import { PeriodPicker } from './PeriodPicker'
 import { useState } from 'react'

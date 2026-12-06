@@ -1,4 +1,5 @@
-import { type MicrosoftCalendarEvent, getMicrosoftCalendarWorker } from './calendar'
+import { getMicrosoftCalendarWorker } from './calendar';
+import type { MicrosoftCalendarEvent } from './calendar';
 import type {
   MicrosoftConnectionStatus,
   MicrosoftStatus,
@@ -7,8 +8,10 @@ import type {
   SerializedMessageListItem,
   SerializedTodoTask,
 } from './types'
-import { type MicrosoftMessageFull, type MicrosoftMessageListItem, getMicrosoftMailWorker } from './mail'
-import { type MicrosoftTodoTask, getMicrosoftTodoWorker } from './todo'
+import { getMicrosoftMailWorker } from './mail';
+import type { MicrosoftMessageFull, MicrosoftMessageListItem } from './mail';
+import { getMicrosoftTodoWorker } from './todo';
+import type { MicrosoftTodoTask } from './todo';
 import type { UserSession } from '@/app/shared/auth/session'
 import { getUserInfo } from './graph'
 

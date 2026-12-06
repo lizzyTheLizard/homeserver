@@ -1,4 +1,5 @@
-import { type ModelMessage, type ToolSet, tool } from 'ai'
+import { tool } from 'ai';
+import type { ModelMessage, ToolSet } from 'ai';
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { send } from './groq'
 import { z } from 'zod/v4'

@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { deleteFavorite, saveFavorite } from '../server'
 import { numberColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
 import { ActionButton } from '@/app/shared/_components/ActionButton'

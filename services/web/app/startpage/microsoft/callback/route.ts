@@ -1,4 +1,5 @@
-import { type NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
 import { config } from '@/app/shared/config'
 import { getActualUrl } from '@/app/shared/_helper/UrlHelper'
 import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'

@@ -1,4 +1,5 @@
-import { type Period, toUrlString } from '@/app/cash/_helper/Period'
+import { toUrlString } from '@/app/cash/_helper/Period';
+import type { Period } from '@/app/cash/_helper/Period';
 import type { Account } from '@/app/cash/_data/Account'
 import type { AccountTransaction } from '@/app/cash/_data/AccountTransaction'
 import type { AccountType } from '@/app/cash/_data/AccountType'

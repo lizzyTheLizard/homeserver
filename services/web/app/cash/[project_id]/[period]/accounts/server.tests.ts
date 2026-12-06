@@ -1,6 +1,7 @@
 /* oxlint-disable typescript/no-explicit-any */
 /* oxlint-disable typescript/no-unsafe-assignment */
-import { type AccountInput, createOrModifyAccount } from '@/app/cash/_data/Account'
+import { createOrModifyAccount } from '@/app/cash/_data/Account';
+import type { AccountInput } from '@/app/cash/_data/Account';
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { deleteAccount, loadAccounts, saveAccount } from './server'
 import type { UserSession } from '@/app/shared/auth/session'
