@@ -184,8 +184,8 @@ describe('database migrations', () => {
     expect(await queryable.query('SELECT id, owner_account_id FROM wichteln_groups')).toEqual([{ id: groupId, owner_account_id: null }])
     expect(await queryable.query('SELECT COUNT(*)::text AS count FROM wichteln_accounts')).toEqual([{ count: '2' }])
     expect(await queryable.query('SELECT id, wish_title, selected_wish_of FROM wichteln_participants ORDER BY wish_title NULLS LAST')).toEqual([
-      { id: annaParticipant, wish_title: 'Book', selected_wish_of: null },
-      { id: benParticipant, wish_title: null, selected_wish_of: annaParticipant },
+      { id: annaParticipant, selected_wish_of: null, wish_title: 'Book' },
+      { id: benParticipant, selected_wish_of: annaParticipant, wish_title: null },
     ])
   })
 })

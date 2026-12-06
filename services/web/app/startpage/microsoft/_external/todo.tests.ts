@@ -1,15 +1,15 @@
-import { beforeAll, describe, expect, test } from 'vitest'
-import { Temporal } from '@js-temporal/polyfill'
-import { transactional } from '@/app/shared/_external/db/access'
-import { setMicrosoftToken } from './data'
 import { getMicrosoftTodoWorker } from './todo'
 import type { MicrosoftTodoWorker } from './todo'
+import { beforeAll, describe, expect, test } from 'vitest'
+import { Temporal } from '@js-temporal/polyfill'
 import type { UserSession } from '@/app/shared/auth/session'
+import { setMicrosoftToken } from './data'
+import { transactional } from '@/app/shared/_external/db/access'
 
 const { TEST_MICROSOFT_REFRESH_TOKEN } = process.env
 
 async function waitForData(worker: MicrosoftTodoWorker): Promise<void> {
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 20; i += 1) {
     if (worker.getTodoLists().length > 0) return
     await new Promise(resolve => setTimeout(resolve, 500))
   }
@@ -21,12 +21,12 @@ describe.skipIf(!TEST_MICROSOFT_REFRESH_TOKEN)('microsoft-todo', () => {
   let worker: MicrosoftTodoWorker
 
   beforeAll(async () => {
-    user = { name: 'Test', email: 'todo-test@test.com', applications: ['startpage'] }
-    await transactional(db =>
+    user = { applications: ['startpage'], email: 'todo-test@test.com', name: 'Test' }
+    await transactional(async db =>
       setMicrosoftToken(db, user.email, {
         access_token: '',
-        refresh_token: token,
         expires_at: 0,
+        refresh_token: token,
       }),
     )
     worker = await getMicrosoftTodoWorker(user)

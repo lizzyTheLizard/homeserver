@@ -13,7 +13,7 @@ const KEY_BYTES = 32
  */
 export async function hashPassword(plain: string): Promise<string> {
   const salt = randomBytes(SALT_BYTES)
-  const key = await deriveKey(plain, salt, KEY_BYTES, { N, r: R, p: P })
+  const key = await deriveKey(plain, salt, KEY_BYTES, { N, p: P, r: R })
   return ['scrypt', N, R, P, salt.toString('base64url'), key.toString('base64url')].join('$')
 }
 
@@ -39,10 +39,10 @@ function parseHash(stored: string) {
   const hash = Buffer.from(parts[5] ?? '', 'base64url')
   if (!n || !r || !p || salt.length === 0 || hash.length === 0) return null
 
-  return { options: { N: n, r, p }, salt, hash }
+  return { hash, options: { N: n, p, r }, salt }
 }
 
-function deriveKey(plain: string, salt: Buffer, length: number, options: ScryptOptions): Promise<Buffer> {
+async function deriveKey(plain: string, salt: Buffer, length: number, options: ScryptOptions): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     scrypt(plain.normalize('NFC'), salt, length, options, (error, key) => {
       if (error) reject(error)

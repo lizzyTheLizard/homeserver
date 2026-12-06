@@ -1,14 +1,14 @@
-import type { GraphRequest } from '@microsoft/microsoft-graph-client'
-import { Client } from '@microsoft/microsoft-graph-client'
-import { Temporal } from '@js-temporal/polyfill'
-import type { MicrosoftToken } from './data'
-import { getMicrosoftToken, setMicrosoftToken } from './data'
 import * as oidc from 'openid-client'
+import { Client } from '@microsoft/microsoft-graph-client'
+import type { GraphRequest } from '@microsoft/microsoft-graph-client'
+import { getMicrosoftToken, setMicrosoftToken } from './data'
+import type { MicrosoftToken } from './data'
+import { Mutex } from 'async-mutex'
+import { Temporal } from '@js-temporal/polyfill'
 import type { UserSession } from '@/app/shared/auth/session'
+import { config } from '@/app/shared/config'
 import { logger } from '@/app/shared/logger'
 import { transactional } from '@/app/shared/_external/db/access'
-import { Mutex } from 'async-mutex'
-import { config } from '@/app/shared/config'
 import { z } from 'zod'
 
 export interface MicrosoftUserInfo {
@@ -20,9 +20,9 @@ export interface MicrosoftUserInfo {
 
 export async function getLoginRedirectUrl(callbackUrl: string): Promise<URL> {
   const parameters: Record<string, string> = {
+    prompt: 'consent',
     redirect_uri: callbackUrl,
     scope: 'offline_access Mail.ReadWrite Mail.Send Tasks.ReadWrite User.Read Calendars.ReadWrite',
-    prompt: 'consent',
   }
   const clientConfig = await getClientConfig()
   return oidc.buildAuthorizationUrl(clientConfig, parameters)
@@ -35,7 +35,7 @@ export async function handleMicrosoftLoginCallback(user: UserSession, currentUrl
   const refreshToken = tokenSet.refresh_token
   const expiresAt = Number(tokenSet.expires_at) || Math.floor(Date.now() / 1000) + 3000
   if (!accessToken || !refreshToken) throw new Error('Failed to obtain access or refresh token from Microsoft. Please try again.')
-  const token = { access_token: accessToken, refresh_token: refreshToken, expires_at: expiresAt }
+  const token = { access_token: accessToken, expires_at: expiresAt, refresh_token: refreshToken }
   await transactional(async db => {
     await setMicrosoftToken(db, user.email, token)
   })
@@ -68,7 +68,7 @@ export async function getCurrentToken(user: UserSession): Promise<MicrosoftToken
   return tokenMutex.runExclusive(async () => {
     const now = Math.floor(Date.now() / 1000)
     return transactional(async db => {
-      const token = await transactional(innerDb => getMicrosoftToken(innerDb, user.email))
+      const token = await transactional(async innerDb => getMicrosoftToken(innerDb, user.email))
       if (!token) return undefined
       if (token.expires_at > now + 60) return token
       const clientConfig = await getClientConfig()
@@ -76,7 +76,7 @@ export async function getCurrentToken(user: UserSession): Promise<MicrosoftToken
       const accessToken = tokenSet.access_token
       const expiresAt = Number(tokenSet.expires_at) || now + 3000
       const refreshToken = tokenSet.refresh_token ?? token.refresh_token
-      const newToken = { access_token: accessToken, refresh_token: refreshToken, expires_at: expiresAt }
+      const newToken = { access_token: accessToken, expires_at: expiresAt, refresh_token: refreshToken }
       await setMicrosoftToken(db, user.email, newToken)
       logger.info(`Microsoft token for user ${user.email} refreshed`)
       return newToken
@@ -106,19 +106,19 @@ export function toGraphDateTime(instant: Temporal.Instant): { dateTime: string; 
   return { dateTime: instant.toString(), timeZone: 'UTC' }
 }
 
-const removedItemSchema = z.object({ id: z.string(), '@removed': z.object({ reason: z.string() }) })
+const removedItemSchema = z.object({ '@removed': z.object({ reason: z.string() }), id: z.string() })
 
 export function deltaResponseSchema<T extends z.ZodType>(itemSchema: T) {
   return z.object({
-    value: z.array(z.union([removedItemSchema, itemSchema])),
-    '@odata.nextLink': z.string().optional(),
     '@odata.deltaLink': z.string().optional(),
+    '@odata.nextLink': z.string().optional(),
+    value: z.array(z.union([removedItemSchema, itemSchema])),
   })
 }
 
 const userInfoSchema = z.object({
-  id: z.string(),
-  userPrincipalName: z.string(),
   displayName: z.string(),
+  id: z.string(),
   mail: z.string(),
+  userPrincipalName: z.string(),
 }) satisfies z.ZodType<MicrosoftUserInfo>

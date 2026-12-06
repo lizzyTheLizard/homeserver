@@ -1,12 +1,12 @@
 'use client'
-import { useState } from 'react'
-import { DataTable } from '@/app/shared/_components/table/DataTable'
 import { dateColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
-import { useSidebar } from '@/app/shared/_components/sidebar/SidebarContext'
-import { Sidebar } from '@/app/shared/_components/sidebar/Sidebar'
+import { DataTable } from '@/app/shared/_components/table/DataTable'
 import { DateTime } from '@/app/shared/_components/DateTime'
-import styles from './MicrosoftCalendar.module.css'
 import type { SerializedCalendarEvent } from '@/app/startpage/microsoft/_external/types'
+import { Sidebar } from '@/app/shared/_components/sidebar/Sidebar'
+import styles from './MicrosoftCalendar.module.css'
+import { useSidebar } from '@/app/shared/_components/sidebar/SidebarContext'
+import { useState } from 'react'
 
 export function MicrosoftCalendar({ events }: { events: SerializedCalendarEvent[] }) {
   const [selectedEvent, setSelectedEvent] = useState<SerializedCalendarEvent | null>(null)
@@ -24,7 +24,7 @@ export function MicrosoftCalendar({ events }: { events: SerializedCalendarEvent[
         data={events.map(event => formatCalendar(event))}
         columns={calendarColumns}
         onRowClick={showEventDetails}
-        initialSortingOrder={[{ key: 'startDate', direction: 'ASC' }]}
+        initialSortingOrder={[{ direction: 'ASC', key: 'startDate' }]}
         searchLabel="Search calendar…"
       />
       <Sidebar id={eventSidebarId} title={selectedEvent?.subject ?? ''} type="Calendar Event" noDelete>
@@ -79,11 +79,11 @@ interface CalendarPlus {
 
 function formatCalendar(event: SerializedCalendarEvent): CalendarPlus {
   return {
-    id: event.id,
-    subject: event.subject,
-    startDate: event.start,
-    endDate: event.end,
-    locationDisplay: event.location.displayName,
     _original: event,
+    endDate: event.end,
+    id: event.id,
+    locationDisplay: event.location.displayName,
+    startDate: event.start,
+    subject: event.subject,
   }
 }

@@ -1,23 +1,23 @@
 'use server'
-import type { Monthly, MonthlyInput, SharedTransaction } from '@/app/cash/_data/Monthly'
-import { createMonthlyClosing, findBeforePeriod, findForPeriod, modifyMonthlyClosing } from '@/app/cash/_data/Monthly'
-import type { MonthlyPeriod } from '@/app/cash/_helper/MonthlyPeriod'
-import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
-import { nontransactional, transactional } from '@/app/shared/_external/db/access'
-import type { ActionResponse } from '@/app/shared/_helper/ActionResponse'
-import { toResponse } from '@/app/shared/_helper/ActionResponse'
-import { validateObject } from '@/app/shared/_helper/validation'
-import { createTransactionsFromNeonInput } from './__helper/CreateNeonTransaction'
-import { lastDay, startDate } from '@/app/cash/_helper/Period'
-import { MONTHLY_STATES, nextState } from '@/app/cash/_data/MonthlyState'
-import { z } from 'zod'
-import type { Account } from '@/app/cash/_data/Account'
 import { findAllAccountsForProject } from '@/app/cash/_data/Account'
-import type { Closing } from '@/app/cash/_data/Closing'
-import { findLastClosing } from '@/app/cash/_data/Closing'
-import type { AccountTransaction } from '@/app/cash/_data/AccountTransaction'
+import type { Account } from '@/app/cash/_data/Account'
 import { findAllAccountTransactionsInPeriod, findLatestAccountTransactionBefore } from '@/app/cash/_data/AccountTransaction'
+import type { AccountTransaction } from '@/app/cash/_data/AccountTransaction'
+import { toResponse } from '@/app/shared/_helper/ActionResponse'
+import type { ActionResponse } from '@/app/shared/_helper/ActionResponse'
+import { findLastClosing } from '@/app/cash/_data/Closing'
+import type { Closing } from '@/app/cash/_data/Closing'
+import { MONTHLY_STATES, nextState } from '@/app/cash/_data/MonthlyState'
+import { createMonthlyClosing, findBeforePeriod, findForPeriod, modifyMonthlyClosing } from '@/app/cash/_data/Monthly'
+import type { Monthly, MonthlyInput, SharedTransaction } from '@/app/cash/_data/Monthly'
+import { lastDay, startDate } from '@/app/cash/_helper/Period'
+import { nontransactional, transactional } from '@/app/shared/_external/db/access'
+import type { MonthlyPeriod } from '@/app/cash/_helper/MonthlyPeriod'
+import { createTransactionsFromNeonInput } from './__helper/CreateNeonTransaction'
+import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
 import { logEvent } from '@/app/shared/_data/Event'
+import { validateObject } from '@/app/shared/_helper/validation'
+import { z } from 'zod'
 
 export type PageData =
   | { type: 'ALREADY_CLOSED' }
@@ -59,22 +59,22 @@ export async function loadData(projectId: string, period: MonthlyPeriod): Promis
     const lastMonthClosing = await findBeforePeriod(c, user.email, projectId, period)
     const accounts = await findAllAccountsForProject(c, user.email, projectId)
 
-    if (!monthly) return { type: 'NOT_FOUND', lastMonthClosing, accounts }
-    if (monthly.state === 'NEON') return { type: 'NEON', monthly, accounts }
+    if (!monthly) return { accounts, lastMonthClosing, type: 'NOT_FOUND' }
+    if (monthly.state === 'NEON') return { accounts, monthly, type: 'NEON' }
     if (monthly.state === 'FINISHED') {
       const transactionsSharedAccount = await findAllAccountTransactionsInPeriod(c, user.email, monthly.shared_account_id, period)
       const lastTransactionSharedAccount = await findLatestAccountTransactionBefore(c, user.email, monthly.shared_account_id, period)
       const transactionsNeonAccount = await findAllAccountTransactionsInPeriod(c, user.email, monthly.neon_account_id, period)
       const lastTransactionNeonAccount = await findLatestAccountTransactionBefore(c, user.email, monthly.neon_account_id, period)
       return {
-        type: 'FINISHED',
-        monthly,
         accounts,
-        transactionsSharedAccount,
-        lastTransactionSharedAccount,
-        transactionsNeonAccount,
         lastTransactionNeonAccount,
+        lastTransactionSharedAccount,
         latestClosing: closing,
+        monthly,
+        transactionsNeonAccount,
+        transactionsSharedAccount,
+        type: 'FINISHED',
       }
     }
 
@@ -82,11 +82,11 @@ export async function loadData(projectId: string, period: MonthlyPeriod): Promis
     if (!accountId) throw new Error(`Current account id not found for monthly in state ${monthly.state}`)
     const transactions = await findAllAccountTransactionsInPeriod(c, user.email, accountId, period)
     const lastTransaction = await findLatestAccountTransactionBefore(c, user.email, accountId, period)
-    if (monthly.state === 'SHARED') return { type: 'SHARED', monthly, accounts, transactions, lastTransaction }
+    if (monthly.state === 'SHARED') return { accounts, lastTransaction, monthly, transactions, type: 'SHARED' }
 
     const account = accounts.find(a => a.id === accountId)
     if (!account) throw new Error(`Account with id ${accountId} not found`)
-    return { type: 'CHECK_ACCOUNT', monthly, accounts, account, transactions, lastTransaction }
+    return { account, accounts, lastTransaction, monthly, transactions, type: 'CHECK_ACCOUNT' }
   })
 }
 
@@ -185,37 +185,37 @@ export async function addSharedTransactions(projectId: string, period: MonthlyPe
 }
 
 const NeonTransactionInputSchema = z.object({
-  order: z.number(),
   accountId: z.uuid(),
   description: z.string().min(1),
+  order: z.number(),
 })
 
 const SharedTransactionSchema = z.object({
-  transaction_id: z.uuid(),
   category: z.string().min(1),
+  transaction_id: z.uuid(),
 })
 
 const NeonTransactionSchema = z.object({
-  date: z.iso.date(),
-  order: z.number(),
   amount: z.number(),
+  date: z.iso.date(),
   description: z.string().optional(),
+  order: z.number(),
   subject: z.string().optional(),
   transaction_id: z.uuid().optional(),
 })
 
 const MonthlyInputSchema = z.object({
-  id: z.uuid(),
-  project_id: z.uuid(),
-  period: z.object({
-    year: z.number().int().min(2000).max(2100),
-    month: z.number().int().min(1).max(12),
-  }),
-  shared_account_id: z.uuid(),
-  neon_account_id: z.uuid(),
-  remaining_account_id: z.uuid(),
   credit_card_account_id: z.uuid(),
-  state: z.enum(MONTHLY_STATES),
+  id: z.uuid(),
+  neon_account_id: z.uuid(),
   neon_transactions: z.array(NeonTransactionSchema),
+  period: z.object({
+    month: z.number().int().min(1).max(12),
+    year: z.number().int().min(2000).max(2100),
+  }),
+  project_id: z.uuid(),
+  remaining_account_id: z.uuid(),
+  shared_account_id: z.uuid(),
   shared_transactions: z.array(SharedTransactionSchema).max(0),
+  state: z.enum(MONTHLY_STATES),
 })

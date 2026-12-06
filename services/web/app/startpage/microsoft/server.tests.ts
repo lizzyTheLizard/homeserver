@@ -1,31 +1,31 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { checkMicrosoftStatus, connectMicrosoft, disconnectMicrosoft, loadMessage, loadMicrosoftStatus } from './server'
+import { getMicrosoftToken, setMicrosoftToken } from './_external/data'
+import { readMicrosoftConnectionStatus, readMicrosoftMessage, readMicrosoftStatus } from './_external/status'
 import type { UserSession } from '@/app/shared/auth/session'
 import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
-import { nontransactional } from '@/app/shared/_external/db/access'
-import { getMicrosoftToken, setMicrosoftToken } from './_external/data'
 import { getLoginRedirectUrl } from './_external/graph'
-import { readMicrosoftConnectionStatus, readMicrosoftMessage, readMicrosoftStatus } from './_external/status'
+import { nontransactional } from '@/app/shared/_external/db/access'
 
 vi.mock('@/app/shared/auth/auth', async () => {
   const actual = await vi.importActual('@/app/shared/auth/auth')
   return { ...actual, getAuthenticatedUserSession: vi.fn() }
 })
 vi.mock('./_external/graph', () => ({ getLoginRedirectUrl: vi.fn() }))
-vi.mock('./_external/status', () => ({ readMicrosoftStatus: vi.fn(), readMicrosoftConnectionStatus: vi.fn(), readMicrosoftMessage: vi.fn() }))
+vi.mock('./_external/status', () => ({ readMicrosoftConnectionStatus: vi.fn(), readMicrosoftMessage: vi.fn(), readMicrosoftStatus: vi.fn() }))
 
 const { mockWarn } = vi.hoisted(() => ({ mockWarn: vi.fn<(message: string) => void>() }))
-vi.mock('@/app/shared/logger', () => ({ logger: { warn: mockWarn, error: vi.fn(), info: vi.fn(), debug: vi.fn() } }))
+vi.mock('@/app/shared/logger', () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: mockWarn } }))
 
 const mockStatus = {
-  connected: true,
-  userInfo: { id: 'user-123', userPrincipalName: 'user@example.com', displayName: 'Test User', mail: 'user@example.com' },
-  mailStatus: 'connected',
-  todoStatus: 'connected',
   calendarStatus: 'connected',
-  messages: [],
-  todos: [],
+  connected: true,
   events: [],
+  mailStatus: 'connected',
+  messages: [],
+  todoStatus: 'connected',
+  todos: [],
+  userInfo: { displayName: 'Test User', id: 'user-123', mail: 'user@example.com', userPrincipalName: 'user@example.com' },
 }
 
 afterEach(() => {
@@ -33,7 +33,7 @@ afterEach(() => {
 })
 
 function signIn(email: string): UserSession {
-  const user: UserSession = { name: 'Test User', email, applications: ['startpage'] }
+  const user: UserSession = { applications: ['startpage'], email, name: 'Test User' }
   vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
   return user
 }
@@ -67,7 +67,7 @@ describe('loadMicrosoftStatus', () => {
 describe('checkMicrosoftStatus and loadMessage', () => {
   test('check reads the connection status', async ({ task }) => {
     const user = signIn(task.id)
-    const status = { mailStatus: 'connected', todoStatus: 'connecting', calendarStatus: 'connected' }
+    const status = { calendarStatus: 'connected', mailStatus: 'connected', todoStatus: 'connecting' }
     vi.mocked(readMicrosoftConnectionStatus).mockResolvedValue(status)
 
     expect(await checkMicrosoftStatus()).toEqual(status)
@@ -90,7 +90,7 @@ describe('connectMicrosoft', () => {
 
     const result = await connectMicrosoft()
 
-    expect(result).toEqual({ success: true, data: 'https://login.microsoftonline.com/authorize' })
+    expect(result).toEqual({ data: 'https://login.microsoftonline.com/authorize', success: true })
     expect(vi.mocked(getLoginRedirectUrl).mock.calls[0][0]).toMatch(/\/startpage\/microsoft\/callback$/)
   })
 
@@ -107,7 +107,7 @@ describe('connectMicrosoft', () => {
 describe('disconnectMicrosoft', () => {
   test('removes the stored token of the signed-in user only', async ({ task }) => {
     const user = signIn(task.id)
-    const token = { access_token: 'a', refresh_token: 'r', expires_at: 1 }
+    const token = { access_token: 'a', expires_at: 1, refresh_token: 'r' }
     await nontransactional(async db => {
       await setMicrosoftToken(db as never, user.email, token)
       await setMicrosoftToken(db as never, `other-${task.id}`, token)

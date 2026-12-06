@@ -1,6 +1,6 @@
-import { logger } from '@/app/shared/logger'
-import type { Entity, Queryable } from '@/app/shared/_external/db/access'
 import { count, removeNull } from '@/app/shared/_external/db/access'
+import type { Entity, Queryable } from '@/app/shared/_external/db/access'
+import { logger } from '@/app/shared/logger'
 
 export interface DiscussionInput {
   id: string
@@ -24,7 +24,7 @@ export async function findDiscussionByOwner(client: Queryable, owner: string): P
   return result.rows.map(removeNull)
 }
 
-export function findNumberOfDiscussions(client: Queryable, since?: string): Promise<number> {
+export async function findNumberOfDiscussions(client: Queryable, since?: string): Promise<number> {
   if (since === undefined) return count(client, 'SELECT COUNT(*) AS count FROM discussion')
 
   return count(client, 'SELECT COUNT(*) AS count FROM discussion WHERE updated_at > $1', [since])

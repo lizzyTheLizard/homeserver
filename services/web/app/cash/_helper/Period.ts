@@ -14,10 +14,10 @@ export function fromUrlString(s: string): Period {
   if (s === 'ALL') return all
   if (s === 'CURRENT') {
     const date = Temporal.Now.plainDateISO().subtract({ months: 1 })
-    return { current: true, year: date.year, month: date.month }
+    return { current: true, month: date.month, year: date.year }
   }
   const parts = s.split('-').map(part => parseInt(part))
-  return { current: false, year: parts[0], month: parts[1], day: parts[2], openEnded: s.endsWith('+') }
+  return { current: false, day: parts[2], month: parts[1], openEnded: s.endsWith('+'), year: parts[0] }
 }
 
 export function toUrlString(period: Period): string {
@@ -66,8 +66,8 @@ export function todayOrInPeriod(period: Period): string {
 
 function temporalFromPeriod(period: Period): Temporal.PlainDate {
   return Temporal.PlainDate.from({
-    year: period.year ?? 1,
-    month: period.month ?? 1,
     day: period.day ?? 1,
+    month: period.month ?? 1,
+    year: period.year ?? 1,
   })
 }

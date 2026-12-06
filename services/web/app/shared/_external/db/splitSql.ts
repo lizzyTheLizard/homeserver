@@ -78,12 +78,12 @@ export function splitSql(sql: string): string[] {
       const trimmed = buf.trim()
       if (trimmed.length > 0) statements.push(trimmed)
       buf = ''
-      i++
+      i += 1
       continue
     }
 
     buf += c
-    i++
+    i += 1
   }
 
   const trailing = buf.trim()
@@ -102,7 +102,7 @@ function readQuoted(sql: string, start: number, quote: string): number {
       }
       return i + 1
     }
-    i++
+    i += 1
   }
   return sql.length
 }

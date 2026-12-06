@@ -1,16 +1,16 @@
 'use client'
-import type { Project } from '@/app/cash/_data/Project'
-import { DataTable } from '@/app/shared/_components/table/DataTable'
-import { v4 as randomUUID } from 'uuid'
-import { Input } from '@/app/shared/_components/form/Input'
-import { Checkbox } from '@/app/shared/_components/form/Checkbox'
-import { useState } from 'react'
 import { boolColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
 import { deleteProject, saveProject } from '../server'
-import { useListState } from '@/app/shared/_helper/ListState'
 import { ActionButton } from '@/app/shared/_components/ActionButton'
-import { useSidebar } from '@/app/shared/_components/sidebar/SidebarContext'
+import { Checkbox } from '@/app/shared/_components/form/Checkbox'
+import { DataTable } from '@/app/shared/_components/table/DataTable'
+import { Input } from '@/app/shared/_components/form/Input'
+import type { Project } from '@/app/cash/_data/Project'
 import { Sidebar } from '@/app/shared/_components/sidebar/Sidebar'
+import { v4 as randomUUID } from 'uuid'
+import { useListState } from '@/app/shared/_helper/ListState'
+import { useSidebar } from '@/app/shared/_components/sidebar/SidebarContext'
+import { useState } from 'react'
 
 export interface CashProps {
   projects?: Project[]
@@ -18,7 +18,7 @@ export interface CashProps {
 
 const columns = [
   textColumn('name', { header: 'Name' }),
-  textColumn('owner_email', { style: { overflow: 'clip' }, header: 'Owner' }),
+  textColumn('owner_email', { header: 'Owner', style: { overflow: 'clip' } }),
   boolColumn('archived', { header: 'Archived' }),
 ]
 
@@ -53,7 +53,7 @@ export function Cash({ projects: projectsIn = NO_PROJECTS }: CashProps) {
       </ActionButton>
       <DataTable
         columns={columns}
-        initialSortingOrder={[{ key: 'name', direction: 'ASC' }]}
+        initialSortingOrder={[{ direction: 'ASC', key: 'name' }]}
         data={projects}
         onRowClick={project => {
           showProject(project)
@@ -63,9 +63,9 @@ export function Cash({ projects: projectsIn = NO_PROJECTS }: CashProps) {
         id={sidebarId}
         title={title}
         type="Project"
-        onSave={() => saveProject({ id, name, owner_email: ownerEmail, archived })}
+        onSave={async () => saveProject({ archived, id, name, owner_email: ownerEmail })}
         onAfterSave={addProject}
-        onDelete={() => deleteProject(id)}
+        onDelete={async () => deleteProject(id)}
         onAfterDelete={() => {
           removeProject(id)
         }}

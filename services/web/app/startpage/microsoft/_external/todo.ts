@@ -1,6 +1,6 @@
+import { deltaResponseSchema, graphApiRequest, toGraphDateTime, toInstant, toPlainDate } from './graph'
 import { Mutex } from 'async-mutex'
 import { Temporal } from '@js-temporal/polyfill'
-import { deltaResponseSchema, graphApiRequest, toGraphDateTime, toInstant, toPlainDate } from './graph'
 import type { UserSession } from '@/app/shared/auth/session'
 import { logger } from '@/app/shared/logger'
 import { z } from 'zod'
@@ -32,21 +32,21 @@ export interface TodoTaskCounts {
 }
 
 export interface MicrosoftTodoWorker {
-  getTodoCount(): TodoTaskCounts
-  getTodoLists(): MicrosoftTodoList[]
-  getTasks(listId: string): MicrosoftTodoTask[]
-  getAllTasks(): MicrosoftTodoTask[]
-  getStatus(): string
-  createTask(user: UserSession, listId: string, title: string, body?: string, reminderDateTime?: Temporal.Instant): Promise<MicrosoftTodoTask>
-  updateTask(
+  getTodoCount: () => TodoTaskCounts
+  getTodoLists: () => MicrosoftTodoList[]
+  getTasks: (listId: string) => MicrosoftTodoTask[]
+  getAllTasks: () => MicrosoftTodoTask[]
+  getStatus: () => string
+  createTask: (user: UserSession, listId: string, title: string, body?: string, reminderDateTime?: Temporal.Instant) => Promise<MicrosoftTodoTask>
+  updateTask: (
     user: UserSession,
     listId: string,
     taskId: string,
     updates: { title?: string; body?: string; reminderDateTime?: Temporal.Instant; listId?: string },
-  ): Promise<MicrosoftTodoTask>
-  completeTask(user: UserSession, listId: string, taskId: string): Promise<void>
-  deleteTask(user: UserSession, listId: string, taskId: string): Promise<void>
-  touch(): void
+  ) => Promise<MicrosoftTodoTask>
+  completeTask: (user: UserSession, listId: string, taskId: string) => Promise<void>
+  deleteTask: (user: UserSession, listId: string, taskId: string) => Promise<void>
+  touch: () => void
 }
 
 export async function getMicrosoftTodoWorker(user: UserSession): Promise<MicrosoftTodoWorker> {
@@ -117,7 +117,7 @@ function createMicrosoftTodoWorker(user: UserSession): MicrosoftTodoWorker {
   function getTodoCount(): TodoTaskCounts {
     const allTasks = getAllTasks().filter(t => t.status !== 'completed')
     const now = Temporal.Now.instant()
-    const todayStart = now.toZonedDateTimeISO('UTC').with({ hour: 0, minute: 0, second: 0, millisecond: 0 }).toInstant()
+    const todayStart = now.toZonedDateTimeISO('UTC').with({ hour: 0, millisecond: 0, minute: 0, second: 0 }).toInstant()
     const todayEnd = todayStart.add({ hours: 24 })
     const weekEnd = todayStart.add({ hours: 7 * 24 })
 
@@ -128,14 +128,14 @@ function createMicrosoftTodoWorker(user: UserSession): MicrosoftTodoWorker {
     for (const task of allTasks) {
       let instant: Temporal.Instant | undefined
       if (task.reminderDateTime) instant = task.reminderDateTime
-      else if (task.dueDate) instant = task.dueDate.toZonedDateTime({ timeZone: 'UTC', plainTime: '00:00' }).toInstant()
+      else if (task.dueDate) instant = task.dueDate.toZonedDateTime({ plainTime: '00:00', timeZone: 'UTC' }).toInstant()
 
-      if (!instant) tasksWithoutDate++
-      else if (Temporal.Instant.compare(instant, todayStart) >= 0 && Temporal.Instant.compare(instant, todayEnd) < 0) tasksDueToday++
-      else if (Temporal.Instant.compare(instant, todayEnd) >= 0 && Temporal.Instant.compare(instant, weekEnd) < 0) tasksDueRestOfWeek++
+      if (!instant) tasksWithoutDate += 1
+      else if (Temporal.Instant.compare(instant, todayStart) >= 0 && Temporal.Instant.compare(instant, todayEnd) < 0) tasksDueToday += 1
+      else if (Temporal.Instant.compare(instant, todayEnd) >= 0 && Temporal.Instant.compare(instant, weekEnd) < 0) tasksDueRestOfWeek += 1
     }
 
-    return { tasksDueToday, tasksDueRestOfWeek, tasksWithoutDate }
+    return { tasksDueRestOfWeek, tasksDueToday, tasksWithoutDate }
   }
 
   function addTaskToMemory(task: MicrosoftTodoTask, listId: string): void {
@@ -270,8 +270,9 @@ function createMicrosoftTodoWorker(user: UserSession): MicrosoftTodoWorker {
         if ('@removed' in rawTask) removeTaskFromMemory(rawTask.id, list.id)
         else addTaskToMemory({ ...convertTask(rawTask), listName: list.displayName }, list.id)
       }
-      if (deltaResult['@odata.nextLink']) currentUrl = deltaResult['@odata.nextLink']
-      else {
+      if (deltaResult['@odata.nextLink']) {
+        currentUrl = deltaResult['@odata.nextLink']
+      } else {
         if (deltaResult['@odata.deltaLink']) tasksDeltaLinks.set(list.id, deltaResult['@odata.deltaLink'])
         currentUrl = undefined
       }
@@ -304,38 +305,38 @@ function createMicrosoftTodoWorker(user: UserSession): MicrosoftTodoWorker {
   timeout = setTimeout(close, inactivityTimeoutMs)
 
   return {
-    getTodoCount,
-    getTodoLists,
-    getTasks,
+    completeTask,
+    createTask,
+    deleteTask,
     getAllTasks,
     getStatus,
-    createTask,
-    updateTask,
-    completeTask,
-    deleteTask,
+    getTasks,
+    getTodoCount,
+    getTodoLists,
     touch,
+    updateTask,
   }
 }
 
 const dateTimeTimeZoneSchema = z.object({ dateTime: z.string(), timeZone: z.string() })
 
 const rawTodoTaskSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  status: z.enum(['notStarted', 'inProgress', 'completed', 'waitingOnOthers', 'deferred']),
   body: z.object({ content: z.string(), contentType: z.enum(['text', 'html']) }).optional(),
-  dueDateTime: dateTimeTimeZoneSchema.optional(),
-  reminderDateTime: dateTimeTimeZoneSchema.optional(),
   createdDateTime: z.string(),
-  lastModifiedDateTime: z.string(),
+  dueDateTime: dateTimeTimeZoneSchema.optional(),
+  id: z.string(),
   importance: z.enum(['low', 'normal', 'high']),
+  lastModifiedDateTime: z.string(),
+  reminderDateTime: dateTimeTimeZoneSchema.optional(),
+  status: z.enum(['notStarted', 'inProgress', 'completed', 'waitingOnOthers', 'deferred']),
+  title: z.string(),
 })
 
 const todoListsSchema = z.object({
   value: z.array(
     z.object({
-      id: z.string(),
       displayName: z.string(),
+      id: z.string(),
       isOwner: z.boolean(),
       isShared: z.boolean(),
     }) satisfies z.ZodType<MicrosoftTodoList>,
@@ -348,14 +349,14 @@ type RawTodoTask = z.infer<typeof rawTodoTaskSchema>
 
 function convertTask(raw: RawTodoTask): Omit<MicrosoftTodoTask, 'listName'> {
   return {
-    id: raw.id,
-    title: raw.title,
-    status: raw.status,
     body: raw.body,
-    dueDate: raw.dueDateTime ? toPlainDate(raw.dueDateTime.dateTime) : undefined,
-    reminderDateTime: raw.reminderDateTime ? toInstant(raw.reminderDateTime.dateTime, raw.reminderDateTime.timeZone) : undefined,
     createdDateTime: toInstant(raw.createdDateTime, ''),
-    lastModifiedDateTime: toInstant(raw.lastModifiedDateTime, ''),
+    dueDate: raw.dueDateTime ? toPlainDate(raw.dueDateTime.dateTime) : undefined,
+    id: raw.id,
     importance: raw.importance,
+    lastModifiedDateTime: toInstant(raw.lastModifiedDateTime, ''),
+    reminderDateTime: raw.reminderDateTime ? toInstant(raw.reminderDateTime.dateTime, raw.reminderDateTime.timeZone) : undefined,
+    status: raw.status,
+    title: raw.title,
   }
 }

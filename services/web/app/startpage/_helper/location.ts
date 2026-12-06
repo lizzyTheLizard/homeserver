@@ -4,7 +4,7 @@ const FALLBACK_LAT = 46.948
 const FALLBACK_LON = 7.4474
 const LOCAL_STORAGE_KEY = 'geolocation'
 
-const storedLocationSchema = z.object({ lon: z.number(), lat: z.number() })
+const storedLocationSchema = z.object({ lat: z.number(), lon: z.number() })
 
 function getStoredLocation(): { lon: number; lat: number } {
   try {
@@ -29,7 +29,7 @@ function updateLocationInBackground() {
       error => {
         console.warn('Geolocation update failed:', error)
       },
-      { timeout: 5000, enableHighAccuracy: false, maximumAge: 3600000 },
+      { enableHighAccuracy: false, maximumAge: 3600000, timeout: 5000 },
     )
   } catch (error) {
     console.warn('Geolocation API unavailable:', error)

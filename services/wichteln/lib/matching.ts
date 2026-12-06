@@ -8,7 +8,7 @@ function canComplete(users: User[], wishOwnerIds: string[]): boolean {
   if (users.length !== wishOwnerIds.length) return false
   const matchOfWish = new Map<string, string>()
 
-  const tryAssign = (user: User, seen: Set<string>): boolean => {
+  function tryAssign(user: User, seen: Set<string>): boolean {
     for (const owner of wishOwnerIds) {
       if (owner === user.id || seen.has(owner)) continue
       seen.add(owner)

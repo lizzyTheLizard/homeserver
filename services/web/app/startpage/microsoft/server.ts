@@ -1,30 +1,30 @@
 'use server'
-import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
-import type { ActionResponse } from '@/app/shared/_helper/ActionResponse'
 import { toResponse } from '@/app/shared/_helper/ActionResponse'
+import type { ActionResponse } from '@/app/shared/_helper/ActionResponse'
+import type { MicrosoftConnectionStatus, MicrosoftStatus, SerializedMessageFull } from './_external/types'
+import { readMicrosoftConnectionStatus, readMicrosoftMessage, readMicrosoftStatus } from './_external/status'
 import { config } from '@/app/shared/config'
+import { deleteMicrosoftToken } from './_external/data'
+import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
+import { getLoginRedirectUrl } from './_external/graph'
 import { logger } from '@/app/shared/logger'
 import { transactional } from '@/app/shared/_external/db/access'
-import { deleteMicrosoftToken } from './_external/data'
-import { getLoginRedirectUrl } from './_external/graph'
-import { readMicrosoftConnectionStatus, readMicrosoftMessage, readMicrosoftStatus } from './_external/status'
-import type { MicrosoftConnectionStatus, MicrosoftStatus, SerializedMessageFull } from './_external/types'
 
 const MICROSOFT_CALLBACK_PATH = '/startpage/microsoft/callback'
 
 export async function loadMicrosoftStatus(): Promise<MicrosoftStatus> {
   const user = await getAuthenticatedUserSession('startpage')
-  return logFailure('read the Microsoft status', () => readMicrosoftStatus(user))
+  return logFailure('read the Microsoft status', async () => readMicrosoftStatus(user))
 }
 
 export async function checkMicrosoftStatus(): Promise<MicrosoftConnectionStatus> {
   const user = await getAuthenticatedUserSession('startpage')
-  return logFailure('check the Microsoft status', () => readMicrosoftConnectionStatus(user))
+  return logFailure('check the Microsoft status', async () => readMicrosoftConnectionStatus(user))
 }
 
 export async function loadMessage(messageId: string): Promise<SerializedMessageFull | undefined> {
   const user = await getAuthenticatedUserSession('startpage')
-  return logFailure('load a Microsoft message', () => readMicrosoftMessage(user, messageId))
+  return logFailure('load a Microsoft message', async () => readMicrosoftMessage(user, messageId))
 }
 
 export async function connectMicrosoft(): Promise<ActionResponse<string>> {
@@ -36,7 +36,7 @@ export async function connectMicrosoft(): Promise<ActionResponse<string>> {
 export async function disconnectMicrosoft(): Promise<ActionResponse<void>> {
   const user = await getAuthenticatedUserSession('startpage')
   return toResponse(
-    logFailure('disconnect Microsoft', () =>
+    logFailure('disconnect Microsoft', async () =>
       transactional(async db => {
         await deleteMicrosoftToken(db, user.email)
       }),

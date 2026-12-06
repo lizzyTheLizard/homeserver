@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, test } from 'vitest'
 import { Temporal } from '@js-temporal/polyfill'
-import { transactional } from '@/app/shared/_external/db/access'
-import { setMicrosoftToken } from './data'
-import { getMicrosoftMailWorker } from './mail'
 import type { UserSession } from '@/app/shared/auth/session'
+import { getMicrosoftMailWorker } from './mail'
+import { setMicrosoftToken } from './data'
+import { transactional } from '@/app/shared/_external/db/access'
 
 const { TEST_MICROSOFT_REFRESH_TOKEN } = process.env
 
@@ -12,12 +12,12 @@ describe.skipIf(!TEST_MICROSOFT_REFRESH_TOKEN)('microsoft-mail', () => {
   let user: UserSession
 
   beforeAll(async () => {
-    user = { name: 'Test', email: 'mail-test@test.com', applications: ['startpage'] }
-    await transactional(db =>
+    user = { applications: ['startpage'], email: 'mail-test@test.com', name: 'Test' }
+    await transactional(async db =>
       setMicrosoftToken(db, user.email, {
         access_token: '',
-        refresh_token: token,
         expires_at: 0,
+        refresh_token: token,
       }),
     )
   })

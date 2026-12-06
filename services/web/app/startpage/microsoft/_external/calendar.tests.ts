@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, test, vi } from 'vitest'
-import { Temporal } from '@js-temporal/polyfill'
-import { transactional } from '@/app/shared/_external/db/access'
-import { setMicrosoftToken } from './data'
 import { calendarsSchema, getMicrosoftCalendarWorker } from './calendar'
+import { Temporal } from '@js-temporal/polyfill'
 import type { UserSession } from '@/app/shared/auth/session'
+import { setMicrosoftToken } from './data'
+import { transactional } from '@/app/shared/_external/db/access'
 
 const { TEST_MICROSOFT_REFRESH_TOKEN } = process.env
 
@@ -12,12 +12,12 @@ describe.skipIf(!TEST_MICROSOFT_REFRESH_TOKEN)('microsoft-calendar', () => {
   let user: UserSession
 
   beforeAll(async () => {
-    user = { name: 'Test', email: 'calendar-test@test.com', applications: ['startpage'] }
-    await transactional(db =>
+    user = { applications: ['startpage'], email: 'calendar-test@test.com', name: 'Test' }
+    await transactional(async db =>
       setMicrosoftToken(db, user.email, {
         access_token: '',
-        refresh_token: token,
         expires_at: 0,
+        refresh_token: token,
       }),
     )
   })
@@ -63,18 +63,18 @@ describe.skipIf(!TEST_MICROSOFT_REFRESH_TOKEN)('microsoft-calendar', () => {
 
 describe('calendarsSchema', () => {
   const calendar = {
-    id: '1',
-    name: 'Calendar',
-    color: 'auto',
-    hexColor: '',
-    isDefaultCalendar: false,
     canEdit: true,
     canShare: true,
     canViewPrivateItems: true,
+    color: 'auto',
+    hexColor: '',
+    id: '1',
+    isDefaultCalendar: false,
+    name: 'Calendar',
   }
 
   test('accepts calendars without an owner and uses an empty owner', () => {
-    const owner = { name: 'Owner', address: 'owner@test.com' }
+    const owner = { address: 'owner@test.com', name: 'Owner' }
     const result = calendarsSchema.parse({
       value: [
         { ...calendar, owner },
@@ -82,6 +82,6 @@ describe('calendarsSchema', () => {
       ],
     })
 
-    expect(result.value.map(c => c.owner)).toEqual([owner, { name: '', address: '' }])
+    expect(result.value.map(c => c.owner)).toEqual([owner, { address: '', name: '' }])
   })
 })

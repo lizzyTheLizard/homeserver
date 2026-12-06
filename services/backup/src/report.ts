@@ -1,5 +1,5 @@
-import type { BackupResult } from './backup'
 import type { AppConfig } from './config'
+import type { BackupResult } from './backup'
 import { sendMail } from './mail'
 
 const BYTES_PER_MEBIBYTE = 1024 * 1024

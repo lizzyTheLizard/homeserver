@@ -1,12 +1,12 @@
-import 'server-only'
+import _ from 'server-only'
 import { Pool } from 'pg'
 import type { PoolClient, QueryResultRow } from 'pg'
 import { getConfig } from './config'
-import { applyMigrations, MIGRATION_LOCK_ID } from './migrate'
+import { MIGRATION_LOCK_ID, applyMigrations } from './migrate'
 
 /** Minimal query interface shared by the pg pool, a transaction client and PGlite. */
 export interface Queryable {
-  query<T extends QueryResultRow>(sql: string, params?: unknown[]): Promise<T[]>
+  query: <T extends QueryResultRow>(sql: string, params?: unknown[]) => Promise<T[]>
 }
 
 declare global {
@@ -27,7 +27,7 @@ class PgQueryable implements Queryable {
  * migrations on first use. A failed initialisation is not cached, so the next
  * request can retry once the database is reachable.
  */
-export function getPool(): Promise<Pool> {
+export async function getPool(): Promise<Pool> {
   globalThis.wichtelnDbPool ??= createPool().catch((error: unknown) => {
     globalThis.wichtelnDbPool = undefined
     throw error

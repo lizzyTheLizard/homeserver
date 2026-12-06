@@ -1,12 +1,12 @@
 'use client'
-import { useMemo } from 'react'
+import { chartKindForAccount, formatBalance, labelFor, niceTicks, prepareBalanceDeltas, prepareBalancePoints } from './BalanceChartHelpers'
+import type { BalancePoint } from './BalanceChartHelpers'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from 'recharts'
 import type { AccountTransaction } from '@/app/cash/_data/AccountTransaction'
 import type { AccountType } from '@/app/cash/_data/AccountType'
 import type { Period } from '@/app/cash/_helper/Period'
-import type { BalancePoint } from './BalanceChartHelpers'
-import { chartKindForAccount, formatBalance, labelFor, niceTicks, prepareBalanceDeltas, prepareBalancePoints } from './BalanceChartHelpers'
 import style from './BalanceChart.module.css'
+import { useMemo } from 'react'
 
 const LINE_COLOR = 'rgba(0, 0, 220, 1)'
 const GRID_COLOR = 'rgba(200, 200, 200, 1)'
@@ -51,7 +51,7 @@ export function BalanceChart({ transactions, lastBalance, accountType, period }:
     <div className={style.chart} data-testid="balance-chart">
       <ResponsiveContainer width="100%" height="100%">
         {isBar ? (
-          <BarChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 8 }} accessibilityLayer={false}>
+          <BarChart data={data} margin={{ bottom: 0, left: 8, right: 16, top: 8 }} accessibilityLayer={false}>
             {grid}
             <XAxis dataKey="label" type="category" tick={{ fontSize: 12 }} stroke={AXIS_COLOR} />
             {barYAxis}
@@ -59,7 +59,7 @@ export function BalanceChart({ transactions, lastBalance, accountType, period }:
             <Bar dataKey="balance" fill={LINE_COLOR} isAnimationActive={false} barSize={32} />
           </BarChart>
         ) : (
-          <LineChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 8 }} accessibilityLayer={false}>
+          <LineChart data={data} margin={{ bottom: 0, left: 8, right: 16, top: 8 }} accessibilityLayer={false}>
             {grid}
             <XAxis
               dataKey="x"

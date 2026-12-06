@@ -1,9 +1,9 @@
-import type { ToolSet } from 'ai'
 import { tool } from 'ai'
+import type { ToolSet } from 'ai'
 import fs from 'fs'
 import { join } from 'path'
-import { z } from 'zod'
 import { logger } from '@/app/shared/logger'
+import { z } from 'zod'
 
 export const SKILLS_DIR = join(process.cwd(), 'app', 'startpage', 'assistant', '_skills')
 
@@ -21,8 +21,8 @@ export function getSkillTools(skillDir: string): ToolSet {
     if (!skill) continue
     skillTools[`load_skill_${skill.name}`] = tool({
       description: skill.description,
-      inputSchema: z.object({}),
       execute: skill.execute,
+      inputSchema: z.object({}),
     })
   }
   logger.debug(
@@ -38,9 +38,9 @@ function loadSkillTool(skillDirPath: string): ParsedSkill | undefined {
   if (!metadata) return undefined
 
   return {
-    name: metadata.name,
     description: metadata.description,
-    execute: () => loadSkill(metadata.name, skillDirPath),
+    execute: async () => loadSkill(metadata.name, skillDirPath),
+    name: metadata.name,
   }
 }
 
@@ -77,7 +77,7 @@ function parseMetadata(skillDirPath: string): { name: string; description: strin
     logger.warn(`Skill file ${skillFilePath} has missing description, skipping`)
     return undefined
   }
-  return { name: frontmatter.name, description: frontmatter.description }
+  return { description: frontmatter.description, name: frontmatter.name }
 }
 
 async function loadSkill(name: string, skillDirPath: string): Promise<string> {
@@ -99,5 +99,5 @@ async function loadSkill(name: string, skillDirPath: string): Promise<string> {
 interface ParsedSkill {
   name: string
   description: string
-  execute(): Promise<string>
+  execute: () => Promise<string>
 }

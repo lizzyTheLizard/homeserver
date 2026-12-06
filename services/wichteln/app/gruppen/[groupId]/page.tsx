@@ -63,7 +63,7 @@ function SelectionPhase({ group, user }: { group: Group; user: User }) {
   const wishes = selectableWishOwners(group, user.id).flatMap(ownerId => {
     const w = group.users.find(u => u.id === ownerId)?.wish
     if (!w) return []
-    return [{ ownerId, title: w.title, description: w.description }]
+    return [{ description: w.description, ownerId, title: w.title }]
   })
 
   return (

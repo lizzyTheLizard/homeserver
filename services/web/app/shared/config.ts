@@ -60,36 +60,36 @@ function optional(name: string, defaultValue: string): string {
 }
 
 export const config: Config = {
-  NODE_ENV: toNodeEnv(required('NODE_ENV', 'development')),
-  LOG_LEVEL: optional('LOG_LEVEL', isDev ? 'debug' : 'info'),
-  LOG_URL: required('LOG_URL', 'http://localhost:4000'),
-  APP_URL: required('APP_URL', 'http://localhost:3000'),
-  DB_CONNECTION_STRING: required('DB_CONNECTION_STRING', 'postgres://homeserver:homeserver@postgresdev:5432/homeserver?sslmode=disable'),
   ADMIN_EMAIL: required('ADMIN_EMAIL', 'admin@example.com'),
   AI: {
     API_KEY: required('AI_API_KEY', 'dev-only-key'),
     LOG_REQUEST_RESPONSE: optional('AI_LOG_REQUEST_RESPONSE', 'false').toLowerCase() === 'true',
   },
+  APP_URL: required('APP_URL', 'http://localhost:3000'),
+  BUILD_TIME: required('BUILD_TIME', new Date().toISOString()),
+  DB_CONNECTION_STRING: required('DB_CONNECTION_STRING', 'postgres://homeserver:homeserver@postgresdev:5432/homeserver?sslmode=disable'),
+  GITHUB_RUN_ID: process.env.GITHUB_RUN_ID, // Not required, no default
+  GIT_BRANCH: required('GIT_BRANCH', 'DEVELOPMENT'),
+  GIT_COMMIT_HASH: required('GIT_COMMIT_HASH', 'DEVELOPMENT'),
+  LOG_LEVEL: optional('LOG_LEVEL', isDev ? 'debug' : 'info'),
+  LOG_URL: required('LOG_URL', 'http://localhost:4000'),
   MICROSOFT_GRAPH: {
     APPLICATION_ID: required('MICROSOFT_GRAPH_APPLICATION_ID', 'dev-only-application-id'),
     CLIENT_SECRET: required('MICROSOFT_GRAPH_CLIENT_SECRET', 'dev-only-client-secret'),
     ISSUER: required('MICROSOFT_GRAPH_ISSUER', 'https://login.microsoftonline.com/dev-only-tenant-id/v2.0'),
   },
+  NODE_ENV: toNodeEnv(required('NODE_ENV', 'development')),
+  NODE_PUBLIC_CURRENCY: optional('NODE_PUBLIC_CURRENCY', 'CHF'),
+  NODE_PUBLIC_LOCALE: optional('NODE_PUBLIC_LOCALE', 'de-CH'),
   OIDC: {
     CLIENT_ID: required('CLIENT_ID', 'coeditor-client'),
-    ISSUER: required('LOGIN_ISSUER', 'http://localhost:8080/realms/coeditor'),
     CLIENT_SECRET: required('CLIENT_SECRET', 'dev-only-client-secret'),
+    ISSUER: required('LOGIN_ISSUER', 'http://localhost:8080/realms/coeditor'),
   },
   SESSION: {
     COOKIE_NAME: required('COOKIE_NAME', 'homeserver-session'),
     SESSION_PASSWORD: required('SESSION_PASSWORD', 'dev-only-session-password-must-be-32-chars-long'),
   },
-  NODE_PUBLIC_LOCALE: optional('NODE_PUBLIC_LOCALE', 'de-CH'),
-  NODE_PUBLIC_CURRENCY: optional('NODE_PUBLIC_CURRENCY', 'CHF'),
-  WAHA_URL: required('WAHA_URL', 'http://wahadev:3000'),
   WAHA_API_KEY: required('WAHA_API_KEY', 'dev-only-waha-api-key'),
-  GIT_BRANCH: required('GIT_BRANCH', 'DEVELOPMENT'),
-  GIT_COMMIT_HASH: required('GIT_COMMIT_HASH', 'DEVELOPMENT'),
-  GITHUB_RUN_ID: process.env.GITHUB_RUN_ID, // Not required, no default
-  BUILD_TIME: required('BUILD_TIME', new Date().toISOString()),
+  WAHA_URL: required('WAHA_URL', 'http://wahadev:3000'),
 }

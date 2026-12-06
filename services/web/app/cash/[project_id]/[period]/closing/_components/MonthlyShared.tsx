@@ -1,20 +1,20 @@
 'use client'
 
+import { useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
+import { accountColumn, currencyColumn } from '@/app/cash/_helper/CashColumns'
+import { dateColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
 import type { Account } from '@/app/cash/_data/Account'
 import type { AccountTransaction } from '@/app/cash/_data/AccountTransaction'
-import { accountColumn, currencyColumn } from '@/app/cash/_helper/CashColumns'
-import type { MonthlyPeriod } from '@/app/cash/_helper/MonthlyPeriod'
 import { ActionButton } from '@/app/shared/_components/ActionButton'
+import { DataTable } from '@/app/shared/_components/table/DataTable'
 import { Input } from '@/app/shared/_components/form/Input'
 import { LoadingSpinner } from '@/app/shared/_components/LoadingSpinner'
-import { DataTable } from '@/app/shared/_components/table/DataTable'
-import { dateColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
+import type { MonthlyPeriod } from '@/app/cash/_helper/MonthlyPeriod'
+import type { SharedTransaction } from '@/app/cash/_data/Monthly'
+import { addSharedTransactions } from '../server'
 import { useListState } from '@/app/shared/_helper/ListState'
 import { useRouter } from 'next/navigation'
-import type { ReactNode } from 'react'
-import { useEffect, useMemo, useState } from 'react'
-import { addSharedTransactions } from '../server'
-import type { SharedTransaction } from '@/app/cash/_data/Monthly'
 
 export interface MonthlySharedProps {
   project_id: string
@@ -79,7 +79,7 @@ export function MonthlyShared({ transactions: transactionsIn, project_id, period
     textColumn('description', { header: 'Description' }),
     accountColumn('other_account_id', otherAccounts, period, { header: 'Other Account', sort: false, tabIndex: -1 }),
     currencyColumn('amount', { header: 'Amount', style: { width: '8rem' } }),
-    textColumn('category', { header: 'Category', cell: categoryCell }),
+    textColumn('category', { cell: categoryCell, header: 'Category' }),
   ]
 
   const previous = useMemo(() => {
@@ -104,7 +104,7 @@ export function MonthlyShared({ transactions: transactionsIn, project_id, period
         Save
       </ActionButton>
       <Input disabled label="Previous" type="currency" value={previous.toString()} style={{ marginBottom: 'var(--gap-small)' }} />
-      <DataTable columns={columns} data={transactions} initialSortingOrder={[{ key: 'date', direction: 'ASC' }]} />
+      <DataTable columns={columns} data={transactions} initialSortingOrder={[{ direction: 'ASC', key: 'date' }]} />
       {error && <div className="error">{error}</div>}
       {loading && <LoadingSpinner />}
     </>
@@ -123,20 +123,20 @@ interface SharedTransactionInEdit {
 
 function toSharedTransactionInEdit(t: AccountTransaction): SharedTransactionInEdit {
   return {
-    id: t.id,
-    transaction_id: t.transaction_id ?? t.id,
-    date: t.date,
-    description: t.description,
-    other_account_id: t.other_account_id,
     amount: t.amount,
     category: undefined,
+    date: t.date,
+    description: t.description,
+    id: t.id,
+    other_account_id: t.other_account_id,
+    transaction_id: t.transaction_id ?? t.id,
   }
 }
 
 function toSharedTransactionInput(t: SharedTransactionInEdit): SharedTransaction | undefined {
   if (!t.category) return undefined
   return {
-    transaction_id: t.transaction_id,
     category: t.category,
+    transaction_id: t.transaction_id,
   }
 }

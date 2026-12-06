@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest'
 import {
   buildBalancePoints,
   chartKindForAccount,
@@ -11,16 +10,17 @@ import {
   prepareBalancePoints,
   toTimestamp,
 } from './BalanceChartHelpers'
+import { describe, expect, it } from 'vitest'
 import type { Period } from '@/app/cash/_helper/Period'
 
-const monthPeriod: Period = { current: false, year: 2026, month: 4 }
+const monthPeriod: Period = { current: false, month: 4, year: 2026 }
 const yearPeriod: Period = { current: false, year: 2026 }
 const allPeriod: Period = {}
 
 describe('granularityForPeriod', () => {
   it('uses day granularity for a single month', () => {
-    expect(granularityForPeriod({ current: false, year: 2026, month: 4 })).toBe('day')
-    expect(granularityForPeriod({ current: true, year: 2026, month: 4 })).toBe('day')
+    expect(granularityForPeriod({ current: false, month: 4, year: 2026 })).toBe('day')
+    expect(granularityForPeriod({ current: true, month: 4, year: 2026 })).toBe('day')
   })
 
   it('uses month granularity for a single year', () => {
@@ -37,7 +37,7 @@ describe('buildBalancePoints', () => {
     const points = buildBalancePoints([{ date: '2026-04-05', total_balance: 1500 }], 1000, monthPeriod)
 
     expect(points).toHaveLength(2)
-    expect(points[0]).toMatchObject({ date: '2026-04-01', balance: 1000, opening: true })
+    expect(points[0]).toMatchObject({ balance: 1000, date: '2026-04-01', opening: true })
   })
 
   it('keeps transactions (one point per day) in ascending date order for a month period', () => {
@@ -58,10 +58,10 @@ describe('buildBalancePoints', () => {
   it('collapses same-day transactions to the last one for a month period', () => {
     const points = buildBalancePoints(
       [
-        { date: '2026-04-05', total_balance: 1000, ordering: 1 },
-        { date: '2026-04-05', total_balance: 1100, ordering: 2 },
-        { date: '2026-04-06', total_balance: 1200, ordering: 1 },
-        { date: '2026-04-06', total_balance: 900, ordering: 2 },
+        { date: '2026-04-05', ordering: 1, total_balance: 1000 },
+        { date: '2026-04-05', ordering: 2, total_balance: 1100 },
+        { date: '2026-04-06', ordering: 1, total_balance: 1200 },
+        { date: '2026-04-06', ordering: 2, total_balance: 900 },
       ],
       undefined,
       monthPeriod,
@@ -74,11 +74,11 @@ describe('buildBalancePoints', () => {
   it('collapses to one point per month for a year period, using the last transaction', () => {
     const points = buildBalancePoints(
       [
-        { date: '2026-01-10', total_balance: 1000, ordering: 1 },
-        { date: '2026-01-25', total_balance: 1100, ordering: 2 },
-        { date: '2026-04-05', total_balance: 1200, ordering: 1 },
-        { date: '2026-04-20', total_balance: 1300, ordering: 2 },
-        { date: '2026-12-31', total_balance: 1400, ordering: 1 },
+        { date: '2026-01-10', ordering: 1, total_balance: 1000 },
+        { date: '2026-01-25', ordering: 2, total_balance: 1100 },
+        { date: '2026-04-05', ordering: 1, total_balance: 1200 },
+        { date: '2026-04-20', ordering: 2, total_balance: 1300 },
+        { date: '2026-12-31', ordering: 1, total_balance: 1400 },
       ],
       undefined,
       yearPeriod,
@@ -91,10 +91,10 @@ describe('buildBalancePoints', () => {
   it('collapses to one point per year for the whole history', () => {
     const points = buildBalancePoints(
       [
-        { date: '2024-03-10', total_balance: 1000, ordering: 1 },
-        { date: '2024-11-25', total_balance: 1100, ordering: 2 },
-        { date: '2026-05-05', total_balance: 1200, ordering: 1 },
-        { date: '2026-09-20', total_balance: 1300, ordering: 2 },
+        { date: '2024-03-10', ordering: 1, total_balance: 1000 },
+        { date: '2024-11-25', ordering: 2, total_balance: 1100 },
+        { date: '2026-05-05', ordering: 1, total_balance: 1200 },
+        { date: '2026-09-20', ordering: 2, total_balance: 1300 },
       ],
       undefined,
       allPeriod,
@@ -108,7 +108,7 @@ describe('buildBalancePoints', () => {
     const points = buildBalancePoints([{ date: '2026-04-05', total_balance: 1200 }], undefined, monthPeriod)
 
     expect(points).toHaveLength(1)
-    expect(points[0]).toMatchObject({ date: '2026-04-05', balance: 1200, opening: false })
+    expect(points[0]).toMatchObject({ balance: 1200, date: '2026-04-05', opening: false })
   })
 
   it('uses proportional timestamps on the x-axis', () => {
@@ -157,8 +157,8 @@ describe('prepareBalancePoints', () => {
   it('starts a summation account at the opening balance with absolute values', () => {
     const points = prepareBalancePoints(
       [
-        { date: '2026-04-05', total_balance: 1200, ordering: 1 },
-        { date: '2026-04-12', total_balance: 1350, ordering: 1 },
+        { date: '2026-04-05', ordering: 1, total_balance: 1200 },
+        { date: '2026-04-12', ordering: 1, total_balance: 1350 },
       ],
       1000,
       'Cash',
@@ -166,13 +166,13 @@ describe('prepareBalancePoints', () => {
     )
 
     expect(points).toHaveLength(3)
-    expect(points[0]).toMatchObject({ date: '2026-04-01', balance: 1000, opening: true })
+    expect(points[0]).toMatchObject({ balance: 1000, date: '2026-04-01', opening: true })
     expect(points[1]).toMatchObject({ balance: 1200, opening: false })
     expect(points[2]).toMatchObject({ balance: 1350, opening: false })
   })
 
   it('inverts values for a credit summation account (Liability)', () => {
-    const points = prepareBalancePoints([{ date: '2026-04-05', total_balance: 1200, ordering: 1 }], 1000, 'Liability', monthPeriod)
+    const points = prepareBalancePoints([{ date: '2026-04-05', ordering: 1, total_balance: 1200 }], 1000, 'Liability', monthPeriod)
 
     expect(points[0]).toMatchObject({ balance: -1000, opening: true })
     expect(points[1]).toMatchObject({ balance: -1200, opening: false })
@@ -183,8 +183,8 @@ describe('prepareBalanceDeltas', () => {
   it("shows one bar per day with only the day's difference for an expense account", () => {
     const points = prepareBalanceDeltas(
       [
-        { date: '2026-04-05', total_balance: 5120, ordering: 1 },
-        { date: '2026-04-12', total_balance: 5300, ordering: 1 },
+        { date: '2026-04-05', ordering: 1, total_balance: 5120 },
+        { date: '2026-04-12', ordering: 1, total_balance: 5300 },
       ],
       5000,
       'Expense',
@@ -192,16 +192,16 @@ describe('prepareBalanceDeltas', () => {
     )
 
     expect(points).toHaveLength(2)
-    expect(points[0]).toMatchObject({ date: '2026-04-05', balance: 120, opening: false })
-    expect(points[1]).toMatchObject({ date: '2026-04-12', balance: 180, opening: false })
+    expect(points[0]).toMatchObject({ balance: 120, date: '2026-04-05', opening: false })
+    expect(points[1]).toMatchObject({ balance: 180, date: '2026-04-12', opening: false })
   })
 
   it("uses the last transaction of a day for that day's bar", () => {
     const points = prepareBalanceDeltas(
       [
-        { date: '2026-04-05', total_balance: 5100, ordering: 1 },
-        { date: '2026-04-05', total_balance: 5120, ordering: 2 },
-        { date: '2026-04-06', total_balance: 5250, ordering: 1 },
+        { date: '2026-04-05', ordering: 1, total_balance: 5100 },
+        { date: '2026-04-05', ordering: 2, total_balance: 5120 },
+        { date: '2026-04-06', ordering: 1, total_balance: 5250 },
       ],
       5000,
       'Expense',
@@ -209,21 +209,21 @@ describe('prepareBalanceDeltas', () => {
     )
 
     expect(points).toHaveLength(2)
-    expect(points[0]).toMatchObject({ date: '2026-04-05', balance: 120, opening: false })
-    expect(points[1]).toMatchObject({ date: '2026-04-06', balance: 130, opening: false })
+    expect(points[0]).toMatchObject({ balance: 120, date: '2026-04-05', opening: false })
+    expect(points[1]).toMatchObject({ balance: 130, date: '2026-04-06', opening: false })
   })
 
   it('inverts deltas for a credit non-summation account (Income)', () => {
-    const points = prepareBalanceDeltas([{ date: '2026-04-05', total_balance: 5120, ordering: 1 }], 5000, 'Income', monthPeriod)
+    const points = prepareBalanceDeltas([{ date: '2026-04-05', ordering: 1, total_balance: 5120 }], 5000, 'Income', monthPeriod)
 
-    expect(points[0]).toMatchObject({ date: '2026-04-05', balance: -120, opening: false })
+    expect(points[0]).toMatchObject({ balance: -120, date: '2026-04-05', opening: false })
   })
 
   it('shows one bar per month for a year period', () => {
     const points = prepareBalanceDeltas(
       [
-        { date: '2026-01-25', total_balance: 10100, ordering: 1 },
-        { date: '2026-04-20', total_balance: 10400, ordering: 1 },
+        { date: '2026-01-25', ordering: 1, total_balance: 10100 },
+        { date: '2026-04-20', ordering: 1, total_balance: 10400 },
       ],
       10000,
       'Expense',
@@ -231,15 +231,15 @@ describe('prepareBalanceDeltas', () => {
     )
 
     expect(points).toHaveLength(2)
-    expect(points[0]).toMatchObject({ date: '2026-01-25', balance: 100, opening: false })
-    expect(points[1]).toMatchObject({ date: '2026-04-20', balance: 300, opening: false })
+    expect(points[0]).toMatchObject({ balance: 100, date: '2026-01-25', opening: false })
+    expect(points[1]).toMatchObject({ balance: 300, date: '2026-04-20', opening: false })
   })
 
   it('shows one bar per year for the whole history, starting from 0', () => {
     const points = prepareBalanceDeltas(
       [
-        { date: '2024-11-25', total_balance: 1100, ordering: 2 },
-        { date: '2026-09-20', total_balance: 1300, ordering: 2 },
+        { date: '2024-11-25', ordering: 2, total_balance: 1100 },
+        { date: '2026-09-20', ordering: 2, total_balance: 1300 },
       ],
       undefined,
       'Expense',
@@ -247,8 +247,8 @@ describe('prepareBalanceDeltas', () => {
     )
 
     expect(points).toHaveLength(2)
-    expect(points[0]).toMatchObject({ date: '2024-11-25', balance: 1100, opening: false })
-    expect(points[1]).toMatchObject({ date: '2026-09-20', balance: 200, opening: false })
+    expect(points[0]).toMatchObject({ balance: 1100, date: '2024-11-25', opening: false })
+    expect(points[1]).toMatchObject({ balance: 200, date: '2026-09-20', opening: false })
   })
 })
 

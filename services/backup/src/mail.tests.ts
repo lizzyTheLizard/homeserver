@@ -22,9 +22,9 @@ describe('sendMail', () => {
     expect(init.headers).toMatchObject({ 'api-key': 'key' })
     expect(JSON.parse(init.body as string)).toEqual({
       sender: { email: 'from@example.com' },
-      to: [{ email: 'to@example.com' }],
       subject: 'Subject',
       textContent: 'Text',
+      to: [{ email: 'to@example.com' }],
     })
   })
 

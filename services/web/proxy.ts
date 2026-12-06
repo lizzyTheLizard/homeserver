@@ -1,10 +1,10 @@
+import { getSession } from '@/app/shared/auth/session'
+import type { CookieStore } from '@/app/shared/auth/session'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import type { ResponseCookie } from 'next/dist/compiled/@edge-runtime/cookies'
-import type { CookieStore } from '@/app/shared/auth/session'
-import { getSession } from '@/app/shared/auth/session'
-import { startLogin } from '@/app/shared/auth/auth'
 import { logger } from '@/app/shared/logger'
+import { startLogin } from '@/app/shared/auth/auth'
 
 const PUBLIC_DO_NOT_LOG_PATHS = [
   '/_next/',
@@ -47,15 +47,15 @@ export async function proxy(request: NextRequest) {
 async function handleAuth(request: NextRequest, pathname: string): Promise<{ response: NextResponse; forwarded: boolean }> {
   const session = await getSession(createCookieStore(request))
 
-  if (session.userInfo || isPublicPath(pathname)) return { response: NextResponse.next(), forwarded: true }
+  if (session.userInfo || isPublicPath(pathname)) return { forwarded: true, response: NextResponse.next() }
 
-  if (isAjaxRequest(request)) return { response: new NextResponse('Unauthorized', { status: 401 }), forwarded: false }
+  if (isAjaxRequest(request)) return { forwarded: false, response: new NextResponse('Unauthorized', { status: 401 }) }
 
   const response = NextResponse.redirect(new URL('/', request.url), 302)
   const cookieStore = createCookieStore(request, response)
   const redirectTo = await startLogin(request, cookieStore)
   response.headers.set('Location', redirectTo.href)
-  return { response, forwarded: false }
+  return { forwarded: false, response }
 }
 
 function createCookieStore(request: NextRequest, response?: NextResponse): CookieStore {

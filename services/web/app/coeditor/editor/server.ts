@@ -1,23 +1,23 @@
 'use server'
-import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
-import type { Discussion, DiscussionInput } from '../_data/Discussion'
-import { createDiscussion, findDiscussionById, modifyDiscussion } from '../_data/Discussion'
-import type { Template } from '../_data/Template'
-import { findTemplateById, findTemplatesByOwner } from '../_data/Template'
-import { nontransactional, transactional } from '@/app/shared/_external/db/access'
-import notFound from './not-found'
-import { logger } from '@/app/shared/logger'
-import { logEvent } from '@/app/shared/_data/Event'
-import type { ActionResponse } from '@/app/shared/_helper/ActionResponse'
 import { toResponse } from '@/app/shared/_helper/ActionResponse'
-import type { CommandInput, CommandResult, PredefinedCommandType } from '../_data/Command'
-import { createCommand, findCommandsByDiscussion, PREDEFINED_COMMAND_TYPES } from '../_data/Command'
-import { validateObject } from '@/app/shared/_helper/validation'
-import { invalidInput } from '@/app/shared/_helper/BackendError'
-import type { Profile } from '../_data/Profile'
-import { findProfileByOwnerAndLanguage } from '../_data/Profile'
-import type { AiPortInput } from '../_external/AiPort'
+import type { ActionResponse } from '@/app/shared/_helper/ActionResponse'
 import { aiPort } from '../_external/AiPort'
+import type { AiPortInput } from '../_external/AiPort'
+import { PREDEFINED_COMMAND_TYPES, createCommand, findCommandsByDiscussion } from '../_data/Command'
+import type { CommandInput, CommandResult, PredefinedCommandType } from '../_data/Command'
+import { createDiscussion, findDiscussionById, modifyDiscussion } from '../_data/Discussion'
+import type { Discussion, DiscussionInput } from '../_data/Discussion'
+import { findProfileByOwnerAndLanguage } from '../_data/Profile'
+import type { Profile } from '../_data/Profile'
+import { findTemplateById, findTemplatesByOwner } from '../_data/Template'
+import type { Template } from '../_data/Template'
+import { nontransactional, transactional } from '@/app/shared/_external/db/access'
+import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
+import { invalidInput } from '@/app/shared/_helper/BackendError'
+import { logEvent } from '@/app/shared/_data/Event'
+import { logger } from '@/app/shared/logger'
+import notFound from './not-found'
+import { validateObject } from '@/app/shared/_helper/validation'
 import { z } from 'zod'
 
 export interface EditorData {
@@ -27,7 +27,7 @@ export interface EditorData {
 
 export async function loadEditorData(discussionId?: string): Promise<EditorData> {
   const user = await getAuthenticatedUserSession('coeditor')
-  const [discussion, templates] = await nontransactional(c =>
+  const [discussion, templates] = await nontransactional(async c =>
     Promise.all([discussionId ? findDiscussionById(c, user.email, discussionId) : Promise.resolve(undefined), findTemplatesByOwner(c, user.email)]),
   )
   if (discussionId && !discussion) {
@@ -85,26 +85,26 @@ export async function executeCommand(input: ExecuteCommandInput): ActionResponse
 
 function toAiPortInput(input: ExecuteCommandInput, discussion: Discussion | undefined, template: Template, profile: Profile | undefined): AiPortInput {
   return {
+    context: createContextString(template, input.parameters),
+    custom_command: input.custom_command,
+    language: template.language,
+    predefined_command: input.predefined_command,
+    profile: profile?.text,
+    selection_end: input.selection_end,
+    selection_start: input.selection_start,
     text: input.text,
     title: discussion?.title,
-    context: createContextString(template, input.parameters),
-    language: template.language,
-    profile: profile?.text,
-    selection_start: input.selection_start,
-    selection_end: input.selection_end,
-    custom_command: input.custom_command,
-    predefined_command: input.predefined_command,
   }
 }
 
 function toDiscussionInput(input: ExecuteCommandInput, context: string, commandResult: CommandResult): DiscussionInput {
   return {
+    context,
     id: input.discussion_id,
+    parameters: input.parameters,
+    template_id: input.template_id,
     text: commandResult.text,
     title: commandResult.title,
-    template_id: input.template_id,
-    context,
-    parameters: input.parameters,
   }
 }
 
@@ -124,8 +124,8 @@ function toCommand(input: ExecuteCommandInput, aiInput: AiPortInput, commandResu
   return {
     ...input,
     context: aiInput.context,
-    result: commandResult,
     language: aiInput.language,
+    result: commandResult,
   }
 }
 
@@ -134,13 +134,13 @@ function isNewRequestWithoutContext(input: ExecuteCommandInput, discussion: Disc
 }
 
 const ExecuteCommandInputSchema = z.object({
-  id: z.uuid(),
+  custom_command: z.string().optional(),
   discussion_id: z.uuid(),
+  id: z.uuid(),
+  parameters: z.record(z.string(), z.string()),
+  predefined_command: z.enum(PREDEFINED_COMMAND_TYPES).optional(),
+  selection_end: z.number().optional(),
+  selection_start: z.number().optional(),
   template_id: z.uuid(),
   text: z.string(),
-  parameters: z.record(z.string(), z.string()),
-  selection_start: z.number().optional(),
-  selection_end: z.number().optional(),
-  custom_command: z.string().optional(),
-  predefined_command: z.enum(PREDEFINED_COMMAND_TYPES).optional(),
 })

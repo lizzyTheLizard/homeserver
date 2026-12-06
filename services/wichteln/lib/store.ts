@@ -129,7 +129,7 @@ export async function getAccount(db: Queryable, accountId: string): Promise<Acco
     [accountId],
   )
   const row = rows.at(0)
-  return row ? { id: row.id, name: row.name, mustChangePassword: row.must_change_password } : null
+  return row ? { id: row.id, mustChangePassword: row.must_change_password, name: row.name } : null
 }
 
 /** The account's participation in a group, or `null` if it is not a member. */
@@ -157,10 +157,10 @@ export async function listOwnedGroups(db: Queryable, accountId: string): Promise
 
 /** Makes the account the owner of the group, replacing any owner; `null` clears the owner. */
 export async function setGroupOwner(db: Queryable, groupId: string, accountId: string | null): Promise<StoreResult> {
-  if (accountId && !(await getAccount(db, accountId))) return { ok: false, error: 'Konto nicht gefunden.' }
+  if (accountId && !(await getAccount(db, accountId))) return { error: 'Konto nicht gefunden.', ok: false }
 
   const rows = await db.query<{ id: string }>('UPDATE wichteln_groups SET owner_account_id = $1 WHERE id = $2 RETURNING id', [accountId, groupId])
-  if (rows.length === 0) return { ok: false, error: 'Gruppe nicht gefunden.' }
+  if (rows.length === 0) return { error: 'Gruppe nicht gefunden.', ok: false }
   return { ok: true, value: undefined }
 }
 
@@ -193,9 +193,9 @@ export async function authenticateAccount(db: Queryable, name: string, password:
 
 /** Creates a group in the wish phase; without `ownerAccountId` only the administrator manages it. */
 export async function createGroup(db: Queryable, name: string, ownerAccountId: string | null = null): Promise<StoreResult<Group>> {
-  if (!name) return { ok: false, error: 'Bitte einen Gruppennamen eingeben.' }
+  if (!name) return { error: 'Bitte einen Gruppennamen eingeben.', ok: false }
 
-  if (ownerAccountId && !(await getAccount(db, ownerAccountId))) return { ok: false, error: 'Konto nicht gefunden.' }
+  if (ownerAccountId && !(await getAccount(db, ownerAccountId))) return { error: 'Konto nicht gefunden.', ok: false }
 
   const groupId = randomUUID()
   await db.query('INSERT INTO wichteln_groups (id, name, phase, invite_token, owner_account_id) VALUES ($1, $2, $3, $4, $5)', [
@@ -207,7 +207,7 @@ export async function createGroup(db: Queryable, name: string, ownerAccountId: s
   ])
 
   const group = await getGroup(db, groupId)
-  if (!group) return { ok: false, error: 'Gruppe konnte nicht erstellt werden.' }
+  if (!group) return { error: 'Gruppe konnte nicht erstellt werden.', ok: false }
   return { ok: true, value: group }
 }
 
@@ -217,35 +217,35 @@ export async function createGroup(db: Queryable, name: string, ownerAccountId: s
  */
 export async function registerAccount(db: Queryable, groupId: string, name: string, passwordHash: string): Promise<StoreResult<Account>> {
   const locked = await lockGroup(db, groupId)
-  if (!locked) return { ok: false, error: 'Gruppe nicht gefunden.' }
+  if (!locked) return { error: 'Gruppe nicht gefunden.', ok: false }
 
   const group = await getGroup(db, groupId)
-  if (!group) return { ok: false, error: 'Gruppe nicht gefunden.' }
-  if (group.phase !== 'wishes') return { ok: false, error: 'Die Auswahlphase läuft bereits. Eine Registrierung ist nicht mehr möglich.' }
+  if (!group) return { error: 'Gruppe nicht gefunden.', ok: false }
+  if (group.phase !== 'wishes') return { error: 'Die Auswahlphase läuft bereits. Eine Registrierung ist nicht mehr möglich.', ok: false }
 
   const existing = await db.query<{ id: string }>('SELECT id FROM wichteln_accounts WHERE lower(name) = lower($1)', [name])
-  if (existing.length > 0) return { ok: false, error: NAME_TAKEN }
+  if (existing.length > 0) return { error: NAME_TAKEN, ok: false }
 
   const accountId = randomUUID()
   try {
     await db.query('INSERT INTO wichteln_accounts (id, name, password_hash) VALUES ($1, $2, $3)', [accountId, name, passwordHash])
   } catch (error) {
-    if (isUniqueViolation(error)) return { ok: false, error: NAME_TAKEN }
+    if (isUniqueViolation(error)) return { error: NAME_TAKEN, ok: false }
     throw error
   }
   await db.query('INSERT INTO wichteln_participants (id, group_id, account_id) VALUES ($1, $2, $3)', [randomUUID(), groupId, accountId])
-  return { ok: true, value: { id: accountId, name, mustChangePassword: false } }
+  return { ok: true, value: { id: accountId, mustChangePassword: false, name } }
 }
 
 /** Adds the account to the group during the wish phase; joining twice changes nothing. */
 export async function joinGroup(db: Queryable, groupId: string, accountId: string): Promise<StoreResult> {
   const locked = await lockGroup(db, groupId)
-  if (!locked) return { ok: false, error: 'Gruppe nicht gefunden.' }
+  if (!locked) return { error: 'Gruppe nicht gefunden.', ok: false }
 
   const group = await getGroup(db, groupId)
-  if (!group) return { ok: false, error: 'Gruppe nicht gefunden.' }
+  if (!group) return { error: 'Gruppe nicht gefunden.', ok: false }
   if (group.users.some(user => user.accountId === accountId)) return { ok: true, value: undefined }
-  if (group.phase !== 'wishes') return { ok: false, error: JOIN_CLOSED }
+  if (group.phase !== 'wishes') return { error: JOIN_CLOSED, ok: false }
 
   await db.query('INSERT INTO wichteln_participants (id, group_id, account_id) VALUES ($1, $2, $3) ON CONFLICT (group_id, account_id) DO NOTHING', [
     randomUUID(),
@@ -261,7 +261,7 @@ export async function changePassword(db: Queryable, accountId: string, passwordH
     passwordHash,
     accountId,
   ])
-  if (rows.length === 0) return { ok: false, error: 'Konto nicht gefunden.' }
+  if (rows.length === 0) return { error: 'Konto nicht gefunden.', ok: false }
   return { ok: true, value: undefined }
 }
 
@@ -275,7 +275,7 @@ export async function resetPassword(db: Queryable, accountId: string): Promise<S
     await hashPassword(password),
     accountId,
   ])
-  if (rows.length === 0) return { ok: false, error: 'Konto nicht gefunden.' }
+  if (rows.length === 0) return { error: 'Konto nicht gefunden.', ok: false }
   return { ok: true, value: password }
 }
 
@@ -295,12 +295,12 @@ export async function deleteGroup(db: Queryable, groupId: string): Promise<void>
 
 export async function startSelection(db: Queryable, groupId: string): Promise<StoreResult> {
   const locked = await lockGroup(db, groupId)
-  if (!locked) return { ok: false, error: 'Gruppe nicht gefunden.' }
+  if (!locked) return { error: 'Gruppe nicht gefunden.', ok: false }
 
   const group = await getGroup(db, groupId)
-  if (!group) return { ok: false, error: 'Gruppe nicht gefunden.' }
-  if (group.phase !== 'wishes') return { ok: false, error: 'Die Auswahlphase läuft bereits.' }
-  if (group.users.length < 2 || group.users.some(user => !user.wish)) return { ok: false, error: 'Es fehlen noch Wünsche oder Teilnehmende.' }
+  if (!group) return { error: 'Gruppe nicht gefunden.', ok: false }
+  if (group.phase !== 'wishes') return { error: 'Die Auswahlphase läuft bereits.', ok: false }
+  if (group.users.length < 2 || group.users.some(user => !user.wish)) return { error: 'Es fehlen noch Wünsche oder Teilnehmende.', ok: false }
 
   await db.query('UPDATE wichteln_groups SET phase = $1 WHERE id = $2', ['selection', groupId])
   return { ok: true, value: undefined }
@@ -308,12 +308,12 @@ export async function startSelection(db: Queryable, groupId: string): Promise<St
 
 export async function saveWish(db: Queryable, groupId: string, userId: string, wish: Wish): Promise<StoreResult> {
   const locked = await lockGroup(db, groupId)
-  if (!locked) return { ok: false, error: 'Benutzer nicht gefunden.' }
+  if (!locked) return { error: 'Benutzer nicht gefunden.', ok: false }
 
   const group = await getGroup(db, groupId)
   const user = group?.users.find(candidate => candidate.id === userId)
-  if (!group || !user) return { ok: false, error: 'Benutzer nicht gefunden.' }
-  if (group.phase !== 'wishes') return { ok: false, error: 'Wünsche können nicht mehr geändert werden.' }
+  if (!group || !user) return { error: 'Benutzer nicht gefunden.', ok: false }
+  if (group.phase !== 'wishes') return { error: 'Wünsche können nicht mehr geändert werden.', ok: false }
 
   await db.query('UPDATE wichteln_participants SET wish_title = $1, wish_description = $2 WHERE id = $3', [wish.title, wish.description, userId])
   return { ok: true, value: undefined }
@@ -321,18 +321,18 @@ export async function saveWish(db: Queryable, groupId: string, userId: string, w
 
 export async function selectWish(db: Queryable, groupId: string, userId: string, ownerId: string): Promise<StoreResult> {
   const locked = await lockGroup(db, groupId)
-  if (!locked) return { ok: false, error: 'Benutzer nicht gefunden.' }
+  if (!locked) return { error: 'Benutzer nicht gefunden.', ok: false }
 
   const group = await getGroup(db, groupId)
   const user = group?.users.find(candidate => candidate.id === userId)
-  if (!group || !user) return { ok: false, error: 'Benutzer nicht gefunden.' }
-  if (user.selectedWishOf) return { ok: false, error: 'Du hast bereits einen Wunsch gewählt.' }
-  if (!selectableWishOwners(group, userId).includes(ownerId)) return { ok: false, error: 'Dieser Wunsch ist nicht mehr verfügbar. Bitte wähle einen anderen.' }
+  if (!group || !user) return { error: 'Benutzer nicht gefunden.', ok: false }
+  if (user.selectedWishOf) return { error: 'Du hast bereits einen Wunsch gewählt.', ok: false }
+  if (!selectableWishOwners(group, userId).includes(ownerId)) return { error: 'Dieser Wunsch ist nicht mehr verfügbar. Bitte wähle einen anderen.', ok: false }
 
   try {
     await db.query('UPDATE wichteln_participants SET selected_wish_of = $1 WHERE id = $2', [ownerId, userId])
   } catch (error) {
-    if (isUniqueViolation(error)) return { ok: false, error: 'Dieser Wunsch ist nicht mehr verfügbar. Bitte wähle einen anderen.' }
+    if (isUniqueViolation(error)) return { error: 'Dieser Wunsch ist nicht mehr verfügbar. Bitte wähle einen anderen.', ok: false }
 
     throw error
   }
@@ -351,24 +351,24 @@ async function loadGroup(db: Queryable, group: GroupRow): Promise<Group> {
 
 function mapGroup(row: GroupRow, users: UserRow[]): Group {
   return {
-    id: row.id,
-    name: row.name,
-    phase: row.phase,
-    inviteToken: row.invite_token,
     createdAt: toIso(row.created_at),
+    id: row.id,
+    inviteToken: row.invite_token,
+    name: row.name,
     ownerAccountId: row.owner_account_id,
     ownerName: row.owner_name,
+    phase: row.phase,
     users: users.map(mapUser),
   }
 }
 
 function mapUser(row: UserRow): User {
   return {
-    id: row.id,
     accountId: row.account_id,
+    id: row.id,
     name: row.name,
-    wish: row.wish_title !== null && row.wish_description !== null ? { title: row.wish_title, description: row.wish_description } : null,
     selectedWishOf: row.selected_wish_of,
+    wish: row.wish_title !== null && row.wish_description !== null ? { description: row.wish_description, title: row.wish_title } : null,
   }
 }
 
@@ -386,7 +386,7 @@ function generatePassword(length = 10): string {
 
 let dummy: Promise<string> | undefined
 
-function dummyHash(): Promise<string> {
+async function dummyHash(): Promise<string> {
   dummy ??= hashPassword(randomBytes(16).toString('hex'))
   return dummy
 }

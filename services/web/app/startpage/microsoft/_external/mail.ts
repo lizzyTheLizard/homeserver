@@ -1,7 +1,7 @@
-import { Temporal } from '@js-temporal/polyfill'
-import { Mutex } from 'async-mutex'
-import type { UserSession } from '@/app/shared/auth/session'
 import { deltaResponseSchema, graphApiRequest, toInstant } from './graph'
+import { Mutex } from 'async-mutex'
+import { Temporal } from '@js-temporal/polyfill'
+import type { UserSession } from '@/app/shared/auth/session'
 import { logger } from '@/app/shared/logger'
 import { z } from 'zod'
 
@@ -30,14 +30,14 @@ export interface InboxCount {
 }
 
 export interface MicrosoftMailWorker {
-  getInboxMessages(): MicrosoftMessageListItem[]
-  getMessage(messageId: string): Promise<MicrosoftMessageFull | undefined>
-  getInboxCount(): InboxCount
-  getStatus(): string
-  sendMail(user: UserSession, to: string[], subject: string, body: string): Promise<void>
-  archiveMessage(user: UserSession, messageId: string): Promise<void>
-  archiveMessagesFromSender(user: UserSession, senderEmail: string): Promise<number>
-  touch(): void
+  getInboxMessages: () => MicrosoftMessageListItem[]
+  getMessage: (messageId: string) => Promise<MicrosoftMessageFull | undefined>
+  getInboxCount: () => InboxCount
+  getStatus: () => string
+  sendMail: (user: UserSession, to: string[], subject: string, body: string) => Promise<void>
+  archiveMessage: (user: UserSession, messageId: string) => Promise<void>
+  archiveMessagesFromSender: (user: UserSession, senderEmail: string) => Promise<number>
+  touch: () => void
 }
 
 export async function getMicrosoftMailWorker(user: UserSession): Promise<MicrosoftMailWorker> {
@@ -110,11 +110,11 @@ function createMicrosoftMailWorker(user: UserSession): MicrosoftMailWorker {
       otherUnread = 0
     for (const m of messages.values()) {
       if (m.inferenceClassification === 'focused') {
-        focused++
-        if (!m.isRead) focusedUnread++
+        focused += 1
+        if (!m.isRead) focusedUnread += 1
       } else {
-        other++
-        if (!m.isRead) otherUnread++
+        other += 1
+        if (!m.isRead) otherUnread += 1
       }
     }
     return { focused, focusedUnread, other, otherUnread }
@@ -126,7 +126,7 @@ function createMicrosoftMailWorker(user: UserSession): MicrosoftMailWorker {
       logger.debug(`Send mail to ${to.join(', ')}`)
       await graphApiRequest(requestUser, `/me/sendMail`, async request => {
         await request.post({
-          message: { subject, body: { contentType: 'Text', content: body }, toRecipients },
+          message: { body: { content: body, contentType: 'Text' }, subject, toRecipients },
           saveToSentItems: 'true',
         })
       })
@@ -201,8 +201,9 @@ function createMicrosoftMailWorker(user: UserSession): MicrosoftMailWorker {
         if ('@removed' in item) messages.delete(item.id)
         else messages.set(item.id, convertMessageListItem(item))
       }
-      if (deltaResult['@odata.nextLink']) currentUrl = deltaResult['@odata.nextLink']
-      else {
+      if (deltaResult['@odata.nextLink']) {
+        currentUrl = deltaResult['@odata.nextLink']
+      } else {
         if (deltaResult['@odata.deltaLink']) deltaLink = deltaResult['@odata.deltaLink']
         currentUrl = undefined
       }
@@ -235,13 +236,13 @@ function createMicrosoftMailWorker(user: UserSession): MicrosoftMailWorker {
   timeout = setTimeout(close, inactivityTimeoutMs)
 
   return {
-    getInboxMessages,
-    getMessage,
-    getInboxCount,
-    getStatus,
-    sendMail,
     archiveMessage,
     archiveMessagesFromSender,
+    getInboxCount,
+    getInboxMessages,
+    getMessage,
+    getStatus,
+    sendMail,
     touch,
   }
 }
@@ -258,18 +259,18 @@ const archiveFolderSchema = z.object({ value: z.array(z.object({ id: z.string() 
 const emailAddressSchema = z.object({ emailAddress: z.object({ address: z.string(), name: z.string().optional() }) })
 
 const rawMessageListItemSchema = z.object({
-  id: z.string(),
-  subject: z.string(),
-  from: emailAddressSchema,
-  toRecipients: z.array(emailAddressSchema),
-  receivedDateTime: z.string(),
-  isRead: z.boolean(),
   bodyPreview: z.string(),
+  from: emailAddressSchema,
+  id: z.string(),
   inferenceClassification: z.enum(['focused', 'other']).optional(),
+  isRead: z.boolean(),
+  receivedDateTime: z.string(),
+  subject: z.string(),
+  toRecipients: z.array(emailAddressSchema),
 })
 
 const rawMessageFullSchema = rawMessageListItemSchema.extend({
-  body: z.object({ contentType: z.string(), content: z.string() }),
+  body: z.object({ content: z.string(), contentType: z.string() }),
 })
 
 const messageDeltaSchema = deltaResponseSchema(rawMessageListItemSchema)
@@ -279,14 +280,14 @@ type RawMessageFull = z.infer<typeof rawMessageFullSchema>
 
 function convertMessageListItem(raw: RawMessageListItem): MicrosoftMessageListItem {
   return {
-    id: raw.id,
-    subject: raw.subject,
-    from: raw.from,
-    toRecipients: raw.toRecipients,
-    receivedDateTime: toInstant(raw.receivedDateTime, ''),
-    isRead: raw.isRead,
     bodyPreview: raw.bodyPreview,
+    from: raw.from,
+    id: raw.id,
     inferenceClassification: raw.inferenceClassification,
+    isRead: raw.isRead,
+    receivedDateTime: toInstant(raw.receivedDateTime, ''),
+    subject: raw.subject,
+    toRecipients: raw.toRecipients,
   }
 }
 

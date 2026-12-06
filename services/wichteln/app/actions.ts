@@ -27,7 +27,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   const account = await store.authenticateAccount(await getDb(), username, password)
   if (!account) return { error: 'Name oder Passwort ist falsch.' }
 
-  await setSession({ role: 'user', accountId: account.id })
+  await setSession({ accountId: account.id, role: 'user' })
   return redirect('/')
 }
 
@@ -44,7 +44,7 @@ export async function groupLogin(_prev: FormState, formData: FormData): Promise<
   const account = await store.authenticateAccount(db, name, password)
   if (!account) return { error: 'Name oder Passwort ist falsch.' }
 
-  await setSession({ role: 'user', accountId: account.id })
+  await setSession({ accountId: account.id, role: 'user' })
   return redirect(`/g/${group.inviteToken}`)
 }
 
@@ -59,10 +59,10 @@ export async function register(_prev: FormState, formData: FormData): Promise<Fo
 
   // Hash outside the transaction so the group lock is not held during scrypt.
   const passwordHash = await hashPassword(password)
-  const result = await withTransaction(db => store.registerAccount(db, group.id, name, passwordHash))
+  const result = await withTransaction(async db => store.registerAccount(db, group.id, name, passwordHash))
   if (!result.ok) return { error: result.error }
 
-  await setSession({ role: 'user', accountId: result.value.id })
+  await setSession({ accountId: result.value.id, role: 'user' })
   revalidatePath('/', 'layout')
   return redirect(`/gruppen/${group.id}`)
 }
@@ -93,7 +93,7 @@ export async function saveWish(_prev: FormState, formData: FormData): Promise<Fo
   if (title.length > 120) return { error: 'Der Titel ist zu lang (max. 120 Zeichen).' }
   if (description.length > 2000) return { error: 'Die Beschreibung ist zu lang (max. 2000 Zeichen).' }
 
-  const result = await withTransaction(db => store.saveWish(db, group.id, user.id, { title, description }))
+  const result = await withTransaction(async db => store.saveWish(db, group.id, user.id, { description, title }))
   revalidatePath('/', 'layout')
   return result.ok ? { ok: 'Dein Wunsch wurde gespeichert.' } : { error: result.error }
 }
@@ -102,7 +102,7 @@ export async function selectWish(_prev: FormState, formData: FormData): Promise<
   const { group, user } = await requireParticipant(formString(formData, 'groupId'))
   const ownerId = formString(formData, 'ownerId')
 
-  const result = await withTransaction(db => store.selectWish(db, group.id, user.id, ownerId))
+  const result = await withTransaction(async db => store.selectWish(db, group.id, user.id, ownerId))
   revalidatePath('/', 'layout')
   return result.ok ? { ok: 'Wunsch gewählt.' } : { error: result.error }
 }

@@ -1,8 +1,6 @@
 'use server'
-import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
-import type { ActionResponse } from '@/app/shared/_helper/ActionResponse'
 import { toResponse } from '@/app/shared/_helper/ActionResponse'
-import { logger } from '@/app/shared/logger'
+import type { ActionResponse } from '@/app/shared/_helper/ActionResponse'
 import type { Chat, Message, SyncStatus } from './_external/types'
 import {
   archiveWhatsappChat,
@@ -13,6 +11,8 @@ import {
   sendWhatsappMessage,
   startWhatsapp,
 } from './_external/whatsapp'
+import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
+import { logger } from '@/app/shared/logger'
 
 export async function loadData(): Promise<{ chats: Chat[]; status: SyncStatus; error?: string }> {
   const user = await getAuthenticatedUserSession('startpage')
@@ -20,35 +20,35 @@ export async function loadData(): Promise<{ chats: Chat[]; status: SyncStatus; e
   try {
     status = await startWhatsapp(user.email)
   } catch (error: unknown) {
-    return { chats: [], status: { type: 'closed' }, error: reportError('start WhatsApp', error) }
+    return { chats: [], error: reportError('start WhatsApp', error), status: { type: 'closed' } }
   }
   if (status.type !== 'connected') return { chats: [], status }
   try {
     return { chats: await getWhatsappChats(user.email), status }
   } catch (error: unknown) {
-    return { chats: [], status, error: reportError('load the WhatsApp chats', error) }
+    return { chats: [], error: reportError('load the WhatsApp chats', error), status }
   }
 }
 
 export async function loadMessages(chatId: string): Promise<Message[]> {
   const user = await getAuthenticatedUserSession('startpage')
-  return withUser(email => getWhatsappMessages(email, chatId), user.email)
+  return withUser(async email => getWhatsappMessages(email, chatId), user.email)
 }
 
 export async function getStatus(): ActionResponse<SyncStatus> {
-  return toResponse(withUser(user => getWhatsappStatus(user)))
+  return toResponse(withUser(async user => getWhatsappStatus(user)))
 }
 
 export async function archiveChat(chatJid: string, archived: boolean): ActionResponse<void> {
-  return toResponse(withUser(user => archiveWhatsappChat(user, chatJid, archived)))
+  return toResponse(withUser(async user => archiveWhatsappChat(user, chatJid, archived)))
 }
 
 export async function sendChatMessage(chatJid: string, text: string): ActionResponse<void> {
-  return toResponse(withUser(user => sendWhatsappMessage(user, chatJid, text)))
+  return toResponse(withUser(async user => sendWhatsappMessage(user, chatJid, text)))
 }
 
 export async function disconnectAccount(): ActionResponse<void> {
-  return toResponse(withUser(user => disconnectWhatsapp(user)))
+  return toResponse(withUser(async user => disconnectWhatsapp(user)))
 }
 
 async function withUser<T>(fn: (email: string) => Promise<T>, knownEmail?: string): Promise<T> {

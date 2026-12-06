@@ -1,5 +1,5 @@
 class BackendError extends Error {
-  constructor(
+  public constructor(
     message: string,
     public readonly userMessage: string,
     public readonly statusCode: StatusCode,

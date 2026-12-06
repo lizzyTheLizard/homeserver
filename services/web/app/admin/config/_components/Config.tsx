@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
-import styles from './Config.module.css'
-import type { ConfigSection } from '../server'
 import { ActionTitle } from '@/app/shared/_components/ActionTitle'
+import type { ConfigSection } from '../server'
+import styles from './Config.module.css'
+import { useState } from 'react'
 
 export interface ConfigProps {
   data?: ConfigSection[]
@@ -26,6 +26,7 @@ export function Config({ data = NO_DATA }: ConfigProps) {
           className={styles.search}
         />
         <button
+          type="button"
           onClick={() => {
             setShowSecrets(v => !v)
           }}
@@ -77,6 +78,7 @@ function ConfigRow({ entry, showSecrets }: { entry: ConfigSection['entries'][num
         <span className={entry.secret && !showSecrets ? styles.configValueSecret : styles.configValue}>{display}</span>
         {canToggle && (
           <button
+            type="button"
             onClick={() => {
               setExpanded(v => !v)
             }}

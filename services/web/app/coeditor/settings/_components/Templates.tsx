@@ -1,18 +1,18 @@
 'use client'
-import type { ReactNode } from 'react'
 import { useState } from 'react'
-import { DataTable } from '@/app/shared/_components/table/DataTable'
-import type { Template } from '../../_data/Template'
-import { useSidebar } from '@/app/shared/_components/sidebar/SidebarContext'
-import { Sidebar } from '@/app/shared/_components/sidebar/Sidebar'
-import { textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
+import type { ReactNode } from 'react'
 import { deleteTemplate, saveTemplate } from '../server'
-import { useListState } from '@/app/shared/_helper/ListState'
+import { ActionButton } from '@/app/shared/_components/ActionButton'
+import { DataTable } from '@/app/shared/_components/table/DataTable'
 import { Input } from '@/app/shared/_components/form/Input'
+import { Sidebar } from '@/app/shared/_components/sidebar/Sidebar'
+import type { Template } from '../../_data/Template'
 import { Textarea } from '@/app/shared/_components/form/Textarea'
 import { v4 as randomUUID } from 'uuid'
-import { ActionButton } from '@/app/shared/_components/ActionButton'
 import style from './Templates.module.css'
+import { textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
+import { useListState } from '@/app/shared/_helper/ListState'
+import { useSidebar } from '@/app/shared/_components/sidebar/SidebarContext'
 
 export interface TemplatesProps {
   templates?: Template[]
@@ -76,16 +76,16 @@ export function Templates({ templates: templatesIn = NO_TEMPLATES }: TemplatesPr
         }}
         columns={templateColumns}
         data={templates}
-        initialSortingOrder={[{ key: 'language', direction: 'ASC' }]}
+        initialSortingOrder={[{ direction: 'ASC', key: 'language' }]}
         renderMobile={renderMobile}
       />
       <Sidebar
         id={sidebarId}
         title={title}
         type="Template"
-        onSave={() => saveTemplate({ id, language, text, name })}
+        onSave={async () => saveTemplate({ id, language, name, text })}
         onAfterSave={addTemplate}
-        onDelete={() => deleteTemplate(id)}
+        onDelete={async () => deleteTemplate(id)}
         onAfterDelete={() => {
           removeTemplate(id)
         }}

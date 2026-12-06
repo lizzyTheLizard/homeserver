@@ -4,23 +4,23 @@ import type { Group, User } from './store'
 
 function makeUser(id: string, hasWish = true): User {
   return {
-    id,
     accountId: `account-${id}`,
+    id,
     name: id,
-    wish: hasWish ? { title: `Wish ${id}`, description: `Description ${id}` } : null,
     selectedWishOf: null,
+    wish: hasWish ? { description: `Description ${id}`, title: `Wish ${id}` } : null,
   }
 }
 
 function makeGroup(users: User[], phase: Group['phase'] = 'selection'): Group {
   return {
-    id: 'group-1',
-    name: 'Test group',
-    phase,
-    inviteToken: 'token',
     createdAt: '2026-01-01T00:00:00.000Z',
+    id: 'group-1',
+    inviteToken: 'token',
+    name: 'Test group',
     ownerAccountId: null,
     ownerName: null,
+    phase,
     users,
   }
 }

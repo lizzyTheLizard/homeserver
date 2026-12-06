@@ -1,11 +1,11 @@
-import type { MouseEvent } from 'react'
 import type { ColumnDefinition } from './DataTable'
+import type { MouseEvent } from 'react'
 import { fieldOf } from './sortAndFilter'
 import style from './DataTableRow.module.css'
 
 export interface DataTableRowProps<DataType> {
   row: DataType
-  onRowClick?(item: DataType): void
+  onRowClick?: (item: DataType) => void
   columns: ColumnDefinition<unknown>[]
   isActive?: boolean
 }

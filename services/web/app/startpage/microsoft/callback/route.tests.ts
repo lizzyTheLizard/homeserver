@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { NextRequest } from 'next/server'
 
-const { mockCallback, mockUser } = vi.hoisted(() => ({ mockCallback: vi.fn(), mockUser: { name: 'A', email: 'a@test.com', applications: ['startpage'] } }))
+const { mockCallback, mockUser } = vi.hoisted(() => ({ mockCallback: vi.fn(), mockUser: { applications: ['startpage'], email: 'a@test.com', name: 'A' } }))
 
-vi.mock('@/app/shared/auth/auth', () => ({ getAuthenticatedUserSession: vi.fn(() => Promise.resolve(mockUser)) }))
-vi.mock('@/app/shared/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() } }))
+vi.mock('@/app/shared/auth/auth', () => ({ getAuthenticatedUserSession: vi.fn(async () => Promise.resolve(mockUser)) }))
+vi.mock('@/app/shared/logger', () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() } }))
 vi.mock('../_external/graph', () => ({ handleMicrosoftLoginCallback: mockCallback }))
 
 import { GET as handler } from './route'

@@ -1,14 +1,14 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import type { Message } from './AiChatMessageList'
+import { AiChatConnection } from './AiChatConnection'
+import type { ChatState } from './AiChatConnection'
 import { AiChatMessageList } from './AiChatMessageList'
+import type { Message } from './AiChatMessageList'
+import { useEffect, useRef, useState } from 'react'
 import { AiChatInput } from '@/app/shared/_components/chat/AiChatInput'
 import { Icon } from '@/app/shared/_components/Icon'
-import type { ChatState } from './AiChatConnection'
-import { AiChatConnection } from './AiChatConnection'
-import styles from './AiChatWindow.module.css'
 import { getLocation } from '../_helper/location'
+import styles from './AiChatWindow.module.css'
 
 export function AiChatWindow({ loading = false }: { loading?: boolean }) {
   const [messages, setMessages] = useState<Message[]>([])
@@ -33,7 +33,7 @@ export function AiChatWindow({ loading = false }: { loading?: boolean }) {
   function startConnection(): AiChatConnection {
     const connection = new AiChatConnection({ location: getLocation() })
     connection.onNewMessage = str => {
-      setMessages(prev => [...prev, { role: 'assistant', content: str, id: prev.length }])
+      setMessages(prev => [...prev, { content: str, id: prev.length, role: 'assistant' }])
     }
     connection.onNewActions = newActions => {
       setActions(newActions)
@@ -56,7 +56,7 @@ export function AiChatWindow({ loading = false }: { loading?: boolean }) {
     const t = text.trim()
     if (!t) return
     setInput('')
-    setMessages(prev => [...prev, { role: 'user', content: text, id: prev.length }])
+    setMessages(prev => [...prev, { content: text, id: prev.length, role: 'user' }])
     setActions([])
     connectionRef.current?.sendMessage(t)
   }
@@ -76,8 +76,8 @@ export function AiChatWindow({ loading = false }: { loading?: boolean }) {
   return (
     <div className={styles.window}>
       <div className={styles.header}>
-        <button className={styles.restartButton} onClick={handleRestart} title="Restart conversation">
-          <Icon name="restart" style={{ width: 14, height: 14 }} />
+        <button type="button" className={styles.restartButton} onClick={handleRestart} title="Restart conversation">
+          <Icon name="restart" style={{ height: 14, width: 14 }} />
           Restart
         </button>
       </div>

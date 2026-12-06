@@ -1,23 +1,23 @@
 import type { Command, CommandResult, PredefinedCommandType } from '../_data/Command'
-import { config } from '@/app/shared/config'
-import { logger } from '@/app/shared/logger'
-import { invalidInput } from '@/app/shared/_helper/BackendError'
-import { validateObject } from '@/app/shared/_helper/validation'
-import type { ModelMessage } from 'ai'
-import { generateText, Output } from 'ai'
-import type { GroqLanguageModelChatOptions } from '@ai-sdk/groq'
 import { createGroq } from '@ai-sdk/groq'
+import type { GroqLanguageModelChatOptions } from '@ai-sdk/groq'
+import { Output, generateText } from 'ai'
+import type { ModelMessage } from 'ai'
+import { config } from '@/app/shared/config'
+import { invalidInput } from '@/app/shared/_helper/BackendError'
+import { logger } from '@/app/shared/logger'
+import { validateObject } from '@/app/shared/_helper/validation'
 import { z } from 'zod'
 
 const GROQ_MODEL = 'openai/gpt-oss-120b'
 const provider = createGroq({ apiKey: config.AI.API_KEY, fetch: loggingFetch })
 const model = provider(GROQ_MODEL)
 const groqOptions = {
-  reasoningFormat: 'hidden',
   parallelToolCalls: false,
   reasoningEffort: 'low',
+  reasoningFormat: 'hidden',
 } satisfies GroqLanguageModelChatOptions
-const agentSettings = { model, temperature: 0.2, allowSystemInMessages: true, providerOptions: { groq: groqOptions } }
+const agentSettings = { allowSystemInMessages: true, model, providerOptions: { groq: groqOptions }, temperature: 0.2 }
 
 export interface AiPortInput {
   text?: string
@@ -44,18 +44,18 @@ export async function aiPort(input: AiPortInput, commandsSoFar: Command[]): Prom
   const output = parseOutput(content)
   if (output.error) throw new Error(`AI Communication Error: ${output.error}`)
   const newText = getFullNewText(input, output.text)
-  return { title: output.title, text: newText }
+  return { text: newText, title: output.title }
 }
 
 function toModelMessage(message: ChatMessage): ModelMessage {
-  return message.role === 'assistant' ? { role: 'assistant', content: [{ type: 'text', text: message.content }] } : message
+  return message.role === 'assistant' ? { content: [{ text: message.content, type: 'text' }], role: 'assistant' } : message
 }
 
 function createSystemMessage(input: AiPortInput): string {
   const context = {
-    profile: input.profile ?? 'No profile given',
     context: input.context,
     language: input.language,
+    profile: input.profile ?? 'No profile given',
   }
   return `You are an AI editor that helps users to edit text documents.
     You can edit texts based on a given profile and context. You will get your input in the form of a JSON object with the following fields:
@@ -84,23 +84,23 @@ export function mapToChatMessages(input: AiPortInput | Command): ChatMessage[] {
   if (input.predefined_command && !command) throw invalidInput(`Unknown predefined command '${input.predefined_command}'`)
 
   const message = {
-    title: input.title,
-    text: input.text,
-    selection,
     command,
+    selection,
+    text: input.text,
+    title: input.title,
   }
 
-  if (!('result' in input)) return [{ role: 'user', content: JSON.stringify(message) }]
+  if (!('result' in input)) return [{ content: JSON.stringify(message), role: 'user' }]
 
   const response = { text: input.result.text, title: input.result.title }
   return [
-    { role: 'user', content: JSON.stringify(message) },
-    { role: 'assistant', content: JSON.stringify(response) },
+    { content: JSON.stringify(message), role: 'user' },
+    { content: JSON.stringify(response), role: 'assistant' },
   ]
 }
 
 async function chatCompletion(systemMessage: string, chatMessages: ChatMessage[]): Promise<string> {
-  const messages: ModelMessage[] = [{ role: 'system', content: systemMessage }, ...chatMessages.map(toModelMessage)]
+  const messages: ModelMessage[] = [{ content: systemMessage, role: 'system' }, ...chatMessages.map(toModelMessage)]
   const result = await generateText({
     ...agentSettings,
     messages,
@@ -160,17 +160,17 @@ async function logResponse(res: Response, requestStartTime: number) {
 }
 
 const commands: Record<PredefinedCommandType, string> = {
-  INITIALIZE: 'I want to create a new text. Create an initial draft based on the profile and the context of the whole text.',
+  EXTEND: 'I want to extend the text. Add more information and details to the text.',
   IMPROVE:
     'I want to improve the text based on the profile and the context. Remove any spelling or grammar mistakes, improve the style and the readability of the text. Do not change the meaning of the text.',
+  INITIALIZE: 'I want to create a new text. Create an initial draft based on the profile and the context of the whole text.',
   REFORMULATE:
     'I want to reformulate the text based on the profile and the context. Do not change the meaning of the text, but make it more concise or more elaborate as needed.',
   SUMMARIZE: 'I want to summarize the text. Make it shorter while keeping the meaning.',
-  EXTEND: 'I want to extend the text. Add more information and details to the text.',
 }
 
 const AiResponseSchema = z.object({
+  error: z.string().describe('An optional error message if an error occurred').optional(),
   text: z.string().min(1).describe('The edited text or the replacement for the selected text'),
   title: z.string().min(1).describe('The new title of the document'),
-  error: z.string().describe('An optional error message if an error occurred').optional(),
 })

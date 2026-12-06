@@ -1,7 +1,7 @@
 'use client'
 
-import Markdown from 'react-markdown'
 import { EditableBlock } from './EditableBlock'
+import Markdown from 'react-markdown'
 import styles from './AiMessageBubble.module.css'
 
 export interface AiMessageBubbleProps {
@@ -10,7 +10,7 @@ export interface AiMessageBubbleProps {
   generating?: boolean
   stalled?: boolean
   editable?: boolean
-  onEdit?(editedText: string): void
+  onEdit?: (editedText: string) => void
 }
 
 export function AiMessageBubble({ role, content, generating, stalled, editable, onEdit }: AiMessageBubbleProps) {

@@ -1,8 +1,8 @@
 'use client'
-import type { CSSProperties, ReactNode, TableHTMLAttributes } from 'react'
 import { useMemo, useState } from 'react'
-import type { SortingOrder } from './sortAndFilter'
+import type { CSSProperties, ReactNode, TableHTMLAttributes } from 'react'
 import { sortAndFilter } from './sortAndFilter'
+import type { SortingOrder } from './sortAndFilter'
 import { DataTableHeader } from './DataTableHeader'
 import { DataTableRow } from './DataTableRow'
 import { SearchBar } from './SearchBar'
@@ -14,9 +14,9 @@ export interface DataTableProps<T extends { id: string }> extends TableHTMLAttri
   columns: ColumnDefinition<any>[]
   initialSortingOrder?: SortingOrder[]
   searchLabel?: string
-  onRowClick?(item: T): void
+  onRowClick?: (item: T) => void
   activeId?: string
-  renderMobile?(item: T): ReactNode
+  renderMobile?: (item: T) => ReactNode
 }
 
 export interface ColumnDefinition<FieldType> {
@@ -24,9 +24,9 @@ export interface ColumnDefinition<FieldType> {
   header: string
   style?: CSSProperties
   className?: string
-  sort?(a: FieldType, b: FieldType): number
-  cell(value: FieldType, id: string): ReactNode
-  search(value: FieldType, searchTerm: string): boolean
+  sort?: (a: FieldType, b: FieldType) => number
+  cell: (value: FieldType, id: string) => ReactNode
+  search: (value: FieldType, searchTerm: string) => boolean
 }
 
 export function DataTable<T extends { id: string }>({
@@ -45,7 +45,7 @@ export function DataTable<T extends { id: string }>({
 
   function onSort(oldSort: SortingOrder | undefined, key: string) {
     const newOrder = sortingOrder.filter(f => f.key !== key)
-    if (oldSort?.direction !== 'DESC') newOrder.push(oldSort ? { key, direction: 'DESC' } : { key, direction: 'ASC' })
+    if (oldSort?.direction !== 'DESC') newOrder.push(oldSort ? { direction: 'DESC', key } : { direction: 'ASC', key })
 
     setSortingOrder(newOrder)
   }

@@ -39,10 +39,10 @@ describe('parseNeonFile', () => {
     )
     const transactions = await parseNeonFile(file)
     expect(transactions).toEqual([
-      { date: '2026-01-31', amount: -1.8, description: 'Migros', subject: undefined, order: 0 },
-      { date: '2026-01-30', amount: -200.0, description: 'TWINT', subject: '910051828027748069472557016', order: 1 },
-      { date: '2026-01-30', amount: -10.9, description: 'Migros Restaurant', subject: undefined, order: 2 },
-      { date: '2026-01-29', amount: -5.1, description: 'Coop', subject: undefined, order: 3 },
+      { amount: -1.8, date: '2026-01-31', description: 'Migros', order: 0, subject: undefined },
+      { amount: -200.0, date: '2026-01-30', description: 'TWINT', order: 1, subject: '910051828027748069472557016' },
+      { amount: -10.9, date: '2026-01-30', description: 'Migros Restaurant', order: 2, subject: undefined },
+      { amount: -5.1, date: '2026-01-29', description: 'Coop', order: 3, subject: undefined },
     ])
   })
 })

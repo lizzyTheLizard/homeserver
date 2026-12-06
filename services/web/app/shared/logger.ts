@@ -1,6 +1,6 @@
-import winston from 'winston'
 import { Console } from 'winston/lib/winston/transports'
 import { config } from './config'
+import winston from 'winston'
 
 function createLogger() {
   const isDev = config.NODE_ENV === 'development'
@@ -13,13 +13,14 @@ function createLogger() {
       )
     : winston.format.combine(winston.format.errors({ stack: true }), winston.format.json())
   return winston.createLogger({
-    level: config.LOG_LEVEL,
     exitOnError: shouldExitOnError,
+    level: config.LOG_LEVEL,
     transports: [
+      // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment
       new Console({
+        format,
         handleExceptions: true,
         handleRejections: true,
-        format,
       }),
     ],
   })

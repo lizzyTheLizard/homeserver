@@ -1,4 +1,8 @@
+import { tool } from 'ai'
+import type { ModelMessage, ToolSet } from 'ai'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { send } from './groq'
+import { z } from 'zod/v4'
 
 const { mockGenerateText, mockStreamText } = vi.hoisted(() => ({
   mockGenerateText: vi.fn(),
@@ -6,19 +10,13 @@ const { mockGenerateText, mockStreamText } = vi.hoisted(() => ({
 }))
 
 vi.mock('ai', async importOriginal => {
-  const actual = await importOriginal<typeof import('ai')>()
+  const actual = await importOriginal<Record<string, unknown>>()
   return { ...actual, generateText: mockGenerateText, streamText: mockStreamText }
 })
 
-import { send } from './groq'
-import { tool } from 'ai'
-import type { ModelMessage, ToolSet } from 'ai'
-import { z } from 'zod/v4'
-
-const assistantMsg = (content: string): ModelMessage => ({
-  role: 'assistant',
-  content: [{ type: 'text', text: content }],
-})
+function assistantMsg(content: string): ModelMessage {
+  return { content: [{ text: content, type: 'text' }], role: 'assistant' }
+}
 
 describe('send', () => {
   beforeEach(() => {
@@ -27,7 +25,7 @@ describe('send', () => {
   })
 
   test('non-streaming without tools', async () => {
-    const messages: ModelMessage[] = [{ role: 'user' as const, content: 'Say hello exactly as: HELLO WORLD' }]
+    const messages: ModelMessage[] = [{ content: 'Say hello exactly as: HELLO WORLD', role: 'user' as const }]
     mockGenerateText.mockResolvedValue({ responseMessages: [assistantMsg('HELLO WORLD')], toolCalls: [] })
     await send({ messages })
     expect(messages.length).toBeGreaterThan(1)
@@ -37,8 +35,8 @@ describe('send', () => {
 
   test('non-streaming returns assistant response', async () => {
     const messages: ModelMessage[] = [
-      { role: 'system' as const, content: 'Reply with exactly: OK' },
-      { role: 'user' as const, content: 'ping' },
+      { content: 'Reply with exactly: OK', role: 'system' as const },
+      { content: 'ping', role: 'user' as const },
     ]
     mockGenerateText.mockResolvedValue({ responseMessages: [assistantMsg('OK')], toolCalls: [] })
     await send({ messages })
@@ -47,9 +45,9 @@ describe('send', () => {
   })
 
   test('non-streaming with tools', async () => {
-    const messages: ModelMessage[] = [{ role: 'user' as const, content: 'Echo: test123' }]
+    const messages: ModelMessage[] = [{ content: 'Echo: test123', role: 'user' as const }]
     mockGenerateText.mockResolvedValueOnce({
-      responseMessages: [assistantMsg(''), { role: 'tool', content: 'test123' }, assistantMsg('Done')],
+      responseMessages: [assistantMsg(''), { content: 'test123', role: 'tool' }, assistantMsg('Done')],
       toolCalls: [{}],
     })
     await send({ messages, tools: echoTool })
@@ -58,15 +56,15 @@ describe('send', () => {
 
   test('streaming without tools', async () => {
     const messages = [
-      { role: 'system' as const, content: 'Reply exactly: STREAMED' },
-      { role: 'user' as const, content: 'go' },
+      { content: 'Reply exactly: STREAMED', role: 'system' as const },
+      { content: 'go', role: 'user' as const },
     ]
     const chunks: string[] = []
     mockStreamText.mockReturnValue({
+      responseMessages: Promise.resolve([assistantMsg('STREAMED')]),
       textStream: (function* textStream() {
         yield 'STREAMED'
       })() as unknown as AsyncIterable<string>,
-      responseMessages: Promise.resolve([assistantMsg('STREAMED')]),
       toolCalls: Promise.resolve([]),
     })
     await send({ messages, onChunk: chunk => chunks.push(chunk) })
@@ -75,24 +73,24 @@ describe('send', () => {
   })
 
   test('streaming with tools', async () => {
-    const messages: ModelMessage[] = [{ role: 'user' as const, content: 'Get weather for Berlin' }]
+    const messages: ModelMessage[] = [{ content: 'Get weather for Berlin', role: 'user' as const }]
     const chunks: string[] = []
     mockStreamText.mockReturnValueOnce({
+      responseMessages: Promise.resolve([assistantMsg('Getting weather'), { content: 'Sunny', role: 'tool' }, assistantMsg('Sunny in Berlin')]),
       textStream: (function* textStream() {
         yield 'Checking'
         yield 'Sunny'
         yield ' in Berlin'
       })() as unknown as AsyncIterable<string>,
-      responseMessages: Promise.resolve([assistantMsg('Getting weather'), { role: 'tool', content: 'Sunny' }, assistantMsg('Sunny in Berlin')]),
       toolCalls: Promise.resolve([{}]),
     })
-    await send({ messages, tools: weatherTool, onChunk: chunk => chunks.push(chunk) })
+    await send({ messages, onChunk: chunk => chunks.push(chunk), tools: weatherTool })
     expect(chunks.length).toBeGreaterThan(0)
     expect(messages.some(m => m.role === 'tool')).toBe(true)
   })
 
   test('mutates input messages array', async () => {
-    const messages = [{ role: 'user' as const, content: 'Say: mutation test' }]
+    const messages = [{ content: 'Say: mutation test', role: 'user' as const }]
     const originalLength = messages.length
     mockGenerateText.mockResolvedValue({ responseMessages: [assistantMsg('mutated')], toolCalls: [] })
     await send({ messages })
@@ -100,7 +98,7 @@ describe('send', () => {
   })
 
   test('non-streaming does not call onChunk', async () => {
-    const messages = [{ role: 'user' as const, content: 'Say: no stream' }]
+    const messages = [{ content: 'Say: no stream', role: 'user' as const }]
     const called = false
     mockGenerateText.mockResolvedValue({ responseMessages: [assistantMsg('OK')], toolCalls: [] })
     await send({ messages, onChunk: undefined })
@@ -109,23 +107,23 @@ describe('send', () => {
 
   test('streaming calls onChunk for each chunk', async () => {
     const messages = [
-      { role: 'system' as const, content: 'Reply with a long sentence about artificial intelligence' },
-      { role: 'user' as const, content: 'go' },
+      { content: 'Reply with a long sentence about artificial intelligence', role: 'system' as const },
+      { content: 'go', role: 'user' as const },
     ]
     let callCount = 0
     mockStreamText.mockReturnValue({
+      responseMessages: Promise.resolve([assistantMsg('abc')]),
       textStream: (function* textStream() {
         yield 'a'
         yield 'b'
         yield 'c'
       })() as unknown as AsyncIterable<string>,
-      responseMessages: Promise.resolve([assistantMsg('abc')]),
       toolCalls: Promise.resolve([]),
     })
     await send({
       messages,
       onChunk: () => {
-        callCount++
+        callCount += 1
       },
     })
     expect(callCount).toBeGreaterThan(0)
@@ -135,17 +133,17 @@ describe('send', () => {
 const echoTool: ToolSet = {
   echo: tool({
     description: 'Echoes the input back',
+    execute: ({ text }) => text,
     inputSchema: z.object({ text: z.string().describe('Text to echo back') }),
     outputSchema: z.string().describe('Echoed text'),
-    execute: ({ text }) => text,
   }),
 }
 
 const weatherTool: ToolSet = {
   getWeather: tool({
     description: 'Get weather for a city',
+    execute: ({ city }) => `Sunny in ${city}`,
     inputSchema: z.object({ city: z.string().describe('City to get the weather for') }),
     outputSchema: z.string().describe('Weather information'),
-    execute: ({ city }) => `Sunny in ${city}`,
   }),
 }

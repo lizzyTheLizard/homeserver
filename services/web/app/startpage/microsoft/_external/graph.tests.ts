@@ -1,20 +1,20 @@
 import { describe, expect, test, vi } from 'vitest'
 
-vi.mock('@/app/shared/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn(), silly: vi.fn() } }))
+vi.mock('@/app/shared/logger', () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), silly: vi.fn(), warn: vi.fn() } }))
 
-import { getUserInfo } from './graph'
 import { readMicrosoftConnectionStatus, readMicrosoftStatus } from './status'
+import { getUserInfo } from './graph'
 
 describe('without a Microsoft token', () => {
   test('getUserInfo answers undefined instead of failing', async ({ task }) => {
-    const user = { name: 'A', email: `${task.id}@test.com`, applications: ['startpage'] }
+    const user = { applications: ['startpage'], email: `${task.id}@test.com`, name: 'A' }
     expect(await getUserInfo(user)).toBeUndefined()
   })
 
   test('the status reports the account as not connected', async ({ task }) => {
-    const user = { name: 'A', email: `${task.id}@test.com`, applications: ['startpage'] }
+    const user = { applications: ['startpage'], email: `${task.id}@test.com`, name: 'A' }
     const status = await readMicrosoftStatus(user)
-    expect(status).toMatchObject({ connected: false, mailStatus: 'connecting', messages: [], todos: [], events: [] })
-    expect(await readMicrosoftConnectionStatus(user)).toEqual({ mailStatus: 'connecting', todoStatus: 'connecting', calendarStatus: 'connecting' })
+    expect(status).toMatchObject({ connected: false, events: [], mailStatus: 'connecting', messages: [], todos: [] })
+    expect(await readMicrosoftConnectionStatus(user)).toEqual({ calendarStatus: 'connecting', mailStatus: 'connecting', todoStatus: 'connecting' })
   })
 })

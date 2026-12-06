@@ -1,8 +1,8 @@
 'use client'
 
 import { DateTime } from '@/app/shared/_components/DateTime'
-import styles from './MessageBubble.module.css'
 import type { Message } from '@/app/startpage/whatsapp/_external/types'
+import styles from './MessageBubble.module.css'
 
 export function MessageBubble({ message }: { message: Message }) {
   return (

@@ -1,43 +1,42 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { generateInitialMessages, getPrecipitationString } from './initial'
 import { Temporal } from '@js-temporal/polyfill'
 
 const mocks = vi.hoisted(() => ({
+  calendarWorker: vi.fn(),
   getCurrentToken: vi.fn(),
   mailWorker: vi.fn(),
   todoWorker: vi.fn(),
-  calendarWorker: vi.fn(),
 }))
 
-vi.mock('@/app/shared/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() } }))
+vi.mock('@/app/shared/logger', () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() } }))
 vi.mock('@/app/startpage/microsoft/_external/graph', () => ({ getCurrentToken: mocks.getCurrentToken }))
 vi.mock('@/app/startpage/microsoft/_external/mail', () => ({ getMicrosoftMailWorker: mocks.mailWorker }))
 vi.mock('@/app/startpage/microsoft/_external/todo', () => ({ getMicrosoftTodoWorker: mocks.todoWorker }))
 vi.mock('@/app/startpage/microsoft/_external/calendar', () => ({ getMicrosoftCalendarWorker: mocks.calendarWorker }))
 vi.mock('@/app/startpage/whatsapp/_external/whatsapp', () => ({
   ensureWhatsappStarted: vi.fn(),
-  getWhatsappStatus: vi.fn(() => Promise.resolve({ type: 'closed' })),
   getWhatsappChats: vi.fn(),
+  getWhatsappStatus: vi.fn(async () => Promise.resolve({ type: 'closed' })),
 }))
-vi.mock('@/app/startpage/assistant/_external/openstreetmap', () => ({ getLocationDescription: vi.fn(() => Promise.resolve('Zurich')) }))
+vi.mock('@/app/startpage/assistant/_external/openstreetmap', () => ({ getLocationDescription: vi.fn(async () => Promise.resolve('Zurich')) }))
 vi.mock('@/app/startpage/assistant/_external/openmeteo', async () => {
   const { Temporal: T } = await import('@js-temporal/polyfill')
   return {
-    openmeteoRequest: vi.fn(() => {
+    openmeteoRequest: vi.fn(async () => {
       const today = T.Now.plainDateISO().toString()
       const hourly: Record<string, unknown> = {}
-      for (let hour = 0; hour < 24; hour++)
-        hourly[`${today}T${String(hour).padStart(2, '0')}:00`] = { temperature: 12, weather_condition: 'Clear sky', precipitation: 0 }
+      for (let hour = 0; hour < 24; hour += 1)
+        hourly[`${today}T${String(hour).padStart(2, '0')}:00`] = { precipitation: 0, temperature: 12, weather_condition: 'Clear sky' }
       return Promise.resolve({ daily: { [today]: { sunrise: `${today}T06:00`, sunset: `${today}T20:00` } }, hourly })
     }),
     parseOpenMeteoData: (data: unknown) => data,
   }
 })
 
-import { generateInitialMessages, getPrecipitationString } from './initial'
-
 function makeHourly(entries: { time: string; condition: string }[]): Record<string, Record<string, unknown>> {
   const hourly: Record<string, Record<string, unknown>> = {}
-  for (const { time, condition } of entries) hourly[`2026-07-15T${time}:00`] = { temperature: 20, weather_condition: condition, precipitation: 0.5 }
+  for (const { time, condition } of entries) hourly[`2026-07-15T${time}:00`] = { precipitation: 0.5, temperature: 20, weather_condition: condition }
 
   return hourly
 }
@@ -49,80 +48,80 @@ function dt(time: string): Temporal.PlainDateTime {
 describe('getPrecipitationString', () => {
   test('returns no rain when no precipitation events', () => {
     const hourly = makeHourly([
-      { time: '14:00', condition: 'Clear sky' },
-      { time: '15:00', condition: 'Partly cloudy' },
-      { time: '16:00', condition: 'Overcast' },
+      { condition: 'Clear sky', time: '14:00' },
+      { condition: 'Partly cloudy', time: '15:00' },
+      { condition: 'Overcast', time: '16:00' },
     ])
     expect(getPrecipitationString(hourly, dt('14:00'))).toBe('No rain to be expected.')
   })
 
   test('reports a single precipitation event later', () => {
     const hourly = makeHourly([
-      { time: '12:00', condition: 'Clear sky' },
-      { time: '13:00', condition: 'Clear sky' },
-      { time: '14:00', condition: 'Light rain' },
-      { time: '15:00', condition: 'Light rain' },
-      { time: '16:00', condition: 'Clear sky' },
+      { condition: 'Clear sky', time: '12:00' },
+      { condition: 'Clear sky', time: '13:00' },
+      { condition: 'Light rain', time: '14:00' },
+      { condition: 'Light rain', time: '15:00' },
+      { condition: 'Clear sky', time: '16:00' },
     ])
     expect(getPrecipitationString(hourly, dt('12:00'))).toBe('Light rain expected at around 14:00.')
   })
 
   test('reports continuing until when currently precipitating with clearing', () => {
     const hourly = makeHourly([
-      { time: '14:00', condition: 'Light rain' },
-      { time: '15:00', condition: 'Light rain' },
-      { time: '16:00', condition: 'Clear sky' },
+      { condition: 'Light rain', time: '14:00' },
+      { condition: 'Light rain', time: '15:00' },
+      { condition: 'Clear sky', time: '16:00' },
     ])
     expect(getPrecipitationString(hourly, dt('14:00'))).toBe('Light rain is expected to continue until around 16:00.')
   })
 
   test('reports continuing indefinitely when currently precipitating with no clearing', () => {
     const hourly = makeHourly([
-      { time: '14:00', condition: 'Light rain' },
-      { time: '15:00', condition: 'Light rain' },
-      { time: '16:00', condition: 'Light rain' },
+      { condition: 'Light rain', time: '14:00' },
+      { condition: 'Light rain', time: '15:00' },
+      { condition: 'Light rain', time: '16:00' },
     ])
     expect(getPrecipitationString(hourly, dt('14:00'))).toBe('Light rain is expected to continue.')
   })
 
   test('reports two events with first starting now', () => {
     const hourly = makeHourly([
-      { time: '14:00', condition: 'Light rain' },
-      { time: '15:00', condition: 'Light rain' },
-      { time: '16:00', condition: 'Clear sky' },
-      { time: '17:00', condition: 'Moderate rain' },
-      { time: '18:00', condition: 'Moderate rain' },
-      { time: '19:00', condition: 'Clear sky' },
+      { condition: 'Light rain', time: '14:00' },
+      { condition: 'Light rain', time: '15:00' },
+      { condition: 'Clear sky', time: '16:00' },
+      { condition: 'Moderate rain', time: '17:00' },
+      { condition: 'Moderate rain', time: '18:00' },
+      { condition: 'Clear sky', time: '19:00' },
     ])
     expect(getPrecipitationString(hourly, dt('14:00'))).toBe('Light rain is expected to continue until around 16:00, then moderate rain afterwards.')
   })
 
   test('reports two future events', () => {
     const hourly = makeHourly([
-      { time: '12:00', condition: 'Clear sky' },
-      { time: '13:00', condition: 'Clear sky' },
-      { time: '14:00', condition: 'Light rain' },
-      { time: '15:00', condition: 'Light rain' },
-      { time: '16:00', condition: 'Clear sky' },
-      { time: '17:00', condition: 'Heavy rain' },
-      { time: '18:00', condition: 'Heavy rain' },
-      { time: '19:00', condition: 'Clear sky' },
+      { condition: 'Clear sky', time: '12:00' },
+      { condition: 'Clear sky', time: '13:00' },
+      { condition: 'Light rain', time: '14:00' },
+      { condition: 'Light rain', time: '15:00' },
+      { condition: 'Clear sky', time: '16:00' },
+      { condition: 'Heavy rain', time: '17:00' },
+      { condition: 'Heavy rain', time: '18:00' },
+      { condition: 'Clear sky', time: '19:00' },
     ])
     expect(getPrecipitationString(hourly, dt('12:00'))).toBe('Light rain expected at around 14:00 until around 16:00, then heavy rain afterwards.')
   })
 
   test('reports three events', () => {
     const hourly = makeHourly([
-      { time: '12:00', condition: 'Clear sky' },
-      { time: '13:00', condition: 'Light rain' },
-      { time: '14:00', condition: 'Light rain' },
-      { time: '15:00', condition: 'Clear sky' },
-      { time: '16:00', condition: 'Moderate rain' },
-      { time: '17:00', condition: 'Moderate rain' },
-      { time: '18:00', condition: 'Clear sky' },
-      { time: '19:00', condition: 'Heavy snow' },
-      { time: '20:00', condition: 'Heavy snow' },
-      { time: '21:00', condition: 'Clear sky' },
+      { condition: 'Clear sky', time: '12:00' },
+      { condition: 'Light rain', time: '13:00' },
+      { condition: 'Light rain', time: '14:00' },
+      { condition: 'Clear sky', time: '15:00' },
+      { condition: 'Moderate rain', time: '16:00' },
+      { condition: 'Moderate rain', time: '17:00' },
+      { condition: 'Clear sky', time: '18:00' },
+      { condition: 'Heavy snow', time: '19:00' },
+      { condition: 'Heavy snow', time: '20:00' },
+      { condition: 'Clear sky', time: '21:00' },
     ])
     expect(getPrecipitationString(hourly, dt('12:00'))).toBe(
       'Light rain expected at around 13:00 until around 15:00, then moderate rain until around 18:00, heavy snow afterwards.',
@@ -131,26 +130,26 @@ describe('getPrecipitationString', () => {
 
   test('reports single event with no clearing before end of data', () => {
     const hourly = makeHourly([
-      { time: '14:00', condition: 'Clear sky' },
-      { time: '15:00', condition: 'Light rain' },
-      { time: '16:00', condition: 'Light rain' },
-      { time: '17:00', condition: 'Light rain' },
+      { condition: 'Clear sky', time: '14:00' },
+      { condition: 'Light rain', time: '15:00' },
+      { condition: 'Light rain', time: '16:00' },
+      { condition: 'Light rain', time: '17:00' },
     ])
     expect(getPrecipitationString(hourly, dt('14:00'))).toBe('Light rain expected at around 15:00.')
   })
 
   test('ignores entries before the current hour', () => {
     const hourly = makeHourly([
-      { time: '14:00', condition: 'Light rain' },
-      { time: '15:00', condition: 'Clear sky' },
-      { time: '16:00', condition: 'Moderate rain' },
+      { condition: 'Light rain', time: '14:00' },
+      { condition: 'Clear sky', time: '15:00' },
+      { condition: 'Moderate rain', time: '16:00' },
     ])
     expect(getPrecipitationString(hourly, dt('15:00'))).toBe('Moderate rain expected at around 16:00.')
   })
 })
 
 describe('generateInitialMessages Microsoft part', () => {
-  const user = { name: 'A', email: 'a@test.com', applications: ['startpage'] }
+  const user = { applications: ['startpage'], email: 'a@test.com', name: 'A' }
   const context = { location: { lat: 47, lon: 8 } }
 
   beforeEach(() => {
@@ -180,10 +179,10 @@ describe('generateInitialMessages Microsoft part', () => {
   })
 
   test('with a token and connected workers it summarizes mail, tasks and events', async () => {
-    mocks.getCurrentToken.mockResolvedValue({ access_token: 'a', refresh_token: 'r', expires_at: 1 })
-    mocks.mailWorker.mockResolvedValue({ getStatus: () => 'connected', getInboxCount: () => ({ focused: 3, focusedUnread: 1, other: 2 }) })
-    mocks.todoWorker.mockResolvedValue({ getStatus: () => 'connected', getTodoCount: () => ({ tasksDueToday: 1, tasksDueRestOfWeek: 2, tasksWithoutDate: 0 }) })
-    mocks.calendarWorker.mockResolvedValue({ getStatus: () => 'connected', getEventCount: () => ({ eventsToday: 4, eventsThisWeek: 9 }) })
+    mocks.getCurrentToken.mockResolvedValue({ access_token: 'a', expires_at: 1, refresh_token: 'r' })
+    mocks.mailWorker.mockResolvedValue({ getInboxCount: () => ({ focused: 3, focusedUnread: 1, other: 2 }), getStatus: () => 'connected' })
+    mocks.todoWorker.mockResolvedValue({ getStatus: () => 'connected', getTodoCount: () => ({ tasksDueRestOfWeek: 2, tasksDueToday: 1, tasksWithoutDate: 0 }) })
+    mocks.calendarWorker.mockResolvedValue({ getEventCount: () => ({ eventsThisWeek: 9, eventsToday: 4 }), getStatus: () => 'connected' })
 
     const message = await openingMessage()
 

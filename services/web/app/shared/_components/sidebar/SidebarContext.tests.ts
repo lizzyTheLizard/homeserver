@@ -1,7 +1,7 @@
+import { SidebarContext, useSidebar } from './SidebarContext'
 import { act, renderHook } from '@testing-library/react'
 import { createElement, useContext } from 'react'
 import { describe, expect, test } from 'vitest'
-import { SidebarContext, useSidebar } from './SidebarContext'
 import { SidebarContainer } from './SidebarContainer'
 
 function wrapper({ children }: { children: React.ReactNode }) {
@@ -47,7 +47,7 @@ describe('useSidebar', () => {
   })
 
   test('openSidebar marks the sidebar as active', () => {
-    const { result } = renderHook(() => ({ sidebar: useSidebar(), ctx: useContext(SidebarContext) }), { wrapper })
+    const { result } = renderHook(() => ({ ctx: useContext(SidebarContext), sidebar: useSidebar() }), { wrapper })
     const [id, openSidebar] = result.current.sidebar
     expect(result.current.ctx?.isOpen(id)).toBe(false)
     act(() => {
@@ -74,7 +74,7 @@ describe('useSidebar', () => {
   })
 
   test('close deactivates the active sidebar', () => {
-    const { result } = renderHook(() => ({ sidebar: useSidebar(), ctx: useContext(SidebarContext) }), { wrapper })
+    const { result } = renderHook(() => ({ ctx: useContext(SidebarContext), sidebar: useSidebar() }), { wrapper })
     const [id, openSidebar] = result.current.sidebar
     act(() => {
       openSidebar()

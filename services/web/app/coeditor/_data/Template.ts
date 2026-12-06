@@ -1,8 +1,8 @@
-import { v4 as randomUUID } from 'uuid'
-import { logger } from '@/app/shared/logger'
-import { invalidInput } from '../../shared/_helper/BackendError'
-import type { Entity, Queryable } from '@/app/shared/_external/db/access'
 import { count, removeNull } from '@/app/shared/_external/db/access'
+import type { Entity, Queryable } from '@/app/shared/_external/db/access'
+import { invalidInput } from '../../shared/_helper/BackendError'
+import { logger } from '@/app/shared/logger'
+import { v4 as randomUUID } from 'uuid'
 
 export interface TemplateInput {
   id: string
@@ -27,14 +27,14 @@ export async function findTemplatesByOwner(client: Queryable, owner: string): Pr
     return [
       await createOrModifyTemplate(client, owner, {
         id: randomUUID(),
-        name: 'No Context',
         language: 'English',
+        name: 'No Context',
         text: '',
       }),
       await createOrModifyTemplate(client, owner, {
         id: randomUUID(),
-        name: 'With Context',
         language: 'English',
+        name: 'With Context',
         text: '{context:TEXT}',
       }),
     ]
@@ -43,7 +43,7 @@ export async function findTemplatesByOwner(client: Queryable, owner: string): Pr
   return result.rows.map(removeNull)
 }
 
-export function findNumberOfUsersWithTemplates(client: Queryable): Promise<number> {
+export async function findNumberOfUsersWithTemplates(client: Queryable): Promise<number> {
   return count(client, 'SELECT COUNT(DISTINCT owner_email) AS count FROM template')
 }
 
@@ -69,7 +69,7 @@ function extractParameters(text: string): TemplateParameter[] {
     const matchedString = match[1]
     const parameterDetails = getParameterDetails(matchedString)
     const matchedLength = matchedString.length + 2 // +2 for the curly braces
-    return { ...parameterDetails, startPosition: match.index, endPosition: match.index + matchedLength }
+    return { ...parameterDetails, endPosition: match.index + matchedLength, startPosition: match.index }
   })
 }
 

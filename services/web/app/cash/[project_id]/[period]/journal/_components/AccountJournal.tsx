@@ -1,30 +1,30 @@
 'use client'
-import type { Account } from '@/app/cash/_data/Account'
-import { DataTable } from '@/app/shared/_components/table/DataTable'
-import { useSidebar } from '@/app/shared/_components/sidebar/SidebarContext'
-import { Sidebar } from '@/app/shared/_components/sidebar/Sidebar'
-import { v4 as randomUUID } from 'uuid'
-import { dateColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
+import { lastDay, startDate, toUrlString, todayOrInPeriod } from '@/app/cash/_helper/Period'
 import type { Period } from '@/app/cash/_helper/Period'
-import { lastDay, startDate, todayOrInPeriod, toUrlString } from '@/app/cash/_helper/Period'
-import { accountColumn, currencyColumn } from '@/app/cash/_helper/CashColumns'
-import { deleteTransaction, saveTransaction } from '../server'
-import { Input } from '@/app/shared/_components/form/Input'
-import { Select } from '@/app/shared/_components/form/Select'
-import { Textarea } from '@/app/shared/_components/form/Textarea'
-import type { AccountTransaction } from '@/app/cash/_data/AccountTransaction'
-import type { Transaction, TransactionInput } from '@/app/cash/_data/Transaction'
-import { useRouter } from 'next/navigation'
-import { isCreditAccount, isSummationAccount } from '@/app/cash/_data/AccountType'
-import { Currency } from '@/app/shared/_components/Currency'
-import { AccountBadge } from '@/app/cash/_components/AccountBadge'
-import type { ReactNode } from 'react'
 import { useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
+import type { Transaction, TransactionInput } from '@/app/cash/_data/Transaction'
+import { accountColumn, currencyColumn } from '@/app/cash/_helper/CashColumns'
+import { dateColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
+import { deleteTransaction, saveTransaction } from '../server'
+import { isCreditAccount, isSummationAccount } from '@/app/cash/_data/AccountType'
+import type { Account } from '@/app/cash/_data/Account'
+import { AccountBadge } from '@/app/cash/_components/AccountBadge'
+import type { AccountTransaction } from '@/app/cash/_data/AccountTransaction'
 import { ActionButton } from '@/app/shared/_components/ActionButton'
-import style from './Journal.module.css'
 import type { ActionResponse } from '@/app/shared/_helper/ActionResponse'
-import { PeriodPicker } from '@/app/cash/_components/PeriodPicker'
 import { BalanceChart } from './BalanceChart'
+import { Currency } from '@/app/shared/_components/Currency'
+import { DataTable } from '@/app/shared/_components/table/DataTable'
+import { Input } from '@/app/shared/_components/form/Input'
+import { PeriodPicker } from '@/app/cash/_components/PeriodPicker'
+import { Select } from '@/app/shared/_components/form/Select'
+import { Sidebar } from '@/app/shared/_components/sidebar/Sidebar'
+import { Textarea } from '@/app/shared/_components/form/Textarea'
+import { v4 as randomUUID } from 'uuid'
+import style from './Journal.module.css'
+import { useRouter } from 'next/navigation'
+import { useSidebar } from '@/app/shared/_components/sidebar/SidebarContext'
 
 export interface AccountJournalProps {
   account: Account
@@ -62,13 +62,13 @@ export function AccountJournal({ account, accounts, transactions: transactionsIn
       header: 'Other Account',
       sort: false,
     }),
-    currencyColumn('amount', { cell: amountCell, header: 'Amount', className: style.amount, sort: false }),
-    currencyColumn('total_balance', { cell: totalCell, header: 'Total', className: style.amount, sort: false }),
+    currencyColumn('amount', { cell: amountCell, className: style.amount, header: 'Amount', sort: false }),
+    currencyColumn('total_balance', { cell: totalCell, className: style.amount, header: 'Total', sort: false }),
     dateColumn('date', { className: style.date, header: 'Date', sort: false }),
     textColumn('description', {
       header: 'Description',
-      style: { whiteSpace: 'pre-wrap', overflow: 'hidden' },
       sort: false,
+      style: { overflow: 'hidden', whiteSpace: 'pre-wrap' },
     }),
   ]
 
@@ -99,26 +99,26 @@ export function AccountJournal({ account, accounts, transactions: transactionsIn
     if (!transaction.transaction_id) return
     setCurrent({
       ...transaction,
-      id: transaction.transaction_id,
-      description: transaction.description ?? '',
       amount: ((isCreditAccount(account.type) ? -1 : 1) * transaction.amount).toString(),
+      description: transaction.description ?? '',
+      id: transaction.transaction_id,
     })
     setTitle('Edit Transaction')
     setNoDelete(false)
     openSidebar()
   }
 
-  function save(): ActionResponse<Transaction> {
+  async function save(): ActionResponse<Transaction> {
     const currentAmmount = (isCreditAccount(account.type) ? -1 : 1) * parseFloat(current.amount)
     const credit_account_id = currentAmmount < 0 ? account.id : current.other_account_id
     const debit_account_id = currentAmmount > 0 ? account.id : current.other_account_id
     const amount = Math.abs(currentAmmount)
     const transaction: TransactionInput = {
       ...current,
-      project_id,
+      amount,
       credit_account_id,
       debit_account_id,
-      amount,
+      project_id,
     }
     return saveTransaction(transaction)
   }
@@ -195,7 +195,7 @@ export function AccountJournal({ account, accounts, transactions: transactionsIn
         onAfterSave={() => {
           router.refresh()
         }}
-        onDelete={() => deleteTransaction(current.id)}
+        onDelete={async () => deleteTransaction(current.id)}
         onAfterDelete={() => {
           router.refresh()
         }}
@@ -257,11 +257,11 @@ interface SidebarInput {
 
 function getInitialInput(period: Period): Omit<SidebarInput, 'amount'> & { amount: string } {
   return {
-    id: randomUUID(),
-    other_account_id: '',
     amount: '0',
     date: todayOrInPeriod(period),
     description: '',
+    id: randomUUID(),
+    other_account_id: '',
   }
 }
 
@@ -273,8 +273,8 @@ interface OpeningBalanceTransaction {
 
 function getOpeningBalanceTransaction(last: AccountTransaction): OpeningBalanceTransaction {
   return {
+    description: 'Opening Balance',
     id: '0',
     total_balance: last.total_balance,
-    description: 'Opening Balance',
   }
 }

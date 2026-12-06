@@ -1,9 +1,9 @@
 import { defineConfig } from 'vitest/config'
-import react from '@vitejs/plugin-react'
-import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { storybookTest } from '@storybook/addon-vitest/vitest-plugin'
+import path from 'node:path'
 import { playwright } from '@vitest/browser-playwright'
+import react from '@vitejs/plugin-react'
+import { storybookTest } from '@storybook/addon-vitest/vitest-plugin'
 
 const dirname = typeof __dirname !== 'undefined' ? __dirname : path.dirname(fileURLToPath(import.meta.url))
 
@@ -27,33 +27,33 @@ export default defineConfig({
           }),
         ],
         test: {
-          name: 'storybook',
           browser: {
             enabled: true,
             headless: true,
-            provider: playwright({}),
             instances: [
               {
                 browser: 'chromium',
               },
             ],
+            provider: playwright({}),
           },
+          name: 'storybook',
         },
       },
       {
         extends: true,
         test: {
-          name: 'integration',
           include: ['**/server.tests.ts'],
+          name: 'integration',
           setupFiles: ['vitest.setup.ts'],
         },
       },
       {
         extends: true,
         test: {
-          name: 'unit',
-          include: ['**/*.tests.ts'],
           exclude: ['**/server.tests.ts'],
+          include: ['**/*.tests.ts'],
+          name: 'unit',
           setupFiles: ['vitest.setup.ts'],
         },
       },

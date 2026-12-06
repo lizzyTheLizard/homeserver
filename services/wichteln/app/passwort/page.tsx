@@ -24,7 +24,9 @@ export default async function ChangePasswordPage({ searchParams }: { searchParam
       <ChangePasswordForm continueTo={target} />
       {account.mustChangePassword ? (
         <form action={logout}>
-          <button className="link">Abmelden</button>
+          <button type="submit" className="link">
+            Abmelden
+          </button>
         </form>
       ) : (
         <p>

@@ -5,7 +5,7 @@ declare global {
   var dbPoolPromise: Promise<Pool> | undefined
 }
 
-function getPoolPromise(): Promise<Pool> {
+async function getPoolPromise(): Promise<Pool> {
   globalThis.dbPoolPromise ??= setupPool()
   return globalThis.dbPoolPromise
 }

@@ -1,14 +1,14 @@
-import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
-import { config } from '@/app/shared/config'
-import { v4 as randomUUID } from 'uuid'
+import { findRecentEvents } from '@/app/shared/_data/Event'
+import type { Event } from '@/app/shared/_data/Event'
+import { get24HoursAgo, get30DaysAgo } from '@/app/cash/_helper/Dates'
 import type { LineItem } from '../_components/DashboardCard'
-import { nontransactional } from '@/app/shared/_external/db/access'
+import { Temporal } from '@js-temporal/polyfill'
+import { config } from '@/app/shared/config'
 import { findNumberOfCommands } from '@/app/coeditor/_data/Command'
 import { findNumberOfTransactions } from '@/app/cash/_data/Transaction'
-import { get24HoursAgo, get30DaysAgo } from '@/app/cash/_helper/Dates'
-import { Temporal } from '@js-temporal/polyfill'
-import type { Event } from '@/app/shared/_data/Event'
-import { findRecentEvents } from '@/app/shared/_data/Event'
+import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
+import { nontransactional } from '@/app/shared/_external/db/access'
+import { v4 as randomUUID } from 'uuid'
 
 const DB_CONSOLE_URL_TEMPLATE = 'https://console.scaleway.com/serverless-db/fr-par/databases/{id}/overview'
 const ENTRA_PORTAL_URL_TEMPLATE =
@@ -21,9 +21,9 @@ export async function loadConfigInfo() {
   const dbName = new URL(config.DB_CONNECTION_STRING).pathname.substring(1)
   const dbId = new URL(config.DB_CONNECTION_STRING).host.split('.')[0]
   return [
-    { name: 'Database', value: dbName, url: getDatabaseConsoleUrl(dbId) },
-    { name: 'App URL', value: config.APP_URL.replace(/^https?:\/\//, ''), url: config.APP_URL },
-    { name: 'Client ID', value: 'Homeserver', url: getEntraPortalUrl(config.OIDC.CLIENT_ID) },
+    { name: 'Database', url: getDatabaseConsoleUrl(dbId), value: dbName },
+    { name: 'App URL', url: config.APP_URL, value: config.APP_URL.replace(/^https?:\/\//, '') },
+    { name: 'Client ID', url: getEntraPortalUrl(config.OIDC.CLIENT_ID), value: 'Homeserver' },
   ]
 }
 
@@ -40,11 +40,11 @@ function getEntraPortalUrl(clientId: string | undefined) {
 export async function loadBuildInfo(): Promise<LineItem[]> {
   await getAuthenticatedUserSession('admin')
   return [
-    { name: 'Branch', value: config.GIT_BRANCH, url: getBranchUrl(config.GIT_BRANCH) },
-    { name: 'Commit', value: config.GIT_COMMIT_HASH.slice(0, 7), url: getCommitUrl(config.GIT_COMMIT_HASH) },
-    { name: 'Action', value: config.GITHUB_RUN_ID, url: getActionUrl(config.GITHUB_RUN_ID) },
+    { name: 'Branch', url: getBranchUrl(config.GIT_BRANCH), value: config.GIT_BRANCH },
+    { name: 'Commit', url: getCommitUrl(config.GIT_COMMIT_HASH), value: config.GIT_COMMIT_HASH.slice(0, 7) },
+    { name: 'Action', url: getActionUrl(config.GITHUB_RUN_ID), value: config.GITHUB_RUN_ID },
     { name: 'Origin', value: config.GITHUB_RUN_ID ? 'GitHub' : 'Local' },
-    { name: 'Built', date: Temporal.Instant.from(config.BUILD_TIME) },
+    { date: Temporal.Instant.from(config.BUILD_TIME), name: 'Built' },
   ]
 }
 
@@ -69,9 +69,9 @@ export async function loadRunInfo(): Promise<LineItem[]> {
 
   return [
     { name: 'Instance', value: instanceId.substring(0, 8) },
-    { name: 'Started', date: started },
+    { date: started, name: 'Started' },
     { name: 'Uptime', value: formatUptime(process.uptime()) },
-    { name: 'Environment', value: process.env.NODE_ENV, accent: 'rgba(30,150,30,1)' },
+    { accent: 'rgba(30,150,30,1)', name: 'Environment', value: process.env.NODE_ENV },
   ]
 }
 
@@ -88,7 +88,7 @@ function formatUptime(seconds: number): string {
 
 export async function loadEvents(): Promise<Event[]> {
   await getAuthenticatedUserSession('admin')
-  return nontransactional(c => findRecentEvents(c))
+  return nontransactional(async c => findRecentEvents(c))
 }
 
 export async function loadMetricsInfo(): Promise<LineItem[]> {

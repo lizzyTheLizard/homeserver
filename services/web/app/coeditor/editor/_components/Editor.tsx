@@ -1,20 +1,20 @@
 'use client'
 
-import { useCallback, useReducer, useState } from 'react'
-import { editorStateReducer, initialState } from '../_helper/Editor.state'
-import type { PredefinedCommandType } from '../../_data/Command'
-import type { Discussion } from '../../_data/Discussion'
-import type { Selection } from '@/app/shared/_components/form/Textarea'
 import { Textarea } from '@/app/shared/_components/form/Textarea'
-import type { Template } from '../../_data/Template'
-import { v4 as randomUUID } from 'uuid'
-import { useRouter } from 'next/navigation'
-import { LoadingSpinner } from '@/app/shared/_components/LoadingSpinner'
-import { Icon } from '@/app/shared/_components/Icon'
-import { EditorContext } from './EditorContext'
+import type { Selection } from '@/app/shared/_components/form/Textarea'
+import { editorStateReducer, initialState } from '../_helper/Editor.state'
+import { useCallback, useReducer, useState } from 'react'
 import { AiChatInput } from '@/app/shared/_components/chat/AiChatInput'
+import type { Discussion } from '../../_data/Discussion'
+import { EditorContext } from './EditorContext'
+import { Icon } from '@/app/shared/_components/Icon'
+import { LoadingSpinner } from '@/app/shared/_components/LoadingSpinner'
+import type { PredefinedCommandType } from '../../_data/Command'
+import type { Template } from '../../_data/Template'
 import { executeCommand } from '../server'
+import { v4 as randomUUID } from 'uuid'
 import style from './Editor.module.css'
+import { useRouter } from 'next/navigation'
 
 const PROPOSED_ACTIONS: PredefinedCommandType[] = ['IMPROVE', 'REFORMULATE', 'SUMMARIZE', 'EXTEND']
 
@@ -34,15 +34,15 @@ export function Editor({ discussion, templates }: EditorProps) {
   function execute(command?: PredefinedCommandType, restart?: boolean) {
     setExecutePending(true)
     const input = {
-      id: randomUUID(),
+      custom_command: command ? undefined : customCommand,
       discussion_id: restart ? randomUUID() : (discussion?.id ?? randomUUID()),
+      id: randomUUID(),
+      parameters: state.parameters,
+      predefined_command: command,
+      selection_end: selection?.end,
+      selection_start: selection?.start,
       template_id: state.template.id,
       text: state.text,
-      parameters: state.parameters,
-      selection_start: selection?.start,
-      selection_end: selection?.end,
-      custom_command: command ? undefined : customCommand,
-      predefined_command: command,
     }
     executeCommand(input)
       .then(result => {
@@ -51,7 +51,7 @@ export function Editor({ discussion, templates }: EditorProps) {
           setExecutePending(false)
           return
         }
-        dispatch({ type: 'COMMAND_EXECUTED', discussion: result.data, restart: restart ?? false })
+        dispatch({ discussion: result.data, restart: restart ?? false, type: 'COMMAND_EXECUTED' })
         setCustomCommand('')
         setError(undefined)
         setExecutePending(false)
@@ -88,14 +88,15 @@ export function Editor({ discussion, templates }: EditorProps) {
           initialize()
         }}
         onTemplateChange={useCallback((template: Template) => {
-          dispatch({ type: 'TEMPLATE_CHANGE', template })
+          dispatch({ template, type: 'TEMPLATE_CHANGE' })
         }, [])}
         onParametersChange={useCallback((name: string, value: string | undefined) => {
-          dispatch({ type: 'PARAMETERS_CHANGE', name, value })
+          dispatch({ name, type: 'PARAMETERS_CHANGE', value })
         }, [])}
       />
       <div className={style.toolbar}>
         <button
+          type="button"
           className={style.iconButton}
           onClick={() => {
             dispatch({ type: 'UNDO' })
@@ -103,9 +104,10 @@ export function Editor({ discussion, templates }: EditorProps) {
           disabled={!state.undoStack.length}
           title="Undo"
         >
-          <Icon name="undo" style={{ width: 14, height: 14 }} />
+          <Icon name="undo" style={{ height: 14, width: 14 }} />
         </button>
         <button
+          type="button"
           className={style.iconButton}
           onClick={() => {
             dispatch({ type: 'REDO' })
@@ -113,9 +115,10 @@ export function Editor({ discussion, templates }: EditorProps) {
           disabled={!state.redoStack.length}
           title="Redo"
         >
-          <Icon name="redo" style={{ width: 14, height: 14 }} />
+          <Icon name="redo" style={{ height: 14, width: 14 }} />
         </button>
         <button
+          type="button"
           className={style.iconButton}
           onClick={() => {
             execute('INITIALIZE', true)
@@ -123,7 +126,7 @@ export function Editor({ discussion, templates }: EditorProps) {
           disabled={!state.contextValid || !discussion?.id}
           title="New"
         >
-          <Icon name="new" style={{ width: 14, height: 14 }} />
+          <Icon name="new" style={{ height: 14, width: 14 }} />
         </button>
       </div>
       <Textarea
@@ -131,7 +134,7 @@ export function Editor({ discussion, templates }: EditorProps) {
         label="Text"
         value={state.text}
         onChange={e => {
-          dispatch({ type: 'TEXT_CHANGE', text: e.currentTarget.value })
+          dispatch({ text: e.currentTarget.value, type: 'TEXT_CHANGE' })
         }}
         onBlur={() => {
           dispatch({ type: 'TEXT_BLUR' })

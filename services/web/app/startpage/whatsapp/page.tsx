@@ -7,7 +7,7 @@ export const metadata = {
   title: 'StartPage - WhatsApp',
 }
 
-export default function Page() {
+export default async function Page() {
   return serverPageFunction(metadata.title, async () => {
     const { chats, status, error } = await loadData()
     return (

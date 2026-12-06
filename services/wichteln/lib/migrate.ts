@@ -63,9 +63,9 @@ async function readPlannedMigrations(): Promise<PlannedMigration[]> {
   for (const name of names) {
     const content = (await fs.readFile(path.join(MIGRATIONS_DIR, name), 'utf8')).replaceAll(/\r\n/g, '\n')
     migrations.push({
-      name,
       content,
       hash: createHash('sha256').update(content).digest('hex'),
+      name,
     })
   }
   return migrations

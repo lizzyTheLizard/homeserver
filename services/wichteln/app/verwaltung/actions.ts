@@ -16,7 +16,7 @@ export async function createOwnedGroup(_prev: FormState, formData: FormData): Pr
   const name = formString(formData, 'name').trim()
   if (!name) return { error: 'Bitte einen Gruppennamen eingeben.' }
 
-  const result = await withTransaction(db => store.createGroup(db, name, account.id))
+  const result = await withTransaction(async db => store.createGroup(db, name, account.id))
   if (!result.ok) return { error: result.error }
 
   revalidatePath('/')
@@ -25,19 +25,19 @@ export async function createOwnedGroup(_prev: FormState, formData: FormData): Pr
 
 export async function removeParticipant(groupId: string, participantId: string) {
   await requireGroupManager(groupId)
-  await withTransaction(db => store.removeParticipant(db, groupId, participantId))
+  await withTransaction(async db => store.removeParticipant(db, groupId, participantId))
   revalidateGroup(groupId)
 }
 
 export async function startSelection(groupId: string) {
   await requireGroupManager(groupId)
-  await withTransaction(db => store.startSelection(db, groupId))
+  await withTransaction(async db => store.startSelection(db, groupId))
   revalidateGroup(groupId)
 }
 
 export async function deleteGroup(groupId: string) {
   const { role } = await requireGroupManager(groupId)
-  await withTransaction(db => store.deleteGroup(db, groupId))
+  await withTransaction(async db => store.deleteGroup(db, groupId))
   revalidatePath('/', 'layout')
   redirect(role === 'admin' ? '/admin' : '/')
 }
@@ -47,7 +47,7 @@ export async function joinOwnGroup(groupId: string): Promise<FormState> {
   const { role, account } = await requireGroupManager(groupId)
   if (role !== 'owner' || !account) return { error: 'Nur die Besitzerin oder der Besitzer kann sich selbst hinzufügen.' }
 
-  const result = await withTransaction(db => store.joinGroup(db, groupId, account.id))
+  const result = await withTransaction(async db => store.joinGroup(db, groupId, account.id))
   revalidateGroup(groupId)
   return result.ok ? { ok: 'Du nimmst jetzt an der Gruppe teil.' } : { error: result.error }
 }

@@ -1,15 +1,15 @@
-import type { UserSession } from '@/app/shared/auth/session'
 import type { AssistantEvent, InitialContext } from './types'
-import { openmeteoRequest, parseOpenMeteoData } from '@/app/startpage/assistant/_external/openmeteo'
-import { getLocationDescription } from '@/app/startpage/assistant/_external/openstreetmap'
 import { ensureWhatsappStarted, getWhatsappChats, getWhatsappStatus } from '@/app/startpage/whatsapp/_external/whatsapp'
-import { getCurrentToken } from '@/app/startpage/microsoft/_external/graph'
-import { getMicrosoftMailWorker } from '@/app/startpage/microsoft/_external/mail'
-import { getMicrosoftTodoWorker } from '@/app/startpage/microsoft/_external/todo'
-import { getMicrosoftCalendarWorker } from '@/app/startpage/microsoft/_external/calendar'
+import { openmeteoRequest, parseOpenMeteoData } from '@/app/startpage/assistant/_external/openmeteo'
 import type { ModelMessage } from 'ai'
 import { Temporal } from '@js-temporal/polyfill'
+import type { UserSession } from '@/app/shared/auth/session'
 import fs from 'fs'
+import { getCurrentToken } from '@/app/startpage/microsoft/_external/graph'
+import { getLocationDescription } from '@/app/startpage/assistant/_external/openstreetmap'
+import { getMicrosoftCalendarWorker } from '@/app/startpage/microsoft/_external/calendar'
+import { getMicrosoftMailWorker } from '@/app/startpage/microsoft/_external/mail'
+import { getMicrosoftTodoWorker } from '@/app/startpage/microsoft/_external/todo'
 import { join } from 'path'
 import { logger } from '@/app/shared/logger'
 import { z } from 'zod'
@@ -36,20 +36,20 @@ export async function generateInitialMessages(
   const actions = parts.reverse().flatMap(part => part.actions)
 
   // Now we emit the message to the client, start with a tool_call to clean existing messages
-  emit({ type: 'stream_response', chunk: initialMessage })
+  emit({ chunk: initialMessage, type: 'stream_response' })
   emit({ type: 'finished_response' })
-  emit({ type: 'got_actions', actions })
+  emit({ actions, type: 'got_actions' })
   logger.debug(`Finished initial message generation.`)
   return [
-    { role: 'system', content: systemMessage },
-    { role: 'assistant', content: initialMessage },
+    { content: systemMessage, role: 'system' },
+    { content: initialMessage, role: 'assistant' },
   ]
 }
 
-function getGreeting(): Promise<PartResult> {
+async function getGreeting(): Promise<PartResult> {
   const hour = new Date().getHours()
   const timeOfDay = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'
-  const result = { text: `Good ${timeOfDay}!\n\n`, actions: [] }
+  const result = { actions: [], text: `Good ${timeOfDay}!\n\n` }
   return Promise.resolve(result)
 }
 
@@ -58,10 +58,10 @@ async function getWeather(initialContext: InitialContext): Promise<PartResult> {
   const today = Temporal.Now.plainDateISO().toString()
   const tomorrow = Temporal.Now.plainDateISO().add({ days: 1 }).toString()
   const params = {
-    hourly: 'temperature_2m,precipitation,weather_code',
     daily: 'sunrise,sunset',
-    start_date: today,
     end_date: tomorrow,
+    hourly: 'temperature_2m,precipitation,weather_code',
+    start_date: today,
   }
   const [city, data] = await Promise.all([getLocationDescription(location), openmeteoRequest(location.lat, location.lon, params)])
   const daily = parseOpenMeteoData(data.daily)
@@ -80,8 +80,8 @@ async function getWeather(initialContext: InitialContext): Promise<PartResult> {
   text += getPrecipitationString(hourly, Temporal.Now.plainDateTimeISO())
   text += '\n\n'
   return {
-    text,
     actions: ['Get Todays Weather Details', "Get Tomorrow's Weather Details", 'Get a Weekly Weather Forecast'],
+    text,
   }
 }
 
@@ -98,21 +98,21 @@ export function getPrecipitationString(hourly: Record<string, Record<string, unk
     const [, point] = entries[i]
     const pointCondition = z.string().parse(point.weather_condition)
     if (!PRECIPITATION_CONDITIONS.has(pointCondition)) {
-      i++
+      i += 1
       continue
     }
 
     const condition = pointCondition.toLowerCase()
     const start = entries[i][0].substring(11, 16)
     let j = i + 1
-    while (j < entries.length && z.string().parse(entries[j][1].weather_condition).toLowerCase() === condition) j++
+    while (j < entries.length && z.string().parse(entries[j][1].weather_condition).toLowerCase() === condition) j += 1
     const end = j < entries.length ? entries[j][0].substring(11, 16) : entries[j - 1][0].substring(11, 16)
     events.push({
       condition,
-      start,
       end,
       isNow: entries[i][0].startsWith(currentHour),
       noClearing: j >= entries.length,
+      start,
     })
     i = j
   }
@@ -131,7 +131,7 @@ export function getPrecipitationString(hourly: Record<string, Record<string, unk
   let result = first.isNow
     ? `${first.condition} is expected to continue until around ${first.end}`
     : `${first.condition} expected at around ${first.start} until around ${first.end}`
-  for (let k = 1; k < events.length; k++) {
+  for (let k = 1; k < events.length; k += 1) {
     if (k === 1) result += `, then ${events[k].condition}`
     else result += `, ${events[k].condition}`
     if (k === events.length - 1) result += ' afterwards.'
@@ -176,21 +176,21 @@ function formatTime(input: string): string {
 
 async function getMicrosoft(user: UserSession): Promise<PartResult> {
   // Without a token the workers can never connect, so do not wait for them
-  if (!(await getCurrentToken(user))) return { text: 'Microsoft is not connected. ', actions: [] }
+  if (!(await getCurrentToken(user))) return { actions: [], text: 'Microsoft is not connected. ' }
   const [mailWorker, todoWorker, calendarWorker] = await Promise.all([
     getMicrosoftMailWorker(user),
     getMicrosoftTodoWorker(user),
     getMicrosoftCalendarWorker(user),
   ])
 
-  for (let i = 0; i < 300; i++) {
+  for (let i = 0; i < 300; i += 1) {
     const connected = [mailWorker, todoWorker, calendarWorker].reduce((p, s) => p && s.getStatus() === 'connected', true)
     if (connected) break
     if (i === 299) {
       logger.error(
         `Microsoft services not connected for user ${user.email}. Mail: ${mailWorker.getStatus()}, Todo: ${todoWorker.getStatus()}, Calendar: ${calendarWorker.getStatus()}`,
       )
-      return { text: 'Microsoft services not connected in time. ', actions: [] }
+      return { actions: [], text: 'Microsoft services not connected in time. ' }
     }
     await new Promise(resolve => setTimeout(resolve, 100))
   }
@@ -212,18 +212,18 @@ async function getMicrosoft(user: UserSession): Promise<PartResult> {
   text += `You have **${eventCount.eventsToday.toString()}** events today and **${eventCount.eventsThisWeek.toString()}** in this week.`
   actions.push('Show Calendar Overview')
 
-  return { text, actions }
+  return { actions, text }
 }
 
 async function getWhatsapp(user: UserSession): Promise<PartResult> {
   await ensureWhatsappStarted(user.email)
   const status = await getWhatsappStatus(user.email)
-  if (status.type !== 'connected') return { text: 'WhatsApp is not connected. ', actions: [] }
+  if (status.type !== 'connected') return { actions: [], text: 'WhatsApp is not connected. ' }
   const chats = await getWhatsappChats(user.email)
   const unarchived = chats.filter(c => !c.isArchived).length
   const text = `There are **${unarchived.toString()}** unarchived WhatsApp chats. `
   const actions = unarchived > 0 ? ['Get WhatsApp Overview'] : []
-  return { text, actions }
+  return { actions, text }
 }
 
 function getSystemMessage(initialContext: InitialContext): string {

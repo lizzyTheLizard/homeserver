@@ -1,6 +1,6 @@
 'use client'
-import type { HTMLAttributes, PropsWithChildren } from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { HTMLAttributes, PropsWithChildren } from 'react'
 import { SidebarContext } from './SidebarContext'
 import style from './SidebarContainer.module.css'
 
@@ -38,7 +38,7 @@ export function SidebarContainer({ children, ...props }: PropsWithChildren<HTMLA
     }
   }, [])
 
-  const contextValue = useMemo(() => ({ open, close, isOpen }), [open, close, isOpen])
+  const contextValue = useMemo(() => ({ close, isOpen, open }), [open, close, isOpen])
 
   function onClick() {
     if (!activeId) return

@@ -1,7 +1,7 @@
+import { SKILLS_DIR, getSkillTools } from './skills-tools'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { promises as fs, readFileSync } from 'fs'
 import { join } from 'path'
-import { getSkillTools, SKILLS_DIR } from './skills-tools'
 import { tmpdir } from 'os'
 
 const SKILL_NAME = 'test-skill'
@@ -22,7 +22,7 @@ describe('skill loading from filesystem', () => {
   })
 
   afterEach(async () => {
-    await fs.rm(tmpDir, { recursive: true, force: true })
+    await fs.rm(tmpDir, { force: true, recursive: true })
   })
 
   test('empty dir', () => {
@@ -50,7 +50,7 @@ describe('skill loading from filesystem', () => {
 
     const tools = getSkillTools(tmpDir)
     // oxlint-disable-next-line typescript/no-non-null-assertion
-    const result = (await tools[`load_skill_${SKILL_NAME}`].execute!({}, { toolCallId: '123', messages: [], context: {} })) as string
+    const result = (await tools[`load_skill_${SKILL_NAME}`].execute!({}, { context: {}, messages: [], toolCallId: '123' })) as string
     expect(result).toContain(`These are the instructions for the skill test-skill. 
   The main file is SKILL.MD, it contains the description and instructions for the skill. 
   The other files in the skill directory are additional resources that may be needed to execute the skill. 
@@ -73,7 +73,7 @@ describe('skill loading from filesystem', () => {
 
     const tools = getSkillTools(tmpDir)
     // oxlint-disable-next-line typescript/no-non-null-assertion
-    const result = (await tools[`load_skill_${SKILL_NAME}`].execute!({}, { toolCallId: '123', messages: [], context: {} })) as string
+    const result = (await tools[`load_skill_${SKILL_NAME}`].execute!({}, { context: {}, messages: [], toolCallId: '123' })) as string
     // oxlint-disable-next-line typescript/no-non-null-assertion
     const fileContent = JSON.parse(/(?:\{[\s\S]*?\})$/.exec(result)![0]) as Record<string, string>
     expect(fileContent['SKILL.md']).toBe(SKILL_CONTENT)

@@ -1,11 +1,11 @@
 import { describe, expect, test, vi } from 'vitest'
-import { transactional } from '@/app/shared/_external/db/access'
-import { v4 as randomUUID } from 'uuid'
 import type { UserSession } from '@/app/shared/auth/session'
-import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
-import { createOrModifyTemplate } from '../_data/Template'
-import { loadHistory } from './server'
 import { createDiscussion } from '../_data/Discussion'
+import { createOrModifyTemplate } from '../_data/Template'
+import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
+import { loadHistory } from './server'
+import { v4 as randomUUID } from 'uuid'
+import { transactional } from '@/app/shared/_external/db/access'
 
 // Mock the auth module
 vi.mock('@/app/shared/auth/auth', async () => {
@@ -23,7 +23,7 @@ vi.mock('../_external/AiPort', () => ({
 
 describe('loadHistory', () => {
   test('Empty list', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
 
     const result = await loadHistory()
@@ -32,16 +32,16 @@ describe('loadHistory', () => {
   })
 
   test('Existing Discussions', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
-    const templateInput = { id: randomUUID(), name: 'Template 1', text: 'A test template', language: 'en' }
+    const templateInput = { id: randomUUID(), language: 'en', name: 'Template 1', text: 'A test template' }
     const input = {
+      context: 'context',
       id: randomUUID(),
+      parameters: {},
+      template_id: templateInput.id,
       text: 'New text',
       title: 'New Title',
-      context: 'context',
-      template_id: templateInput.id,
-      parameters: {},
     }
     await transactional(async tx => {
       await createOrModifyTemplate(tx, task.id, templateInput)
@@ -55,23 +55,23 @@ describe('loadHistory', () => {
   })
 
   test('Discussions from other users not loaded', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
-    const templateInput = { id: randomUUID(), name: 'Template 1', text: 'A test template', language: 'en' }
+    const templateInput = { id: randomUUID(), language: 'en', name: 'Template 1', text: 'A test template' }
     const input = {
+      context: 'context',
       id: randomUUID(),
+      parameters: {},
+      template_id: templateInput.id,
       text: 'New text',
       title: 'New Title',
-      context: 'context',
-      template_id: templateInput.id,
-      parameters: {},
     }
     await transactional(async tx => {
       await createOrModifyTemplate(tx, task.id, templateInput)
       await createDiscussion(tx, task.id, input)
     })
 
-    const otherUser: UserSession = { name: 'Other User', email: 'other-user-id', applications: ['cash'] }
+    const otherUser: UserSession = { applications: ['cash'], email: 'other-user-id', name: 'Other User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(otherUser)
     const result = await loadHistory()
 

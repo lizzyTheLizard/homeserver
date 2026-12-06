@@ -1,12 +1,12 @@
+import type { ColumnDefinition } from './DataTable'
+import { Icon } from '../Icon'
 import type { SortingOrder } from './sortAndFilter'
 import style from './DataTableHeader.module.css'
-import { Icon } from '../Icon'
-import type { ColumnDefinition } from './DataTable'
 
 export interface DataTableHeaderProps<FieldType> {
   sortingOrder: SortingOrder[]
   column: ColumnDefinition<FieldType>
-  onSort(oldSort: SortingOrder | undefined, key: string): void
+  onSort: (oldSort: SortingOrder | undefined, key: string) => void
 }
 
 export function DataTableHeader<FieldType>({ column, sortingOrder, onSort }: DataTableHeaderProps<FieldType>) {

@@ -13,7 +13,7 @@ export async function createGroup(_prev: FormState, formData: FormData): Promise
   const name = formString(formData, 'name').trim()
   if (!name) return { error: 'Bitte einen Gruppennamen eingeben.' }
 
-  const result = await withTransaction(db => store.createGroup(db, name))
+  const result = await withTransaction(async db => store.createGroup(db, name))
   if (!result.ok) return { error: result.error }
 
   revalidatePath('/admin')
@@ -22,7 +22,7 @@ export async function createGroup(_prev: FormState, formData: FormData): Promise
 
 export async function resetPassword(accountId: string): Promise<FormState> {
   await requireAdmin()
-  const result = await withTransaction(db => store.resetPassword(db, accountId))
+  const result = await withTransaction(async db => store.resetPassword(db, accountId))
   return result.ok ? { ok: result.value } : { error: result.error }
 }
 
@@ -31,7 +31,7 @@ export async function setOwner(groupId: string, _prev: FormState, formData: Form
   await requireAdmin()
   const accountId = formString(formData, 'accountId')
 
-  const result = await withTransaction(db => store.setGroupOwner(db, groupId, accountId || null))
+  const result = await withTransaction(async db => store.setGroupOwner(db, groupId, accountId || null))
   if (!result.ok) return { error: result.error }
 
   revalidatePath('/admin')

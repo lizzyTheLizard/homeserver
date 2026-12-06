@@ -1,13 +1,12 @@
 import { describe, expect, test, vi } from 'vitest'
-import { readdirSync } from 'node:fs'
-import { join } from 'node:path'
-
-vi.mock('@/app/shared/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() } }))
-
-import { getTools } from './tools'
 import { SKILLS_DIR } from '../_tools/skills-tools'
+import { getTools } from './tools'
+import { join } from 'node:path'
+import { readdirSync } from 'node:fs'
 
-const user = { name: 'A', email: 'a@test.com', applications: ['startpage'] }
+vi.mock('@/app/shared/logger', () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() } }))
+
+const user = { applications: ['startpage'], email: 'a@test.com', name: 'A' }
 
 describe('getTools', () => {
   test('registers a skill tool for every skill directory', async () => {

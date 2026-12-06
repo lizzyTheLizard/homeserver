@@ -5,6 +5,6 @@ export const metadata = {
   title: 'Gutschi.site - Auth Error',
 }
 
-export default function Page() {
+export default async function Page() {
   return serverPageFunction(metadata.title, () => <ErrorPage name="Authentication Failed" message="The authentication process failed. Please try again." />)
 }

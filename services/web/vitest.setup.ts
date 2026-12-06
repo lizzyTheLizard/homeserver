@@ -1,22 +1,23 @@
+import type * as Access from '@/app/shared/_external/db/access'
 import { beforeAll, vi } from 'vitest'
 import { PGlite } from '@electric-sql/pglite'
+import { TYPE_MAPPINGS } from './app/shared/_external/db/setup'
 import { promises as fs } from 'fs'
 import path from 'path'
-import { TYPE_MAPPINGS } from './app/shared/_external/db/setup'
 import { splitSql } from './app/shared/_external/db/splitSql'
 
 const pglite = await PGlite.create({
   parsers: TYPE_MAPPINGS,
 })
 
-vi.mock('@/app/shared/_external/db/access', async (importOriginal: () => Promise<typeof import('@/app/shared/_external/db/access')>) => {
+vi.mock('@/app/shared/_external/db/access', async (importOriginal: () => Promise<typeof Access>) => {
   const actual = await importOriginal()
   return {
     ...actual,
-    transactional(fn: (client: PGlite) => Promise<unknown>) {
+    async nontransactional(fn: (client: PGlite) => Promise<unknown>) {
       return fn(pglite)
     },
-    nontransactional(fn: (client: PGlite) => Promise<unknown>) {
+    async transactional(fn: (client: PGlite) => Promise<unknown>) {
       return fn(pglite)
     },
   }

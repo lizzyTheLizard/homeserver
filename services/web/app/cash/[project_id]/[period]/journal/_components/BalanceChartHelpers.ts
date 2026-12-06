@@ -1,7 +1,7 @@
-import type { Period } from '@/app/cash/_helper/Period'
-import { startDate } from '@/app/cash/_helper/Period'
-import type { AccountType } from '@/app/cash/_data/AccountType'
 import { isCreditAccount, isSummationAccount } from '@/app/cash/_data/AccountType'
+import type { AccountType } from '@/app/cash/_data/AccountType'
+import { startDate } from '@/app/cash/_helper/Period'
+import type { Period } from '@/app/cash/_helper/Period'
 import { config } from '@/app/shared/config'
 
 export interface BalancePoint {
@@ -122,7 +122,7 @@ export function formatDateLabel(date: string): string {
 
 /** Formats a balance using the configured locale and currency. */
 export function formatBalance(value: number): string {
-  return value.toLocaleString(config.NODE_PUBLIC_LOCALE, { style: 'currency', currency: config.NODE_PUBLIC_CURRENCY })
+  return value.toLocaleString(config.NODE_PUBLIC_LOCALE, { currency: config.NODE_PUBLIC_CURRENCY, style: 'currency' })
 }
 
 /** Labels a point's date according to the granularity: day, month or year. */
@@ -188,10 +188,10 @@ function groupOf(date: string, granularity: BalanceGranularity): string {
 
 function toPoint(date: string, total_balance: number, opening: boolean, granularity: BalanceGranularity): BalancePoint {
   return {
-    date,
-    x: toTimestamp(date),
-    label: formatGranularityLabel(date, granularity),
     balance: total_balance,
+    date,
+    label: formatGranularityLabel(date, granularity),
     opening,
+    x: toTimestamp(date),
   }
 }

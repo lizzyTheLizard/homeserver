@@ -1,21 +1,21 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { AiConnectionStatusIndicator } from './AiConnectionStatusIndicator'
 import { AiActionList } from './AiActionList'
-import { Icon } from '../Icon'
+import { AiConnectionStatusIndicator } from './AiConnectionStatusIndicator'
 import type { ChatState } from './AiChatState'
+import { Icon } from '../Icon'
 import styles from './AiChatInput.module.css'
 
 export interface AiChatInputAction {
   label: string
-  onSelect?(): void
+  onSelect?: () => void
 }
 
 export interface AiChatInputProps {
   value: string
-  onChange(value: string): void
-  onSubmit(text: string): void
+  onChange: (value: string) => void
+  onSubmit: (text: string) => void
   disabled?: boolean
   actionsDisabled?: boolean
   placeholder?: string
@@ -150,7 +150,7 @@ export function AiChatInput({ value, onChange, onSubmit, disabled = false, actio
           aria-label={placeholder}
         />
         <button type="submit" disabled={!canSend} className={styles.sendButton} aria-label="Send" title="Send">
-          <Icon name="send" className={styles.sendIcon} style={{ width: 13, height: 13 }} />
+          <Icon name="send" className={styles.sendIcon} style={{ height: 13, width: 13 }} />
         </button>
       </form>
     </div>

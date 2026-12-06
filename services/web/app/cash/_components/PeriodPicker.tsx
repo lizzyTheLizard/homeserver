@@ -1,13 +1,13 @@
 'use client'
-import { Select } from '@/app/shared/_components/form/Select'
-import type { Period } from '../_helper/Period'
 import { toUrlString } from '../_helper/Period'
+import type { Period } from '../_helper/Period'
+import { Select } from '@/app/shared/_components/form/Select'
 import { Temporal } from '@js-temporal/polyfill'
 import { useActionTitle } from '@/app/shared/_components/ActionTitleHelpers'
 
 export interface PeriodPickerProps {
   period: Period
-  onPeriodChange?(period: Period): void
+  onPeriodChange?: (period: Period) => void
   project_id?: string
 }
 
@@ -27,7 +27,7 @@ export function PeriodPicker({ period, onPeriodChange, project_id }: PeriodPicke
   function setYear(year: string | undefined) {
     const newYear = year ? parseInt(year) : undefined
     const newMonth = year === period.year?.toString() ? period.month : undefined
-    const newPeriod = { current: false, year: newYear, month: newMonth }
+    const newPeriod = { current: false, month: newMonth, year: newYear }
     if (onPeriodChange) onPeriodChange(newPeriod)
     else defaultOnPeriodChange(newPeriod)
   }
@@ -35,7 +35,7 @@ export function PeriodPicker({ period, onPeriodChange, project_id }: PeriodPicke
   function setMonth(month: string | undefined) {
     const newYear = period.year
     const newMonth = period.year && month ? parseInt(month) : undefined
-    const newPeriod = { current: false, year: newYear, month: newMonth }
+    const newPeriod = { current: false, month: newMonth, year: newYear }
     if (onPeriodChange) onPeriodChange(newPeriod)
     else defaultOnPeriodChange(newPeriod)
   }

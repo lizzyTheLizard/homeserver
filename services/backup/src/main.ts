@@ -1,7 +1,7 @@
-import { Cron } from 'croner'
-import process from 'node:process'
 import { ensureBackupDir, runBackup } from './backup'
+import { Cron } from 'croner'
 import { getConfig } from './config'
+import process from 'node:process'
 import { runAndReport } from './report'
 
 const config = getConfig()
@@ -16,7 +16,7 @@ if (process.argv.includes('--now')) {
   })
 } else {
   // An invalid schedule throws here. A run that is still going when the next one is due makes that one skip, and a failed run does not stop the schedule
-  const job = new Cron(config.schedule, { protect: true, catch: e => console.error(e) }, () => runAndReport(config, runBackup))
+  const job = new Cron(config.schedule, { catch: e => console.error(e), protect: true }, async () => runAndReport(config, runBackup))
   console.info(`Nightly backup scheduled: ${config.schedule}, next run ${job.nextRun()?.toISOString() ?? 'never'}`)
 
   // As the main process of the container, node ignores the stop signals unless they are handled

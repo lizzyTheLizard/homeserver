@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
+import { describe, expect, test } from 'vitest'
 import { useListState } from './ListState'
 
 describe.concurrent('Initialize State', () => {
@@ -106,7 +106,7 @@ describe.concurrent('Remove Items', () => {
   })
 
   test('Remove only item results in empty list', () => {
-    const { result } = renderHook(() => useListState([{ id: '132', name: 'Existing', additional: 'field' }]))
+    const { result } = renderHook(() => useListState([{ additional: 'field', id: '132', name: 'Existing' }]))
 
     act(() => {
       const [, , remove] = result.current

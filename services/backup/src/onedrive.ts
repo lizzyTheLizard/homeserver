@@ -1,8 +1,8 @@
 import { Client, OneDriveLargeFileUploadTask, StreamUpload } from '@microsoft/microsoft-graph-client'
-import { createReadStream } from 'node:fs'
-import { stat } from 'node:fs/promises'
-import path from 'node:path'
 import type { AppConfig } from './config'
+import { createReadStream } from 'node:fs'
+import path from 'node:path'
+import { stat } from 'node:fs/promises'
 
 // The app registration is for personal Microsoft accounts only, so the /consumers tenant endpoint is used (the /common endpoint rejects it with AADSTS9002346)
 const TOKEN_URL = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/token'
@@ -16,7 +16,7 @@ export async function uploadToOneDrive(file: string, config: AppConfig): Promise
   const folder = config.onedriveBackupFolder.replaceAll(/^\/+|\/+$/g, '')
 
   const content = new StreamUpload(createReadStream(file), fileName, (await stat(file)).size)
-  const task = await OneDriveLargeFileUploadTask.createTaskWithFileObject(client, content, { fileName, path: `/${folder}`, conflictBehavior: 'replace' })
+  const task = await OneDriveLargeFileUploadTask.createTaskWithFileObject(client, content, { conflictBehavior: 'replace', fileName, path: `/${folder}` })
   await task.upload()
 }
 
@@ -24,12 +24,12 @@ export async function uploadToOneDrive(file: string, config: AppConfig): Promise
 async function getAccessToken(config: AppConfig): Promise<string> {
   const body = new URLSearchParams({
     client_id: config.microsoftGraphApplicationId,
-    scope: SCOPE,
     grant_type: 'refresh_token',
     refresh_token: config.onedriveRefreshToken,
+    scope: SCOPE,
   })
 
-  const response = await fetch(TOKEN_URL, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body })
+  const response = await fetch(TOKEN_URL, { body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, method: 'POST' })
   if (!response.ok) throw new Error(`Token request failed (${response.status}): ${await response.text()}`)
   const json: unknown = await response.json()
   const accessToken = stringField(json, 'access_token')

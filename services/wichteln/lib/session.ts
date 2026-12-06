@@ -1,4 +1,3 @@
-import 'server-only'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import crypto from 'crypto'
@@ -18,10 +17,10 @@ export async function setSession(session: Session) {
   const jar = await cookies()
   jar.set(COOKIE, `${payload}.${sign(payload)}`, {
     httpOnly: true,
+    maxAge: 60 * 60 * 24 * 60,
+    path: '/',
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 60 * 60 * 24 * 60,
   })
 }
 
@@ -86,14 +85,14 @@ export async function requireGroupManager(groupId: string): Promise<{ role: 'adm
 
   const group = await getGroup(await getDb(), groupId)
   if (!group) redirect('/')
-  if (s.role === 'admin') return { role: 'admin', group, account: null }
+  if (s.role === 'admin') return { account: null, group, role: 'admin' }
   if (!account || group.ownerAccountId !== account.id) redirect('/')
-  return { role: 'owner', group, account }
+  return { account, group, role: 'owner' }
 }
 
 export function adminCredentials() {
   const config = getConfig()
-  return { user: config.adminUser, password: config.adminPassword }
+  return { password: config.adminPassword, user: config.adminUser }
 }
 
 function sign(value: string): string {
@@ -105,6 +104,6 @@ function parseSession(value: unknown): Session | null {
   if (typeof value !== 'object' || value === null) return null
   const candidate = value as { role?: unknown; accountId?: unknown }
   if (candidate.role === 'admin') return { role: 'admin' }
-  if (candidate.role === 'user' && typeof candidate.accountId === 'string') return { role: 'user', accountId: candidate.accountId }
+  if (candidate.role === 'user' && typeof candidate.accountId === 'string') return { accountId: candidate.accountId, role: 'user' }
   return null
 }
