@@ -9,7 +9,7 @@ import styles from './AiChatInput.module.css'
 
 export interface AiChatInputAction {
   label: string
-  onSelect: () => void
+  onSelect?: () => void
 }
 
 export interface AiChatInputProps {
