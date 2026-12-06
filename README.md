@@ -32,7 +32,7 @@ The web app talks directly to a [WAHA](https://waha.devlike.pro) container (brow
 
 ### Dev machine
 
-[`services/dev-machine`](services/dev-machine) — the development container on the home server, running code-server (VS Code in the browser), Claude Code Remote Control, Storybook and an SSH server. See [Getting started](#getting-started).
+[`services/dev-machine`](services/dev-machine) — the development container on the home server, running code-server (VS Code in the browser), the opencode web interface, Storybook and an SSH server. See [Getting started](#getting-started).
 
 ## Getting started
 
@@ -44,7 +44,7 @@ Connect to the dev machine (see [infrastructure/README.md](infrastructure/README
 for the full setup):
 
 - **Browser VS Code:** <https://dev.gutschi.site:8443> (dev auth)
-- **Claude Code (Remote Control):** the dev machine runs `claude remote-control --spawn worktree`; connect from <https://claude.ai/code> or the Claude app after a one-time `claude /login` in the machine (requires an eligible Claude subscription). One session starts in `/home/dev/workspace`; every further session gets its own git worktree under `.claude/worktrees/`, so parallel sessions can work on different branches. `services/.env` and `infrastructure/.env` are copied into each worktree (listed in `.worktreeinclude`), but `node_modules` is not, so run `pnpm install` in a new worktree first. Clean worktrees are removed when their session ends; clean up leftovers with `git worktree list` / `git worktree remove <path>` and `git worktree prune`.
+- **opencode (web):** <https://dev.gutschi.site:8444> (dev auth); the dev machine runs `opencode web` on `/home/dev/workspace`. Authenticate a model provider once with `docker compose exec -it dev-machine opencode auth login` (stored in the persisted home). Parallel branches are done by hand with `git worktree add` (worktrees under `.claude/worktrees/` stay git-ignored).
 - **VS Code Remote SSH:** `ssh dev@<host> -p 2222`
 
 Inside the dev machine the repo is already cloned at `/home/dev/workspace` with
@@ -57,7 +57,7 @@ pnpm dev
 ```
 
 The full stack (prod database, application, reverse proxies, DNS, backups, and the
-`dev-machine` container with VS Code + Claude Code) is described in
+`dev-machine` container with VS Code + opencode) is described in
 [infrastructure/README.md](infrastructure/README.md).
 
 The web app is at `http://localhost:3000`, where all routes are protected by OpenID Connect (Microsoft Azure AD by default); Wichteln is at `http://localhost:3001`. Web and Wichteln each run their own migrations (`services/<service>/db/`) automatically on first DB connection.
@@ -135,7 +135,7 @@ Per-row ownership is keyed on the user's email (`owner_email`). There is no `use
 ├── services/           Deployable services, one folder per container image
 │   ├── web/            Next.js application
 │   ├── wichteln/       Wichteln Secret Santa app (own db/ migrations)
-│   └── dev-machine/    Development container (code-server, Claude Code, SSH)
+│   └── dev-machine/    Development container (code-server, opencode, SSH)
 ├── infrastructure/     Self-hosted deployment: docker-compose stack on the home server (see [infrastructure/README.md](infrastructure/README.md))
 ├── .github/workflows/  CI/CD (per-service build/deploy)
 ├── .claude/skills/     Agent skills: the OpenSpec workflows (see Development workflow)

@@ -6,7 +6,7 @@ build-storybook.log
 .ms-playwright
 .pnpm-store
 
-# Claude Code Remote Control session worktrees
+# Agent session worktrees
 .claude/worktrees/
 
 # Local output of `pnpm dev:backup`
