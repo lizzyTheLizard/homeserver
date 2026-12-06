@@ -138,7 +138,7 @@ Per-row ownership is keyed on the user's email (`owner_email`). There is no `use
 │   └── dev-machine/    Development container (code-server, opencode, SSH)
 ├── infrastructure/     Self-hosted deployment: docker-compose stack on the home server (see [infrastructure/README.md](infrastructure/README.md))
 ├── .github/workflows/  CI/CD (per-service build/deploy)
-├── .claude/skills/     Agent skills: the OpenSpec workflows (see Development workflow)
+├── .agents/skills/     Agent skills: the OpenSpec workflows (see Development workflow)
 ├── openspec/           Spec-driven change sets and main specs (see Development workflow)
 ```
 
