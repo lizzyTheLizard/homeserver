@@ -1,8 +1,11 @@
 name: "Renovate"
 on:
   schedule:
-    # 03:00 UTC is 04:00 or 05:00 in Zurich; the timing of all runs is decided here, renovate.json5 has no schedule
-    - cron: "0 3 * * *"
+    # Every second hour, on the hour (UTC); the timing of all runs is decided here, renovate.json5 has no schedule
+    - cron: "0 */2 * * *"
+  push:
+    # After a merge, so that pull requests conflicting with the new main are rebased right away
+    branches: [main]
   workflow_dispatch:
     inputs:
       log-level:
