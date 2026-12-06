@@ -24,4 +24,4 @@ The development machine SHALL serve a browser-based code server on port 8080 and
 
 ### Requirement: Remote Control sessions each get their own worktree
 **Reason**: Claude Code Remote Control is replaced by opencode, whose web interface works in the single checkout and has no per-session worktree spawning.
-**Migration**: Developers who want parallel branches create worktrees by hand with `git worktree add`; `.claude/worktrees/` stays ignored.
+**Migration**: Developers who want parallel branches create worktrees by hand with `git worktree add`; keep them outside the checkout in `~/worktrees/<name>`.

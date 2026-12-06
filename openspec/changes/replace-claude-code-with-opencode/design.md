@@ -11,7 +11,7 @@ The dev machine runs sshd, code-server (8080) and `claude remote-control --spawn
 - A new proxied port with the same auth and TLS as the other dev UIs.
 
 **Non-Goals:**
-- Migrating existing Claude sessions, skills or `CLAUDE.md` content (opencode reads `CLAUDE.md` and `.claude/skills` as fallbacks, so the OpenSpec skills keep working).
+- Migrating existing Claude sessions, skills or `CLAUDE.md` content (the OpenSpec skills live in `.agents/skills/`, which opencode reads).
 - Adding opencode's own server password; the Caddy credential is the gate.
 - Provisioning provider API keys.
 

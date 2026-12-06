@@ -6,8 +6,5 @@ build-storybook.log
 .ms-playwright
 .pnpm-store
 
-# Agent session worktrees
-.claude/worktrees/
-
 # Local output of `pnpm dev:backup`
 services/backup/.backups/

@@ -44,7 +44,7 @@ Connect to the dev machine (see [infrastructure/README.md](infrastructure/README
 for the full setup):
 
 - **Browser VS Code:** <https://dev.gutschi.site:8443> (dev auth)
-- **opencode (web):** <https://dev.gutschi.site:8444> (dev auth); the dev machine runs `opencode web` on `/home/dev/workspace`. Authenticate a model provider once with `docker compose exec -it dev-machine opencode auth login` (stored in the persisted home). Parallel branches are done by hand with `git worktree add` (worktrees under `.claude/worktrees/` stay git-ignored).
+- **opencode (web):** <https://dev.gutschi.site:8444> (dev auth); the dev machine runs `opencode web` on `/home/dev/workspace`. Authenticate a model provider once with `docker compose exec -it dev-machine opencode auth login` (stored in the persisted home). Parallel branches are done by hand with `git worktree add` (put them outside the checkout, in `~/worktrees/<name>`).
 - **VS Code Remote SSH:** `ssh dev@<host> -p 2222`
 
 Inside the dev machine the repo is already cloned at `/home/dev/workspace` with

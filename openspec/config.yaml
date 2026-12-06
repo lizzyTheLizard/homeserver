@@ -3,12 +3,12 @@ context: |
   The change name, the branch name, the change folder and the workspace
   (git worktree) are the same value: a kebab-case slug `<change>` used
   verbatim as `openspec/changes/<change>`, as branch `<change>` and as the
-  worktree `.claude/worktrees/<change>`. All work on a change happens inside
+  worktree `~/worktrees/<change>` (outside the main checkout). All work on a change happens inside
   its worktree, never in the main checkout and never while a different
   branch is checked out.
 
   Before the first artifact exists: `git fetch origin`, then create the
-  workspace with `git worktree add -b <change> .claude/worktrees/<change> origin/main`
+  workspace with `git worktree add -b <change> ~/worktrees/<change> origin/main`
   and work from inside it. Copy the files listed in `.worktreeinclude`
   (`services/.env`, `infrastructure/.env`) from the main checkout into the
   worktree and run `pnpm install` there. Change artifacts are never committed
@@ -18,7 +18,7 @@ rules:
     - A change starts from a user request or an explicit change name.
       Derive the name as a kebab-case slug (lowercase,
       non-alphanumerics collapsed to `-`, no `#`).
-    - The workspace `.claude/worktrees/<change>` on branch `<change>` must
+    - The workspace `~/worktrees/<change>` on branch `<change>` must
       already exist and be the working directory before the proposal is
       written. If it does not, create it from `origin/main` first.
     - Keep the proposal consistent with the request it came from; do not widen
