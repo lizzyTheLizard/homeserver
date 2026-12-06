@@ -1,12 +1,12 @@
 'use client'
-import { useState } from 'react'
-import { DataTable } from '@/app/shared/_components/table/DataTable'
 import { dateColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
-import { useSidebar } from '@/app/shared/_components/sidebar/SidebarContext'
-import { Sidebar } from '@/app/shared/_components/sidebar/Sidebar'
+import { DataTable } from '@/app/shared/_components/table/DataTable'
 import { DateTime } from '@/app/shared/_components/DateTime'
-import styles from './MicrosoftTodo.module.css'
 import type { SerializedTodoTask } from '@/app/startpage/microsoft/_external/types'
+import { Sidebar } from '@/app/shared/_components/sidebar/Sidebar'
+import styles from './MicrosoftTodo.module.css'
+import { useSidebar } from '@/app/shared/_components/sidebar/SidebarContext'
+import { useState } from 'react'
 
 export function MicrosoftTodo({ todos }: { todos: SerializedTodoTask[] }) {
   const [selectedTodo, setSelectedTodo] = useState<SerializedTodoTask | null>(null)
@@ -24,7 +24,7 @@ export function MicrosoftTodo({ todos }: { todos: SerializedTodoTask[] }) {
         data={todos.map(todo => formatTodo(todo))}
         columns={todoColumns}
         onRowClick={showTodoDetails}
-        initialSortingOrder={[{ key: 'todoDate', direction: 'ASC' }]}
+        initialSortingOrder={[{ direction: 'ASC', key: 'todoDate' }]}
         searchLabel="Search todos…"
       />
       <Sidebar id={todoSidebarId} title={selectedTodo?.title ?? ''} type="Todo" noDelete>
@@ -63,11 +63,11 @@ export function MicrosoftTodo({ todos }: { todos: SerializedTodoTask[] }) {
 }
 
 const statusLabels: Record<string, string> = {
-  notStarted: 'Not Started',
-  inProgress: 'In Progress',
   completed: 'Completed',
-  waitingOnOthers: 'Waiting',
   deferred: 'Deferred',
+  inProgress: 'In Progress',
+  notStarted: 'Not Started',
+  waitingOnOthers: 'Waiting',
 }
 
 const todoColumns = [
@@ -89,11 +89,11 @@ interface TodoPlus {
 function formatTodo(todo: SerializedTodoTask): TodoPlus {
   const dateStr = todo.reminderDateTime?.toString() ?? todo.dueDate?.toString() ?? ''
   return {
-    id: todo.id,
-    title: todo.title,
-    statusDisplay: statusLabels[todo.status] ?? todo.status,
-    listName: todo.listName,
-    todoDate: dateStr,
     _original: todo,
+    id: todo.id,
+    listName: todo.listName,
+    statusDisplay: statusLabels[todo.status] ?? todo.status,
+    title: todo.title,
+    todoDate: dateStr,
   }
 }

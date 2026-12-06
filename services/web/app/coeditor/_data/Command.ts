@@ -1,6 +1,5 @@
+import { type Entity, type Queryable, count, removeNull } from '@/app/shared/_external/db/access'
 import { logger } from '@/app/shared/logger'
-import type { Entity, Queryable } from '@/app/shared/_external/db/access'
-import { count, removeNull } from '@/app/shared/_external/db/access'
 
 export interface CommandInput {
   id: string
@@ -26,7 +25,7 @@ export interface CommandResult {
   title: string
 }
 
-export function findNumberOfCommands(client: Queryable, since?: string): Promise<number> {
+export async function findNumberOfCommands(client: Queryable, since?: string): Promise<number> {
   if (since === undefined) return count(client, 'SELECT COUNT(*) AS count FROM command')
 
   return count(client, 'SELECT COUNT(*) AS count FROM command WHERE created_at > $1', [since])

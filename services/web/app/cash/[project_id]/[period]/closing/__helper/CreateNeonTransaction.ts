@@ -1,11 +1,11 @@
 import type { Monthly, NeonTransaction } from '@/app/cash/_data/Monthly'
-import type { Queryable } from '@/app/shared/_external/db/access'
-import type { NeonTransactionInput } from '../server'
-import { v4 as randomUUID } from 'uuid'
-import { createTransaction } from '@/app/cash/_data/Transaction'
-import { recalculateTransactions } from '@/app/cash/_helper/RecalculateAccountTransactions'
-import { Temporal } from '@js-temporal/polyfill'
 import { lastDay, toString } from '@/app/cash/_helper/Period'
+import type { NeonTransactionInput } from '../server'
+import type { Queryable } from '@/app/shared/_external/db/access'
+import { Temporal } from '@js-temporal/polyfill'
+import { createTransaction } from '@/app/cash/_data/Transaction'
+import { v4 as randomUUID } from 'uuid'
+import { recalculateTransactions } from '@/app/cash/_helper/RecalculateAccountTransactions'
 
 export async function createTransactionsFromNeonInput(
   client: Queryable,
@@ -36,13 +36,13 @@ async function createTransactionFromNeonInput(
   const existingTransaction = monthly.neon_transactions.find(t => t.order === transactionInput.order)
   if (!existingTransaction) throw new Error(`No existing transaction found for order ${transactionInput.order.toString()}`)
   const transaction = {
-    id: randomUUID(),
-    project_id: monthly.project_id,
     amount: Math.abs(existingTransaction.amount),
     credit_account_id: existingTransaction.amount < 0 ? monthly.neon_account_id : transactionInput.accountId,
-    debit_account_id: existingTransaction.amount < 0 ? transactionInput.accountId : monthly.neon_account_id,
     date: existingTransaction.date,
+    debit_account_id: existingTransaction.amount < 0 ? transactionInput.accountId : monthly.neon_account_id,
     description: transactionInput.description,
+    id: randomUUID(),
+    project_id: monthly.project_id,
   }
   const t = await createTransaction(client, owner, transaction)
   return { ...existingTransaction, transaction_id: t.id }
@@ -51,13 +51,13 @@ async function createTransactionFromNeonInput(
 async function createRemainingTransaction(client: Queryable, owner: string, monthly: Monthly, transactions: NeonTransactionInput[]): Promise<void> {
   const remainingAmount = monthly.neon_transactions.filter(t => !transactions.some(input => input.order === t.order)).reduce((acc, t) => acc + t.amount, 0)
   const transaction = {
-    id: randomUUID(),
-    project_id: monthly.project_id,
     amount: Math.abs(remainingAmount),
     credit_account_id: remainingAmount < 0 ? monthly.neon_account_id : monthly.remaining_account_id,
-    debit_account_id: remainingAmount < 0 ? monthly.remaining_account_id : monthly.neon_account_id,
     date: lastDay(monthly.period),
+    debit_account_id: remainingAmount < 0 ? monthly.remaining_account_id : monthly.neon_account_id,
     description: `Remaining amount for ${toString(monthly.period)}`,
+    id: randomUUID(),
+    project_id: monthly.project_id,
   }
   await createTransaction(client, owner, transaction)
 }

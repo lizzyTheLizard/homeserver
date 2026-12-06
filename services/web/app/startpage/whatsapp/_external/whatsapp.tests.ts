@@ -21,14 +21,14 @@ afterEach(() => {
 })
 
 function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+  return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' }, status })
 }
 
 function calls(): { url: string; method: string; body?: string }[] {
   return fetchMock.mock.calls.map(([url, init]) => ({
-    url: typeof url === 'string' ? url : url instanceof URL ? url.href : url.url,
-    method: init?.method ?? 'GET',
     body: init?.body as string | undefined,
+    method: init?.method ?? 'GET',
+    url: typeof url === 'string' ? url : url instanceof URL ? url.href : url.url,
   }))
 }
 
@@ -55,19 +55,19 @@ describe('mapSessionStatus', () => {
 describe('mapChats', () => {
   test('maps ids, names, flags and timestamps and sorts by last message', () => {
     const chats = mapChats([
-      { id: 'a@c.us', name: ' Alice ', archived: false, timestamp: 1_700_000_000 },
-      { id: { _serialized: 'g@g.us' }, name: '', archived: true, lastMessage: { timestamp: 1_800_000_000 } },
+      { archived: false, id: 'a@c.us', name: ' Alice ', timestamp: 1_700_000_000 },
+      { archived: true, id: { _serialized: 'g@g.us' }, lastMessage: { timestamp: 1_800_000_000 }, name: '' },
       { id: 'status@broadcast', name: 'Status' },
     ])
 
     expect(chats).toEqual([
-      { id: 'g@g.us', name: 'g@g.us', isArchived: true, isGroup: true, lastMessageTimestamp: '2027-01-15T08:00:00Z' },
-      { id: 'a@c.us', name: 'Alice', isArchived: false, isGroup: false, lastMessageTimestamp: '2023-11-14T22:13:20Z' },
+      { id: 'g@g.us', isArchived: true, isGroup: true, lastMessageTimestamp: '2027-01-15T08:00:00Z', name: 'g@g.us' },
+      { id: 'a@c.us', isArchived: false, isGroup: false, lastMessageTimestamp: '2023-11-14T22:13:20Z', name: 'Alice' },
     ])
   })
 
   test('reads the conversation timestamp WAHA reports', () => {
-    expect(mapChats([{ id: 'a@c.us', conversationTimestamp: 1_700_000_000 }])[0]?.lastMessageTimestamp).toBe('2023-11-14T22:13:20Z')
+    expect(mapChats([{ conversationTimestamp: 1_700_000_000, id: 'a@c.us' }])[0]?.lastMessageTimestamp).toBe('2023-11-14T22:13:20Z')
   })
 
   test('chats without an archived flag are not archived', () => {
@@ -78,10 +78,10 @@ describe('mapChats', () => {
 describe('mapMessages', () => {
   test('maps, drops empty messages and sorts oldest first', () => {
     const messages = mapMessages([
-      { id: 'm2', timestamp: 1_700_000_100, fromMe: false, from: '4179@c.us', body: 'later', _data: { notifyName: 'Bob' } },
-      { id: { _serialized: 'm1' }, timestamp: 1_700_000_000, fromMe: true, body: 'first' },
-      { id: 'm3', timestamp: 1_700_000_200, fromMe: false, from: '4179@c.us', body: '' },
-      { id: 'm4', timestamp: 1_700_000_300, fromMe: false, from: 'g@g.us', author: '4178@c.us', body: 'group' },
+      { _data: { notifyName: 'Bob' }, body: 'later', from: '4179@c.us', fromMe: false, id: 'm2', timestamp: 1_700_000_100 },
+      { body: 'first', fromMe: true, id: { _serialized: 'm1' }, timestamp: 1_700_000_000 },
+      { body: '', from: '4179@c.us', fromMe: false, id: 'm3', timestamp: 1_700_000_200 },
+      { author: '4178@c.us', body: 'group', from: 'g@g.us', fromMe: false, id: 'm4', timestamp: 1_700_000_300 },
     ])
 
     expect(messages.map(m => [m.id, m.fromName, m.content])).toEqual([
@@ -120,7 +120,7 @@ describe('client', () => {
   test('getWhatsappStatus returns the QR code while a scan is needed', async () => {
     fetchMock.mockResolvedValueOnce(json({ status: 'SCAN_QR_CODE' })).mockResolvedValueOnce(json({ value: 'qr-payload' }))
 
-    expect(await getWhatsappStatus('a@b.ch')).toEqual({ type: 'needAuth', qr: 'qr-payload' })
+    expect(await getWhatsappStatus('a@b.ch')).toEqual({ qr: 'qr-payload', type: 'needAuth' })
   })
 
   test('getWhatsappStatus is closed for an unknown session and sends the API key', async () => {
@@ -132,8 +132,8 @@ describe('client', () => {
   })
 
   test('getWhatsappChats and getWhatsappMessages map the responses', async () => {
-    fetchMock.mockResolvedValueOnce(json([{ id: 'a@c.us', name: 'Alice', archived: true, timestamp: 1_700_000_000 }]))
-    fetchMock.mockResolvedValueOnce(json([{ id: 'm1', timestamp: 1_700_000_000, fromMe: true, body: 'hi' }]))
+    fetchMock.mockResolvedValueOnce(json([{ archived: true, id: 'a@c.us', name: 'Alice', timestamp: 1_700_000_000 }]))
+    fetchMock.mockResolvedValueOnce(json([{ body: 'hi', fromMe: true, id: 'm1', timestamp: 1_700_000_000 }]))
 
     expect((await getWhatsappChats('a@b.ch'))[0]?.isArchived).toBe(true)
     expect(await getWhatsappMessages('a@b.ch', 'a@c.us')).toHaveLength(1)
@@ -150,7 +150,7 @@ describe('client', () => {
 
     const [send, archive, unarchive] = calls()
     expect(send?.url).toContain('/api/sendText')
-    expect(JSON.parse(send?.body ?? '')).toEqual({ session: sessionName('a@b.ch'), chatId: 'a@c.us', text: 'hello' })
+    expect(JSON.parse(send?.body ?? '')).toEqual({ chatId: 'a@c.us', session: sessionName('a@b.ch'), text: 'hello' })
     expect(archive?.url).toContain('/chats/a%40c.us/archive')
     expect(unarchive?.url).toContain('/chats/a%40c.us/unarchive')
   })

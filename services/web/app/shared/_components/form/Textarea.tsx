@@ -14,7 +14,7 @@ export interface TextareaProps extends Omit<React.TextareaHTMLAttributes<HTMLTex
   value?: string
   keepSelection?: boolean
   ref?: React.RefObject<HTMLTextAreaElement | null>
-  onSelectionChange?(selection?: Selection): void
+  onSelectionChange?: (selection?: Selection) => void
 }
 
 /** A textarea component with the following additional features
@@ -47,8 +47,9 @@ export function Textarea({ label, keepSelection, onSelectionChange, className, s
 
   function handleBlur(e: React.FocusEvent<HTMLTextAreaElement>) {
     setFocused(false)
-    if (keepSelection) updateSelection(e.currentTarget)
-    else {
+    if (keepSelection) {
+      updateSelection(e.currentTarget)
+    } else {
       setSelection(undefined)
       onSelectionChange?.(undefined)
     }
@@ -89,7 +90,7 @@ export function Textarea({ label, keepSelection, onSelectionChange, className, s
     const start = target.selectionStart
     const end = target.selectionEnd
     const text = target.value.substring(start, end)
-    const newSelection = start === end ? undefined : { start, end, text }
+    const newSelection = start === end ? undefined : { end, start, text }
     if (newSelection?.start === selection?.start && newSelection?.end === selection?.end) return
 
     setSelection(newSelection)
@@ -158,9 +159,9 @@ export function Textarea({ label, keepSelection, onSelectionChange, className, s
           className={holderClasses}
           ref={div}
           style={{
+            height: `${height.toString()}px`,
             top: `${(-scrollTop).toString()}px`,
             width: `${width.toString()}px`,
-            height: `${height.toString()}px`,
           }}
         >
           {value.substring(0, selection.start)}

@@ -2,8 +2,8 @@
 
 import { useEffect, useRef } from 'react'
 import { AiMessageBubble } from '@/app/shared/_components/chat/AiMessageBubble'
-import styles from './AiChatMessageList.module.css'
 import type { ChatState } from './AiChatConnection'
+import styles from './AiChatMessageList.module.css'
 
 export interface Message {
   id: number
@@ -15,7 +15,7 @@ export interface AiChatMessageListProps {
   messages: Message[]
   state: ChatState
   incomingMessage: string
-  onEdit(editedText: string): void
+  onEdit: (editedText: string) => void
   hasActions: boolean
 }
 

@@ -1,11 +1,10 @@
+import { CONVERSATION_TTL_MS, createConversation, findConversation } from './conversations'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-vi.mock('./assistant', () => ({ createAssistantInstance: vi.fn(() => ({ on: vi.fn(), off: vi.fn(), init: vi.fn(), send: vi.fn() })) }))
+vi.mock('./assistant', () => ({ createAssistantInstance: vi.fn(() => ({ init: vi.fn(), off: vi.fn(), on: vi.fn(), send: vi.fn() })) }))
 
-import { CONVERSATION_TTL_MS, createConversation, findConversation } from './conversations'
-
-const user = { name: 'A', email: 'a@test.com', applications: ['startpage'] }
-const other = { name: 'B', email: 'b@test.com', applications: ['startpage'] }
+const user = { applications: ['startpage'], email: 'a@test.com', name: 'A' }
+const other = { applications: ['startpage'], email: 'b@test.com', name: 'B' }
 
 beforeEach(() => {
   globalThis.assistantConversations = undefined

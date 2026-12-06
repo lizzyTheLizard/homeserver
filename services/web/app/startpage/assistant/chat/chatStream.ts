@@ -1,7 +1,6 @@
-import { logger } from '@/app/shared/logger'
-import type { Conversation } from './conversations'
-import { discardConversation } from './conversations'
 import type { AssistantEvent, InitialContext } from './types'
+import { type Conversation, discardConversation } from './conversations'
+import { logger } from '@/app/shared/logger'
 
 export type ChatEvent = AssistantEvent | { type: 'initialized'; uuid: string } | { type: 'error'; message: string }
 
@@ -17,8 +16,11 @@ export function streamChatAction(conversation: Conversation, action: ChatAction,
   conversation.busy = true
   let listener: ((event: AssistantEvent) => void) | undefined
   return new ReadableStream<Uint8Array>({
+    cancel() {
+      if (listener) assistant.off(listener)
+    },
     start(controller) {
-      const write = (event: ChatEvent) => {
+      function write(event: ChatEvent) {
         if (signal.aborted) return
         controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`))
       }
@@ -27,7 +29,7 @@ export function streamChatAction(conversation: Conversation, action: ChatAction,
       run(conversation, action, signal, write)
         .catch((error: unknown) => {
           if (!signal.aborted) logger.error('Error running assistant conversation', error)
-          write({ type: 'error', message: action.type === 'start' ? 'Failed to initialize assistant' : 'Failed to send message to assistant' })
+          write({ message: action.type === 'start' ? 'Failed to initialize assistant' : 'Failed to send message to assistant', type: 'error' })
           if (action.type === 'start') discardConversation(conversation.uuid)
         })
         .finally(() => {
@@ -36,9 +38,6 @@ export function streamChatAction(conversation: Conversation, action: ChatAction,
           conversation.lastUsed = Date.now()
           closeQuietly(controller)
         })
-    },
-    cancel() {
-      if (listener) assistant.off(listener)
     },
   })
 }

@@ -60,6 +60,6 @@ function getValue(propValue: string | number | undefined, internalValue: string,
   // While editing, show unformatted value
   if (focus) return preFormatedValue
   // For currency, show value incl. currency symbol
-  if (type === 'currency') return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'CHF' }).format(Number(preFormatedValue))
+  if (type === 'currency') return new Intl.NumberFormat(undefined, { currency: 'CHF', style: 'currency' }).format(Number(preFormatedValue))
   return preFormatedValue
 }

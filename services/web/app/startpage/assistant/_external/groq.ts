@@ -1,25 +1,23 @@
-import type { ModelMessage, ToolSet } from 'ai'
-import { generateText, isStepCount, streamText } from 'ai'
-import { logger } from '@/app/shared/logger'
-import type { GroqLanguageModelChatOptions } from '@ai-sdk/groq'
-import { createGroq } from '@ai-sdk/groq'
+import { type GroqLanguageModelChatOptions, createGroq } from '@ai-sdk/groq'
+import { type ModelMessage, type ToolSet, generateText, isStepCount, streamText } from 'ai'
 import { config } from '@/app/shared/config'
+import { logger } from '@/app/shared/logger'
 
 const MAX_TOOL_ITERATIONS = 10
 const provider = createGroq({ apiKey: config.AI.API_KEY, fetch: loggingFetch })
 const model = provider('openai/gpt-oss-120b')
 const groqOptions = {
-  reasoningFormat: 'hidden',
   parallelToolCalls: true,
   reasoningEffort: 'low',
+  reasoningFormat: 'hidden',
 } satisfies GroqLanguageModelChatOptions
-const agentSettings = { model, temperature: 0.2, allowSystemInMessages: true, providerOptions: { groq: groqOptions } }
+const agentSettings = { allowSystemInMessages: true, model, providerOptions: { groq: groqOptions }, temperature: 0.2 }
 
 export interface SendOptions {
   messages: ModelMessage[]
   tools?: ToolSet
-  onChunk?(chunk: string): void
-  onToolCall?(): void
+  onChunk?: (chunk: string) => void
+  onToolCall?: () => void
   signal?: AbortSignal
 }
 
@@ -51,21 +49,21 @@ async function generate(options: SendOptions): Promise<ModelMessage[]> {
 function getConfig({ messages, tools, onToolCall, signal }: SendOptions): Parameters<typeof generateText>[0] {
   return {
     ...agentSettings,
-    messages,
-    tools,
-    toolChoice: tools ? 'auto' : 'none',
-    maxOutputTokens: 2048,
     abortSignal: signal,
-    stopWhen: isStepCount(MAX_TOOL_ITERATIONS),
+    maxOutputTokens: 2048,
+    messages,
     onStepEnd: ({ toolCalls }) => {
       if (toolCalls.length > 0) onToolCall?.()
-    },
-    onToolExecutionStart: ({ toolCall }) => {
-      logger.debug(`Tool execution started: ${toolCall.toolName}`)
     },
     onToolExecutionEnd: ({ toolCall }) => {
       logger.debug(`Tool execution ended: ${toolCall.toolName}`)
     },
+    onToolExecutionStart: ({ toolCall }) => {
+      logger.debug(`Tool execution started: ${toolCall.toolName}`)
+    },
+    stopWhen: isStepCount(MAX_TOOL_ITERATIONS),
+    toolChoice: tools ? 'auto' : 'none',
+    tools,
   } satisfies Parameters<typeof generateText>[0]
 }
 

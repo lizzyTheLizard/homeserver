@@ -1,11 +1,14 @@
 'use client'
-import { createPortal } from 'react-dom'
-import type { ReactNode } from 'react'
-import { useSyncExternalStore } from 'react'
+import { type ReactNode, useSyncExternalStore } from 'react'
 import actionTitleStyle from './ActionTitle.module.css'
+import { createPortal } from 'react-dom'
 
-const unsubscribe = () => undefined
-const subscribe = () => unsubscribe
+function unsubscribe() {
+  return undefined
+}
+function subscribe() {
+  return unsubscribe
+}
 
 export function useActionTitle(): (content: ReactNode) => ReactNode {
   const container = useSyncExternalStore(

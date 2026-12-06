@@ -386,7 +386,7 @@ function generatePassword(length = 10): string {
 
 let dummy: Promise<string> | undefined
 
-function dummyHash(): Promise<string> {
+async function dummyHash(): Promise<string> {
   dummy ??= hashPassword(randomBytes(16).toString('hex'))
   return dummy
 }

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { useState } from 'react'
 import { expect, fireEvent, fn, waitFor, within } from 'storybook/test'
 import { AiChatInput } from './AiChatInput'
+import { useState } from 'react'
 
 const PLACEHOLDER = 'Ask me anything…'
 
@@ -12,15 +12,13 @@ function getInput(canvas: HTMLElement): HTMLTextAreaElement {
 }
 
 const meta = {
-  title: 'Shared/Chat/AiChatInput',
-  component: AiChatInput,
-  tags: ['autodocs'],
   args: {
-    value: '',
-    placeholder: PLACEHOLDER,
     onChange: fn(),
     onSubmit: fn(),
+    placeholder: PLACEHOLDER,
+    value: '',
   },
+  component: AiChatInput,
   render: args => {
     const [value, setValue] = useState(args.value)
     return (
@@ -38,6 +36,8 @@ const meta = {
       />
     )
   },
+  tags: ['autodocs'],
+  title: 'Shared/Chat/AiChatInput',
 } satisfies Meta<typeof AiChatInput>
 
 export default meta
@@ -55,8 +55,8 @@ export const Empty: Story = {
 
 export const Disabled: Story = {
   args: {
-    disabled: true,
     actions: [{ label: 'Improve' }],
+    disabled: true,
   },
   play: async ({ canvasElement }) => {
     await expect(getInput(canvasElement)).toBeDisabled()
@@ -67,8 +67,8 @@ export const Disabled: Story = {
 
 export const ActionsDisabledInputEnabled: Story = {
   args: {
-    actionsDisabled: true,
     actions: [{ label: 'Improve' }, { label: 'Summarize' }],
+    actionsDisabled: true,
   },
   play: async ({ canvasElement }) => {
     const input = getInput(canvasElement)
@@ -117,7 +117,7 @@ export const CtrlEnterInsertsNewline: Story = {
   play: async ({ canvasElement, args }) => {
     const input = getInput(canvasElement)
     await fireEvent.change(input, { target: { value: 'not sent' } })
-    await fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true })
+    await fireEvent.keyDown(input, { ctrlKey: true, key: 'Enter' })
     await expect(args.onSubmit).not.toHaveBeenCalled()
     await waitFor(async () => {
       await expect(input.value).toBe('not sent\n')
@@ -148,7 +148,7 @@ export const CtrlEnterScrollsToCaret: Story = {
     input.scrollTop = 0
     input.selectionStart = input.value.length
     input.selectionEnd = input.value.length
-    await fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true })
+    await fireEvent.keyDown(input, { ctrlKey: true, key: 'Enter' })
     await waitFor(async () => {
       await expect(input.value).toBe(`${manyLines}\n`)
     })
@@ -256,7 +256,8 @@ export const ActionsSubmitTheirLabel: Story = {
     const chip = await within(canvasElement).findByRole('button', { name: 'Improve' })
     const form = getInput(canvasElement).closest('form')
     if (!form) throw new Error('Form not found')
-    await expect(chip.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const elements = Array.from(canvasElement.querySelectorAll('*'))
+    await expect(elements.indexOf(chip)).toBeLessThan(elements.indexOf(form))
     await fireEvent.click(chip)
     await expect(args.onSubmit).toHaveBeenCalledWith('Improve')
     await within(canvasElement).findByRole('button', { name: 'Summarize' })
@@ -294,8 +295,8 @@ export const ShowsFatalStatus: Story = {
 
 export const NoStatusIndicatorWhenReady: Story = {
   args: {
-    status: { type: 'ready' },
     actions: [{ label: 'Improve' }],
+    status: { type: 'ready' },
   },
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByRole('button', { name: 'Improve' })

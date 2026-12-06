@@ -1,20 +1,18 @@
 'use client'
-import type { Account } from '@/app/cash/_data/Account'
 import type { Monthly, NeonTransaction } from '@/app/cash/_data/Monthly'
-import { currencyColumn } from '@/app/cash/_helper/CashColumns'
-import type { MonthlyPeriod } from '@/app/cash/_helper/MonthlyPeriod'
-import { Input } from '@/app/shared/_components/form/Input'
-import { Select } from '@/app/shared/_components/form/Select'
-import { DataTable } from '@/app/shared/_components/table/DataTable'
+import { type NeonTransactionInput, addNeonTransactions } from '../server'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { dateColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
-import { useListState } from '@/app/shared/_helper/ListState'
-import type { ReactNode } from 'react'
-import { useEffect, useMemo, useState } from 'react'
-import type { NeonTransactionInput } from '../server'
-import { addNeonTransactions } from '../server'
-import { useRouter } from 'next/navigation'
-import { LoadingSpinner } from '@/app/shared/_components/LoadingSpinner'
+import type { Account } from '@/app/cash/_data/Account'
 import { ActionButton } from '@/app/shared/_components/ActionButton'
+import { DataTable } from '@/app/shared/_components/table/DataTable'
+import { Input } from '@/app/shared/_components/form/Input'
+import { LoadingSpinner } from '@/app/shared/_components/LoadingSpinner'
+import type { MonthlyPeriod } from '@/app/cash/_helper/MonthlyPeriod'
+import { Select } from '@/app/shared/_components/form/Select'
+import { currencyColumn } from '@/app/cash/_helper/CashColumns'
+import { useListState } from '@/app/shared/_helper/ListState'
+import { useRouter } from 'next/navigation'
 
 export interface MonthlyNeonProps {
   project_id: string
@@ -95,8 +93,8 @@ export function MonthlyNeon({ monthly, period, accounts, project_id }: MonthlyNe
     textColumn('description', { header: 'Description' }),
     textColumn('subject', { header: 'Subject' }),
     currencyColumn('amount', { header: 'Amount', style: { width: '8rem' } }),
-    textColumn('accountId', { header: 'Account', cell: accountCell }),
-    textColumn('comment', { header: 'Comment', cell: commentCell }),
+    textColumn('accountId', { cell: accountCell, header: 'Account' }),
+    textColumn('comment', { cell: commentCell, header: 'Comment' }),
   ]
 
   const notAssigned = useMemo(() => {
@@ -124,7 +122,7 @@ export function MonthlyNeon({ monthly, period, accounts, project_id }: MonthlyNe
       {error && <div className="error">{error}</div>}
       {loading && <LoadingSpinner />}
       <Input disabled label="Not assigned total" type="currency" value={notAssigned.toString()} style={{ marginBottom: 'var(--gap-small)' }} />
-      <DataTable columns={columns} data={transactions} initialSortingOrder={[{ key: 'amount', direction: 'DESC' }]} />
+      <DataTable columns={columns} data={transactions} initialSortingOrder={[{ direction: 'DESC', key: 'amount' }]} />
     </>
   )
 }
@@ -138,17 +136,17 @@ interface NeonTransactionInEdit extends NeonTransaction {
 function toNeonTransactionInEdit(transaction: NeonTransaction): NeonTransactionInEdit {
   return {
     ...transaction,
-    id: transaction.order.toString(),
     accountId: undefined,
     comment: undefined,
+    id: transaction.order.toString(),
   }
 }
 
 function toNeonTransactionInput(transaction: NeonTransactionInEdit): NeonTransactionInput | undefined {
   if (!transaction.accountId || !transaction.comment) return undefined
   return {
-    order: transaction.order,
     accountId: transaction.accountId,
     description: transaction.comment,
+    order: transaction.order,
   }
 }

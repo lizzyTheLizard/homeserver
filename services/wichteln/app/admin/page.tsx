@@ -17,7 +17,9 @@ export default async function AdminPage() {
       <div className="row">
         <h1>Admin</h1>
         <form action={logout}>
-          <button className="secondary">Abmelden</button>
+          <button type="submit" className="secondary">
+            Abmelden
+          </button>
         </form>
       </div>
 

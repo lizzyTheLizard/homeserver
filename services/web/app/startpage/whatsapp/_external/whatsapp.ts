@@ -1,7 +1,7 @@
 // oxlint-disable eslint/no-underscore-dangle -- field names of the WAHA/whatsapp-web.js payloads
-import { createHash } from 'node:crypto'
 import type { Chat, Message, SyncStatus } from './types'
 import { config } from '@/app/shared/config'
+import { createHash } from 'node:crypto'
 import { z } from 'zod'
 
 export type { Chat, Message, SyncStatus }
@@ -19,7 +19,7 @@ export async function ensureWhatsappStarted(userId: string): Promise<void> {
 export async function startWhatsapp(userId: string): Promise<SyncStatus> {
   const session = sessionName(userId)
   const existing = await fetchSession(session)
-  if (!existing) await wahaFetch('/api/sessions', { method: 'POST', body: { name: session, start: true } }, 'start WhatsApp')
+  if (!existing) await wahaFetch('/api/sessions', { body: { name: session, start: true }, method: 'POST' }, 'start WhatsApp')
   else if (existing.status === 'STOPPED') await wahaFetch(`/api/sessions/${session}/start`, { method: 'POST' }, 'start WhatsApp')
   else if (existing.status === 'FAILED') await wahaFetch(`/api/sessions/${session}/restart`, { method: 'POST' }, 'start WhatsApp')
   return getWhatsappStatus(userId)
@@ -29,7 +29,7 @@ export async function getWhatsappStatus(userId: string): Promise<SyncStatus> {
   const session = sessionName(userId)
   const existing = await fetchSession(session)
   if (!existing) return { type: 'closed' }
-  if (existing.status === 'SCAN_QR_CODE') return { type: 'needAuth', qr: await fetchQr(session) }
+  if (existing.status === 'SCAN_QR_CODE') return { qr: await fetchQr(session), type: 'needAuth' }
   return mapSessionStatus(existing.status)
 }
 
@@ -46,7 +46,7 @@ export async function getWhatsappMessages(userId: string, chatId: string): Promi
 }
 
 export async function sendWhatsappMessage(userId: string, chatId: string, message: string): Promise<void> {
-  await wahaFetch('/api/sendText', { method: 'POST', body: { session: sessionName(userId), chatId, text: message } }, 'send message')
+  await wahaFetch('/api/sendText', { body: { chatId, session: sessionName(userId), text: message }, method: 'POST' }, 'send message')
 }
 
 export async function archiveWhatsappChat(userId: string, chatId: string, archived: boolean): Promise<void> {
@@ -56,8 +56,8 @@ export async function archiveWhatsappChat(userId: string, chatId: string, archiv
 
 export async function disconnectWhatsapp(userId: string): Promise<void> {
   const session = sessionName(userId)
-  await wahaFetch(`/api/sessions/${session}/logout`, { method: 'POST', allowNotFound: true }, 'disconnect')
-  await wahaFetch(`/api/sessions/${session}`, { method: 'DELETE', allowNotFound: true }, 'disconnect')
+  await wahaFetch(`/api/sessions/${session}/logout`, { allowNotFound: true, method: 'POST' }, 'disconnect')
+  await wahaFetch(`/api/sessions/${session}`, { allowNotFound: true, method: 'DELETE' }, 'disconnect')
 }
 
 export function sessionName(userId: string): string {
@@ -96,9 +96,9 @@ interface FetchOptions {
 
 async function wahaFetch(path: string, options: FetchOptions, action: string): Promise<Response> {
   const response = await fetch(`${config.WAHA_URL}${path}`, {
-    method: options.method ?? 'GET',
-    headers: { 'X-Api-Key': config.WAHA_API_KEY, ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }) },
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    headers: { 'X-Api-Key': config.WAHA_API_KEY, ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    method: options.method ?? 'GET',
     signal: AbortSignal.timeout(30_000),
   })
   if (response.ok || (options.allowNotFound === true && response.status === 404)) return response
@@ -117,7 +117,7 @@ async function fetchSession(session: string): Promise<{ status: string } | undef
 
 async function fetchQr(session: string): Promise<string> {
   const response = await fetch(`${config.WAHA_URL}/api/${session}/auth/qr?format=raw`, {
-    headers: { 'X-Api-Key': config.WAHA_API_KEY, Accept: 'application/json' },
+    headers: { Accept: 'application/json', 'X-Api-Key': config.WAHA_API_KEY },
     signal: AbortSignal.timeout(10_000),
   })
   if (!response.ok) throw new Error(`Failed to get WhatsApp QR code: ${response.status.toString()} ${await response.text()}`)
@@ -127,24 +127,24 @@ async function fetchQr(session: string): Promise<string> {
 const chatIdSchema = z.union([z.string(), z.object({ _serialized: z.string() })])
 
 const chatSchema = z.object({
-  id: chatIdSchema,
-  name: z.string().nullish(),
   archived: z.boolean().nullish(),
-  isGroup: z.boolean().nullish(),
-  timestamp: z.number().nullish(),
   conversationTimestamp: z.number().nullish(),
+  id: chatIdSchema,
+  isGroup: z.boolean().nullish(),
   lastMessage: z.object({ timestamp: z.number().nullish() }).nullish(),
+  name: z.string().nullish(),
+  timestamp: z.number().nullish(),
 })
 
 const messageSchema = z.object({
-  id: z.union([z.string(), z.object({ _serialized: z.string() })]),
-  timestamp: z.number(),
-  fromMe: z.boolean(),
-  from: z.string().nullish(),
+  _data: z.object({ notifyName: z.string().nullish() }).nullish(),
   author: z.string().nullish(),
   body: z.string().nullish(),
+  from: z.string().nullish(),
+  fromMe: z.boolean(),
+  id: z.union([z.string(), z.object({ _serialized: z.string() })]),
   notifyName: z.string().nullish(),
-  _data: z.object({ notifyName: z.string().nullish() }).nullish(),
+  timestamp: z.number(),
 })
 
 function mapChat(chat: z.infer<typeof chatSchema>): Chat {
@@ -152,10 +152,10 @@ function mapChat(chat: z.infer<typeof chatSchema>): Chat {
   const name = chat.name?.trim()
   return {
     id,
-    name: name ? name : id,
     isArchived: chat.archived === true,
     isGroup: chat.isGroup ?? id.endsWith('@g.us'),
     lastMessageTimestamp: toIso(chat.conversationTimestamp ?? chat.lastMessage?.timestamp ?? chat.timestamp),
+    name: name ? name : id,
   }
 }
 
@@ -163,10 +163,10 @@ function mapMessage(message: z.infer<typeof messageSchema>): Message {
   const sender = message.author ?? message.from ?? ''
   const name = (message.notifyName ?? message._data?.notifyName ?? '').trim()
   return {
-    id: typeof message.id === 'string' ? message.id : message.id._serialized,
+    content: message.body ?? '',
     fromMe: message.fromMe,
     fromName: message.fromMe ? 'Me' : name || sender.replace(/@(?:c\.us|s\.whatsapp\.net|lid)$/, ''),
-    content: message.body ?? '',
+    id: typeof message.id === 'string' ? message.id : message.id._serialized,
     messageTimestamp: toIso(message.timestamp),
   }
 }

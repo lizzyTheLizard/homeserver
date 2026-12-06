@@ -19,9 +19,9 @@ function makeEntry(key: string): ConfigEntry {
   const value = process.env[key]
   return {
     key,
-    value,
     secret: SECRET_PATTERN.test(key),
     truncate: (value?.length ?? 0) > 80,
+    value,
   }
 }
 
@@ -38,11 +38,11 @@ export async function loadConfig(): Promise<ConfigSection[]> {
   const appKeys = allKeys.filter(k => !categorized.has(k))
 
   return [
-    { id: 'runtime', label: 'Runtime', entries: runtimeKeys.map(makeEntry) },
-    { id: 'auth', label: 'Auth / OIDC', entries: authKeys.map(makeEntry) },
-    { id: 'db', label: 'Database', entries: dbKeys.map(makeEntry) },
-    { id: 'dev', label: 'Development', entries: devKeys.map(makeEntry) },
-    { id: 'node', label: 'Node / NPM', entries: nodeKeys.map(makeEntry) },
-    { id: 'app', label: 'Various', entries: appKeys.map(makeEntry) },
+    { entries: runtimeKeys.map(makeEntry), id: 'runtime', label: 'Runtime' },
+    { entries: authKeys.map(makeEntry), id: 'auth', label: 'Auth / OIDC' },
+    { entries: dbKeys.map(makeEntry), id: 'db', label: 'Database' },
+    { entries: devKeys.map(makeEntry), id: 'dev', label: 'Development' },
+    { entries: nodeKeys.map(makeEntry), id: 'node', label: 'Node / NPM' },
+    { entries: appKeys.map(makeEntry), id: 'app', label: 'Various' },
   ].filter(s => s.entries.length > 0)
 }

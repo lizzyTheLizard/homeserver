@@ -5,8 +5,8 @@
   "scripts": {
     "dev": "dotenv run -f ../.env -- next dev --hostname 0.0.0.0",
     "build": "next build --turbopack",
-    "lint": "oxlint --type-aware --fix -c ../../.oxlintrc.json && oxfmt -c ../../.oxfmtrc.json",
-    "lint:ci": "oxlint --type-aware -c ../../.oxlintrc.json && oxfmt --check -c ../../.oxfmtrc.json",
+    "lint": "oxlint --format=unix --type-aware --fix -c ../../.oxlintrc.json && oxfmt -c ../../.oxfmtrc.json",
+    "lint:ci": "oxlint  --format=github --type-aware -c ../../.oxlintrc.json && oxfmt --check -c ../../.oxfmtrc.json",
     "test": "vitest --run",
     "test:watch": "vitest --watch",
     "clean": "rimraf .next storybook-static dist next-env.d.ts",

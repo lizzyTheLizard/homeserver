@@ -1,52 +1,47 @@
-import type { ToolSet } from 'ai'
-import { tool } from 'ai'
-import { z } from 'zod/v4'
-import type { UserSession } from '@/app/shared/auth/session'
+import { type ToolSet, tool } from 'ai'
 import { archiveWhatsappChat, getWhatsappChats, getWhatsappMessages, getWhatsappStatus, sendWhatsappMessage } from '@/app/startpage/whatsapp/_external/whatsapp'
+import type { UserSession } from '@/app/shared/auth/session'
 import { logger } from '@/app/shared/logger'
+import { z } from 'zod/v4'
 
 export default function getTools(user: UserSession): ToolSet {
   const getWhatsappOverview = tool({
     description: 'Get an overview of all unarchived WhatsApp chats including their latest messages',
-    inputSchema: z.object({}),
-    outputSchema: z.array(chatOverviewSchema),
     execute: async () => {
       const chats = (await getWhatsappChats(user.email)).filter(c => !c.isArchived)
       return Promise.all(
         chats
           .map(async chat => ({ chat, messages: await getWhatsappMessages(user.email, chat.id) }))
-          .map(c => c.then(({ chat, messages }) => ({ chat, messages: filterRecentMessages(messages) }))),
+          .map(async c => c.then(({ chat, messages }) => ({ chat, messages: filterRecentMessages(messages) }))),
       )
     },
+    inputSchema: z.object({}),
+    outputSchema: z.array(chatOverviewSchema),
   })
 
   const listWhatsappChats = tool({
     description: 'List all unarchived WhatsApp chats',
-    inputSchema: z.object({}),
-    outputSchema: z.array(chatSchema),
     execute: async () => {
       const chats = (await getWhatsappChats(user.email)).filter(c => !c.isArchived)
       return chats
     },
+    inputSchema: z.object({}),
+    outputSchema: z.array(chatSchema),
   })
 
   const listAllWhatsappChats = tool({
     description: 'List all WhatsApp chats including archived ones',
-    inputSchema: z.object({}),
-    outputSchema: z.array(chatSchema),
     execute: async () => {
       const status = await getWhatsappStatus(user.email)
       if (status.type !== 'connected') throw new Error(`WhatsApp is not connected. Current status: ${status.type}`)
       return getWhatsappChats(user.email)
     },
+    inputSchema: z.object({}),
+    outputSchema: z.array(chatSchema),
   })
 
   const getWhatsappMessagesTool = tool({
     description: 'Get messages for a specific WhatsApp chat by its ID (jid)',
-    inputSchema: z.object({
-      chatId: z.string().describe('The chat ID (jid) to get messages for'),
-    }),
-    outputSchema: z.array(messageSchema),
     execute: async ({ chatId }) => {
       const status = await getWhatsappStatus(user.email)
       if (status.type !== 'connected') throw new Error(`WhatsApp is not connected. Current status: ${status.type}`)
@@ -54,14 +49,14 @@ export default function getTools(user: UserSession): ToolSet {
       const recentMessages = filterRecentMessages(messages)
       return sortChronologically(recentMessages)
     },
+    inputSchema: z.object({
+      chatId: z.string().describe('The chat ID (jid) to get messages for'),
+    }),
+    outputSchema: z.array(messageSchema),
   })
 
   const sendWhatsappMessageTool = tool({
     description: 'Send a WhatsApp message to a chat',
-    inputSchema: z.object({
-      chatId: z.string().describe('The chat ID (jid) to send the message to'),
-      message: z.string().describe('The text message to send'),
-    }),
     execute: async ({ chatId, message }) => {
       try {
         await sendWhatsappMessage(user.email, chatId, message)
@@ -71,13 +66,14 @@ export default function getTools(user: UserSession): ToolSet {
         throw error
       }
     },
+    inputSchema: z.object({
+      chatId: z.string().describe('The chat ID (jid) to send the message to'),
+      message: z.string().describe('The text message to send'),
+    }),
   })
 
   const archiveWhatsappChatTool = tool({
     description: 'Archive a WhatsApp chat',
-    inputSchema: z.object({
-      chatId: z.string().describe('The chat ID (jid) to archive'),
-    }),
     execute: async ({ chatId }) => {
       try {
         await archiveWhatsappChat(user.email, chatId, true)
@@ -87,15 +83,18 @@ export default function getTools(user: UserSession): ToolSet {
         throw error
       }
     },
+    inputSchema: z.object({
+      chatId: z.string().describe('The chat ID (jid) to archive'),
+    }),
   })
 
   return {
-    get_whatsapp_overview: getWhatsappOverview,
-    list_whatsapp_chats: listWhatsappChats,
-    list_all_whatsapp_chats: listAllWhatsappChats,
-    get_whatsapp_messages: getWhatsappMessagesTool,
-    send_whatsapp_message: sendWhatsappMessageTool,
     archive_whatsapp_chat: archiveWhatsappChatTool,
+    get_whatsapp_messages: getWhatsappMessagesTool,
+    get_whatsapp_overview: getWhatsappOverview,
+    list_all_whatsapp_chats: listAllWhatsappChats,
+    list_whatsapp_chats: listWhatsappChats,
+    send_whatsapp_message: sendWhatsappMessageTool,
   }
 }
 
@@ -121,17 +120,17 @@ function isInLastDays(message: { messageTimestamp: string }, n: number): boolean
 
 const chatSchema = z.object({
   id: z.string().describe('The chat ID'),
-  name: z.string().describe('The chat display name'),
   isArchived: z.boolean().describe('Whether the chat is archived'),
   isGroup: z.boolean().describe('Whether this is a group chat'),
   lastMessageTimestamp: z.string().describe('ISO datetime string of the last message'),
+  name: z.string().describe('The chat display name'),
 })
 
 const messageSchema = z.object({
-  id: z.string().describe('The message ID'),
+  content: z.string().describe('The message text content'),
   fromMe: z.boolean().describe('Whether the message was sent by the current user'),
   fromName: z.string().describe('The sender display name'),
-  content: z.string().describe('The message text content'),
+  id: z.string().describe('The message ID'),
   messageTimestamp: z.string().describe('UTC time string of the message (ISO 8601)'),
 })
 

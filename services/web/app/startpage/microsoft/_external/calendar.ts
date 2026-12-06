@@ -1,6 +1,6 @@
-import { Temporal } from '@js-temporal/polyfill'
-import { Mutex } from 'async-mutex'
 import { deltaResponseSchema, graphApiRequest, toGraphDateTime, toInstant } from './graph'
+import { Mutex } from 'async-mutex'
+import { Temporal } from '@js-temporal/polyfill'
 import type { UserSession } from '@/app/shared/auth/session'
 import { logger } from '@/app/shared/logger'
 import { z } from 'zod'
@@ -42,11 +42,11 @@ export interface EventCounts {
 }
 
 export interface MicrosoftCalendarWorker {
-  getCalendars(): MicrosoftCalendar[]
-  getAllEvents(startDateTime?: Temporal.Instant, endDateTime?: Temporal.Instant): MicrosoftCalendarEvent[]
-  getEventCount(): EventCounts
-  getStatus(): string
-  createEvent(
+  getCalendars: () => MicrosoftCalendar[]
+  getAllEvents: (startDateTime?: Temporal.Instant, endDateTime?: Temporal.Instant) => MicrosoftCalendarEvent[]
+  getEventCount: () => EventCounts
+  getStatus: () => string
+  createEvent: (
     user: UserSession,
     calendarId: string,
     subject: string,
@@ -54,8 +54,8 @@ export interface MicrosoftCalendarWorker {
     end: Temporal.Instant,
     body?: string,
     location?: string,
-  ): Promise<MicrosoftCalendarEvent>
-  touch(): void
+  ) => Promise<MicrosoftCalendarEvent>
+  touch: () => void
 }
 
 export async function getMicrosoftCalendarWorker(user: UserSession): Promise<MicrosoftCalendarWorker> {
@@ -132,7 +132,7 @@ function createMicrosoftCalendarWorker(user: UserSession): MicrosoftCalendarWork
 
   function getEventCount(): EventCounts {
     const now = Temporal.Now.instant()
-    const todayStart = now.toZonedDateTimeISO('UTC').with({ hour: 0, minute: 0, second: 0, millisecond: 0 }).toInstant()
+    const todayStart = now.toZonedDateTimeISO('UTC').with({ hour: 0, millisecond: 0, minute: 0, second: 0 }).toInstant()
     const todayEnd = todayStart.add({ hours: 24 })
     const weekEnd = todayStart.add({ hours: 7 * 24 })
 
@@ -140,10 +140,10 @@ function createMicrosoftCalendarWorker(user: UserSession): MicrosoftCalendarWork
     let eventsThisWeek = 0
     for (const event of events.values()) {
       if (event.isCancelled) continue
-      if (Temporal.Instant.compare(event.start, todayStart) >= 0 && Temporal.Instant.compare(event.start, todayEnd) < 0) eventsToday++
-      else if (Temporal.Instant.compare(event.start, todayEnd) >= 0 && Temporal.Instant.compare(event.start, weekEnd) < 0) eventsThisWeek++
+      if (Temporal.Instant.compare(event.start, todayStart) >= 0 && Temporal.Instant.compare(event.start, todayEnd) < 0) eventsToday += 1
+      else if (Temporal.Instant.compare(event.start, todayEnd) >= 0 && Temporal.Instant.compare(event.start, weekEnd) < 0) eventsThisWeek += 1
     }
-    return { eventsToday, eventsThisWeek }
+    return { eventsThisWeek, eventsToday }
   }
 
   async function createEvent(
@@ -157,11 +157,11 @@ function createMicrosoftCalendarWorker(user: UserSession): MicrosoftCalendarWork
   ): Promise<MicrosoftCalendarEvent> {
     try {
       const eventBody: Record<string, unknown> = {
-        subject,
-        start: toGraphDateTime(start),
         end: toGraphDateTime(end),
+        start: toGraphDateTime(start),
+        subject,
       }
-      if (body) eventBody.body = { contentType: 'text', content: body }
+      if (body) eventBody.body = { content: body, contentType: 'text' }
       if (location) eventBody.location = { displayName: location }
       const response = await graphApiRequest(createUser, `/me/calendars/${calendarId}/events`, async request =>
         rawCalendarEventSchema.parse(await request.post(eventBody)),
@@ -189,8 +189,8 @@ function createMicrosoftCalendarWorker(user: UserSession): MicrosoftCalendarWork
     const windowEnd = now.toZonedDateTimeISO('UTC').add({ months: eventWindowMonths }).toInstant()
 
     await syncCalendarEvents('/me/calendarView/delta', {
-      startDateTime: now.toString(),
       endDateTime: windowEnd.toString(),
+      startDateTime: now.toString(),
     })
 
     const calendarCount = calendars.length
@@ -226,16 +226,18 @@ function createMicrosoftCalendarWorker(user: UserSession): MicrosoftCalendarWork
       })
 
       for (const item of deltaResult.value) {
-        if ('@removed' in item) events.delete(item.id)
-        else {
+        if ('@removed' in item) {
+          events.delete(item.id)
+        } else {
           const event = convertCalendarEvent(item)
           const windowEnd = Temporal.Now.instant().toZonedDateTimeISO('UTC').add({ months: eventWindowMonths }).toInstant()
           if (Temporal.Instant.compare(event.start, windowEnd) <= 0) events.set(event.id, event)
         }
       }
 
-      if (deltaResult['@odata.nextLink']) currentUrl = deltaResult['@odata.nextLink']
-      else {
+      if (deltaResult['@odata.nextLink']) {
+        currentUrl = deltaResult['@odata.nextLink']
+      } else {
         if (deltaResult['@odata.deltaLink']) deltaLink = deltaResult['@odata.deltaLink']
 
         currentUrl = undefined
@@ -268,45 +270,45 @@ function createMicrosoftCalendarWorker(user: UserSession): MicrosoftCalendarWork
   }, deltaPollIntervalMs)
   timeout = setTimeout(close, inactivityTimeoutMs)
 
-  return { getCalendars, getAllEvents, getEventCount, getStatus, createEvent, touch }
+  return { createEvent, getAllEvents, getCalendars, getEventCount, getStatus, touch }
 }
 
 const dateTimeTimeZoneSchema = z.object({ dateTime: z.string(), timeZone: z.string() })
 
 const rawCalendarEventSchema = z.object({
-  id: z.string(),
-  subject: z.string().optional(),
+  body: z.object({ content: z.string(), contentType: z.enum(['text', 'html']) }).optional(),
   bodyPreview: z.string().optional(),
-  body: z.object({ contentType: z.enum(['text', 'html']), content: z.string() }).optional(),
-  start: dateTimeTimeZoneSchema,
+  calendarName: z.string().optional(),
+  createdDateTime: z.string().optional(),
   end: dateTimeTimeZoneSchema,
-  location: z.object({ displayName: z.string(), uniqueIdType: z.string() }).optional(),
+  id: z.string(),
+  importance: z.enum(['low', 'normal', 'high']).optional(),
   isAllDay: z.boolean().optional(),
   isCancelled: z.boolean().optional(),
-  showAs: z.enum(['free', 'tentative', 'busy', 'oof', 'workingElsewhere', 'unknown']).optional(),
-  importance: z.enum(['low', 'normal', 'high']).optional(),
-  sensitivity: z.enum(['normal', 'private', 'personal', 'confidential']).optional(),
-  createdDateTime: z.string().optional(),
   lastModifiedDateTime: z.string().optional(),
-  organizer: z.object({ emailAddress: z.object({ name: z.string(), address: z.string() }) }).optional(),
-  calendarName: z.string().optional(),
+  location: z.object({ displayName: z.string(), uniqueIdType: z.string() }).optional(),
+  organizer: z.object({ emailAddress: z.object({ address: z.string(), name: z.string() }) }).optional(),
+  sensitivity: z.enum(['normal', 'private', 'personal', 'confidential']).optional(),
+  showAs: z.enum(['free', 'tentative', 'busy', 'oof', 'workingElsewhere', 'unknown']).optional(),
+  start: dateTimeTimeZoneSchema,
+  subject: z.string().optional(),
 })
 
 export const calendarsSchema = z.object({
   value: z.array(
     z.object({
-      id: z.string(),
-      name: z.string(),
-      color: z.string(),
-      hexColor: z.string(),
-      isDefaultCalendar: z.boolean(),
       canEdit: z.boolean(),
       canShare: z.boolean(),
       canViewPrivateItems: z.boolean(),
+      color: z.string(),
+      hexColor: z.string(),
+      id: z.string(),
+      isDefaultCalendar: z.boolean(),
+      name: z.string(),
       owner: z
-        .object({ name: z.string(), address: z.string() })
+        .object({ address: z.string(), name: z.string() })
         .nullable()
-        .transform(owner => owner ?? { name: '', address: '' }),
+        .transform(owner => owner ?? { address: '', name: '' }),
     }) satisfies z.ZodType<MicrosoftCalendar>,
   ),
 })
@@ -317,21 +319,21 @@ type RawCalendarEvent = z.infer<typeof rawCalendarEventSchema>
 
 function convertCalendarEvent(raw: RawCalendarEvent): MicrosoftCalendarEvent {
   return {
-    id: raw.id,
-    subject: raw.subject ?? '',
+    body: raw.body ?? { content: '', contentType: 'text' },
     bodyPreview: raw.bodyPreview ?? '',
-    body: raw.body ?? { contentType: 'text', content: '' },
-    start: toInstant(raw.start.dateTime, raw.start.timeZone),
+    calendarName: raw.calendarName,
+    createdDateTime: raw.createdDateTime ? toInstant(raw.createdDateTime, '') : Temporal.Now.instant(),
     end: toInstant(raw.end.dateTime, raw.end.timeZone),
-    location: raw.location ?? { displayName: '', uniqueIdType: '' },
+    id: raw.id,
+    importance: raw.importance ?? 'normal',
     isAllDay: raw.isAllDay ?? false,
     isCancelled: raw.isCancelled ?? false,
-    showAs: raw.showAs ?? 'free',
-    importance: raw.importance ?? 'normal',
-    sensitivity: raw.sensitivity ?? 'normal',
-    createdDateTime: raw.createdDateTime ? toInstant(raw.createdDateTime, '') : Temporal.Now.instant(),
     lastModifiedDateTime: raw.lastModifiedDateTime ? toInstant(raw.lastModifiedDateTime, '') : Temporal.Now.instant(),
-    organizer: raw.organizer ?? { emailAddress: { name: '', address: '' } },
-    calendarName: raw.calendarName,
+    location: raw.location ?? { displayName: '', uniqueIdType: '' },
+    organizer: raw.organizer ?? { emailAddress: { address: '', name: '' } },
+    sensitivity: raw.sensitivity ?? 'normal',
+    showAs: raw.showAs ?? 'free',
+    start: toInstant(raw.start.dateTime, raw.start.timeZone),
+    subject: raw.subject ?? '',
   }
 }

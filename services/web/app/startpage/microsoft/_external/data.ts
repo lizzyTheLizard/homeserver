@@ -14,8 +14,8 @@ export async function getMicrosoftToken(client: PoolClient, ownerEmail: string):
   if (result.rows.length === 0) return undefined
   return {
     access_token: result.rows[0].access_token,
-    refresh_token: result.rows[0].refresh_token,
     expires_at: result.rows[0].expires_at,
+    refresh_token: result.rows[0].refresh_token,
   }
 }
 

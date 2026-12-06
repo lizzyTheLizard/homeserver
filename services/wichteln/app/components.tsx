@@ -167,7 +167,7 @@ export function WishPicker({ groupId, wishes }: { groupId: string; wishes: { own
   )
 }
 
-export function CreateGroupForm({ action: createAction }: { action(prev: FormState, formData: FormData): Promise<FormState> }) {
+export function CreateGroupForm({ action: createAction }: { action: (prev: FormState, formData: FormData) => Promise<FormState> }) {
   const [state, action] = useActionState(createAction, undefined)
   return (
     <form action={action} className="stack">
@@ -182,7 +182,7 @@ export function CreateGroupForm({ action: createAction }: { action(prev: FormSta
   )
 }
 
-export function ResetPasswordForm({ name, action: boundAction }: { name: string; action(prev: FormState): Promise<FormState> }) {
+export function ResetPasswordForm({ name, action: boundAction }: { name: string; action: (prev: FormState) => Promise<FormState> }) {
   const [state, action] = useActionState(boundAction, undefined)
   return (
     <form action={action} className="reset-password">
@@ -251,7 +251,7 @@ export function OwnerForm({
 }: {
   accounts: { id: string; name: string }[]
   ownerAccountId: string | null
-  action(prev: FormState, formData: FormData): Promise<FormState>
+  action: (prev: FormState, formData: FormData) => Promise<FormState>
 }) {
   const [state, action] = useActionState(boundAction, undefined)
   return (
@@ -273,7 +273,7 @@ export function OwnerForm({
   )
 }
 
-export function OwnParticipationForm({ participates, action: boundAction }: { participates: boolean; action(prev: FormState): Promise<FormState> }) {
+export function OwnParticipationForm({ participates, action: boundAction }: { participates: boolean; action: (prev: FormState) => Promise<FormState> }) {
   const [state, action] = useActionState(boundAction, undefined)
   return (
     <form action={action} className="stack">

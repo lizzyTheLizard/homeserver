@@ -1,27 +1,27 @@
+import type { Assistant, AssistantEvent, AssistantEventListener, InitialContext } from './types'
 import type { ModelMessage, ToolSet } from 'ai'
-import { send as groqSend } from '../_external/groq'
 import type { UserSession } from '@/app/shared/auth/session'
 import { generateInitialMessages } from './initial'
+import { getTools } from './tools'
+import { send as groqSend } from '../_external/groq'
 import { logger } from '@/app/shared/logger'
 import { z } from 'zod'
-import { getTools } from './tools'
-import type { Assistant, AssistantEvent, AssistantEventListener, InitialContext } from './types'
 
 export function createAssistantInstance(user: UserSession): Assistant {
   const listeners: AssistantEventListener[] = []
   const messages: ModelMessage[] = []
   let tools: ToolSet = {}
-  const onChunk = (chunk: string) => {
-    emit({ type: 'stream_response', chunk })
+  function onChunk(chunk: string) {
+    emit({ chunk, type: 'stream_response' })
   }
-  const onToolCall = () => {
+  function onToolCall() {
     emit({ type: 'tool_call' })
   }
-  const onFinishedResponse = () => {
+  function onFinishedResponse() {
     emit({ type: 'finished_response' })
   }
-  const onGotActions = (actions: string[]) => {
-    emit({ type: 'got_actions', actions })
+  function onGotActions(actions: string[]) {
+    emit({ actions, type: 'got_actions' })
   }
 
   function emit(event: AssistantEvent) {
@@ -49,11 +49,11 @@ export function createAssistantInstance(user: UserSession): Assistant {
 
   async function send(message: string, signal?: AbortSignal) {
     logger.debug(`Sending message to assistant: ${message}`)
-    messages.push({ role: 'user', content: message })
-    await groqSend({ messages, tools, onChunk, onToolCall, signal })
+    messages.push({ content: message, role: 'user' })
+    await groqSend({ messages, onChunk, onToolCall, signal, tools })
     onFinishedResponse()
     logger.debug(`Assistant response finished`)
-    const messagesCopy = [...messages, { role: 'user', content: actionPrompt }] satisfies ModelMessage[]
+    const messagesCopy = [...messages, { content: actionPrompt, role: 'user' }] satisfies ModelMessage[]
     const actionString = await groqSend({ messages: messagesCopy, signal })
     try {
       const actions = z.array(z.string()).parse(JSON.parse(actionString))
@@ -64,7 +64,7 @@ export function createAssistantInstance(user: UserSession): Assistant {
     }
   }
 
-  return { on, off, init, send }
+  return { init, off, on, send }
 }
 
 const actionPrompt = 'Give me a JSON array of next actions only.'

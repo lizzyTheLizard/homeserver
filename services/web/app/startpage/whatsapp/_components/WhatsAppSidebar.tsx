@@ -1,18 +1,18 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
-import { LoadingSpinner } from '@/app/shared/_components/LoadingSpinner'
-import { Sidebar } from '@/app/shared/_components/sidebar/Sidebar'
-import { Button } from '@/app/shared/_components/form/Button'
-import { archiveChat, loadMessages, sendChatMessage } from '../server'
-import { MessageBubble } from './MessageBubble'
-import styles from './WhatsAppSidebar.module.css'
 import type { Chat, Message } from '@/app/startpage/whatsapp/_external/types'
+import { archiveChat, loadMessages, sendChatMessage } from '../server'
+import { useEffect, useRef, useState } from 'react'
+import { Button } from '@/app/shared/_components/form/Button'
+import { LoadingSpinner } from '@/app/shared/_components/LoadingSpinner'
+import { MessageBubble } from './MessageBubble'
+import { Sidebar } from '@/app/shared/_components/sidebar/Sidebar'
+import styles from './WhatsAppSidebar.module.css'
 
 interface WhatsAppSidebarProps {
   selectedChat: Chat | null
   sidebarId: string
-  onArchivedChange(chatId: string, archived: boolean): void
-  onMessageSent(): void
+  onArchivedChange: (chatId: string, archived: boolean) => void
+  onMessageSent: () => void
 }
 
 const RELOAD_DELAY_MS = 1500
@@ -33,11 +33,12 @@ export function WhatsAppSidebar({ selectedChat, sidebarId, onArchivedChange, onM
       .finally(() => {
         setMessagesLoading(false)
       })
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [selectedChat])
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight
+    // We want to scroll whenever the message changes even it this is not an actual dependency
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, [messages])
 
   async function handleArchive() {

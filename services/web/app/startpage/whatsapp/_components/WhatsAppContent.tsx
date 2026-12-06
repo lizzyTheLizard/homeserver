@@ -1,16 +1,16 @@
 'use client'
-import { useEffect, useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { DataTable } from '@/app/shared/_components/table/DataTable'
+import type { Chat, SyncStatus } from '@/app/startpage/whatsapp/_external/types'
 import { boolColumn, dateColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
-import { LoadingSpinner } from '@/app/shared/_components/LoadingSpinner'
-import { useSidebar } from '@/app/shared/_components/sidebar/SidebarContext'
-import { ActionButton } from '@/app/shared/_components/ActionButton'
 import { disconnectAccount, getStatus } from '../server'
+import { useEffect, useMemo, useState } from 'react'
+import { ActionButton } from '@/app/shared/_components/ActionButton'
+import { DataTable } from '@/app/shared/_components/table/DataTable'
+import { LoadingSpinner } from '@/app/shared/_components/LoadingSpinner'
+import { QRCode } from 'react-qr-code'
 import { WhatsAppSidebar } from './WhatsAppSidebar'
 import styles from './WhatsAppContent.module.css'
-import type { Chat, SyncStatus } from '@/app/startpage/whatsapp/_external/types'
-import { QRCode } from 'react-qr-code'
+import { useRouter } from 'next/navigation'
+import { useSidebar } from '@/app/shared/_components/sidebar/SidebarContext'
 
 const RELOAD_DELAY_MS = 2000
 const OVERRIDE_MS = 8000
@@ -120,8 +120,8 @@ export function WhatsAppContent({ chats, status, error: loadError }: { chats: Ch
           columns={columns}
           onRowClick={showMessages}
           initialSortingOrder={[
-            { key: 'lastMessageTimestamp', direction: 'DESC' },
-            { key: 'isArchived', direction: 'DESC' },
+            { direction: 'DESC', key: 'lastMessageTimestamp' },
+            { direction: 'DESC', key: 'isArchived' },
           ]}
           searchLabel="Search chats…"
         />

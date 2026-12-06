@@ -1,11 +1,10 @@
 'use client'
 
-import style from './Header.module.css'
-import type { Application } from '@/app/shared/Application'
-import { applications } from '@/app/shared/Application'
-import { usePathname } from 'next/navigation'
-import Link from 'next/link'
+import { type Application, applications } from '@/app/shared/Application'
 import { Icon } from '@/app/shared/_components/Icon'
+import Link from 'next/link'
+import style from './Header.module.css'
+import { usePathname } from 'next/navigation'
 
 function startWithIgnoreCase(path: string, app: Application) {
   const split = app.link.split('/')
@@ -60,7 +59,7 @@ export function Header({ accessibleApplications, hasSession, path }: HeaderProps
                 .filter(app => accessibleApplications.includes(app.key))
                 .map(app => (
                   <Link key={app.key} href={app.link} className={appLinkClass(app.link)}>
-                    <Icon name={app.icon} style={{ width: '1rem', height: '1rem' }} />
+                    <Icon name={app.icon} style={{ height: '1rem', width: '1rem' }} />
                     <span>{app.name}</span>
                   </Link>
                 ))}
@@ -72,7 +71,7 @@ export function Header({ accessibleApplications, hasSession, path }: HeaderProps
                   Logout
                 </a>
                 <a href="/shared/auth/logout" className={linkClass('/shared/auth/logout', true)}>
-                  <Icon style={{ width: '1.5rem', height: '1.5rem' }} name="logout" />
+                  <Icon style={{ height: '1.5rem', width: '1.5rem' }} name="logout" />
                 </a>
               </>
             )}
@@ -82,7 +81,7 @@ export function Header({ accessibleApplications, hasSession, path }: HeaderProps
               .filter(app => accessibleApplications.includes(app.key))
               .map(app => (
                 <Link key={app.key} href={app.link} className={tabLinkClass(app.link)}>
-                  <Icon name={app.icon} style={{ width: '1.1rem', height: '1.1rem' }} />
+                  <Icon name={app.icon} style={{ height: '1.1rem', width: '1.1rem' }} />
                   <span>{app.name}</span>
                 </Link>
               ))}
@@ -104,7 +103,7 @@ export function Header({ accessibleApplications, hasSession, path }: HeaderProps
                   All Applications
                 </Link>
                 <Link href="/" className={linkClass('/', true)}>
-                  <Icon style={{ width: '1.5rem', height: '1.5rem' }} name="home" />
+                  <Icon style={{ height: '1.5rem', width: '1.5rem' }} name="home" />
                 </Link>
               </>
             )}
@@ -114,7 +113,7 @@ export function Header({ accessibleApplications, hasSession, path }: HeaderProps
                   Logout
                 </a>
                 <a href="/shared/auth/logout" className={linkClass('/shared/auth/logout', true)}>
-                  <Icon style={{ width: '1.5rem', height: '1.5rem' }} name="logout" />
+                  <Icon style={{ height: '1.5rem', width: '1.5rem' }} name="logout" />
                 </a>
               </>
             )}

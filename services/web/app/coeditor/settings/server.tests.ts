@@ -1,11 +1,11 @@
-import { describe, expect, test, vi } from 'vitest'
-import { v4 as randomUUID } from 'uuid'
-import type { UserSession } from '@/app/shared/auth/session'
-import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
+import { createOrModifyProfile, findProfileByOwnerAndLanguage } from '../_data/Profile'
 import { createOrModifyTemplate, findTemplateById } from '../_data/Template'
 import { deleteProfile, deleteTemplate, loadSettings, saveProfile, saveTemplate } from './server'
+import { describe, expect, test, vi } from 'vitest'
 import { nontransactional, transactional } from '@/app/shared/_external/db/access'
-import { createOrModifyProfile, findProfileByOwnerAndLanguage } from '../_data/Profile'
+import type { UserSession } from '@/app/shared/auth/session'
+import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
+import { v4 as randomUUID } from 'uuid'
 
 // Mock the auth module
 vi.mock('@/app/shared/auth/auth', async () => {
@@ -18,7 +18,7 @@ vi.mock('@/app/shared/auth/auth', async () => {
 
 describe('loadSettings', () => {
   test('Empty Templates', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
 
     const result = await loadSettings()
@@ -28,9 +28,9 @@ describe('loadSettings', () => {
   })
 
   test('Existing Templates', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
-    const input = { id: randomUUID(), name: 'Template 1', text: 'A test template', language: 'en' }
+    const input = { id: randomUUID(), language: 'en', name: 'Template 1', text: 'A test template' }
     await transactional(async tx => createOrModifyTemplate(tx, task.id, input))
 
     const result = await loadSettings()
@@ -40,12 +40,12 @@ describe('loadSettings', () => {
   })
 
   test('Templates from other users not loaded', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
-    const input = { id: randomUUID(), name: 'Template 1', text: 'A test template', language: 'en' }
+    const input = { id: randomUUID(), language: 'en', name: 'Template 1', text: 'A test template' }
     await transactional(async tx => createOrModifyTemplate(tx, task.id, input))
 
-    const otherUser: UserSession = { name: 'Other User', email: 'other-user-id', applications: ['cash'] }
+    const otherUser: UserSession = { applications: ['cash'], email: 'other-user-id', name: 'Other User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(otherUser)
     const result = await loadSettings()
 
@@ -54,7 +54,7 @@ describe('loadSettings', () => {
   })
 
   test('Empty Profiles', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
 
     const result = await loadSettings()
@@ -63,9 +63,9 @@ describe('loadSettings', () => {
   })
 
   test('Existing Profiles', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
-    const input = { id: randomUUID(), text: 'A test profile', language: 'en' }
+    const input = { id: randomUUID(), language: 'en', text: 'A test profile' }
     await transactional(async tx => createOrModifyProfile(tx, task.id, input))
 
     const result = await loadSettings()
@@ -75,12 +75,12 @@ describe('loadSettings', () => {
   })
 
   test('Profiles from other users not loaded', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
-    const input = { id: randomUUID(), name: 'Profile 1', text: 'A test profile', language: 'en' }
+    const input = { id: randomUUID(), language: 'en', name: 'Profile 1', text: 'A test profile' }
     await transactional(async tx => createOrModifyProfile(tx, task.id, input))
 
-    const otherUser: UserSession = { name: 'Other User', email: 'other-user-id', applications: ['cash'] }
+    const otherUser: UserSession = { applications: ['cash'], email: 'other-user-id', name: 'Other User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(otherUser)
     const result = await loadSettings()
 
@@ -90,7 +90,7 @@ describe('loadSettings', () => {
 
 describe('deleteProfile', () => {
   test('Delete existing profile', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
     const input = { id: randomUUID(), language: 'en', text: 'A test profile' }
     await transactional(async tx => createOrModifyProfile(tx, task.id, input))
@@ -98,11 +98,11 @@ describe('deleteProfile', () => {
     const result = await deleteProfile(input.id)
 
     expect(result.success).toBe(true)
-    await expect(nontransactional(c => findProfileByOwnerAndLanguage(c, task.id, input.language))).resolves.toBeUndefined()
+    await expect(nontransactional(async c => findProfileByOwnerAndLanguage(c, task.id, input.language))).resolves.toBeUndefined()
   })
 
   test('Delete non existing profile', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
     const input = { id: randomUUID(), language: 'en', text: 'A test profile' }
 
@@ -110,28 +110,28 @@ describe('deleteProfile', () => {
 
     // No error
     expect(result.success).toBe(true)
-    await expect(nontransactional(c => findProfileByOwnerAndLanguage(c, task.id, input.language))).resolves.toBeUndefined()
+    await expect(nontransactional(async c => findProfileByOwnerAndLanguage(c, task.id, input.language))).resolves.toBeUndefined()
   })
 
   test('Delete profile of other user', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
     const input = { id: randomUUID(), language: 'en', text: 'A test profile' }
     await transactional(async tx => createOrModifyProfile(tx, task.id, input))
 
-    const otherUser: UserSession = { name: 'Other User', email: 'other-user-id', applications: ['cash'] }
+    const otherUser: UserSession = { applications: ['cash'], email: 'other-user-id', name: 'Other User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(otherUser)
     const result = await deleteProfile(input.id)
 
     // Still exists
     expect(result.success).toBe(true)
-    await expect(nontransactional(c => findProfileByOwnerAndLanguage(c, task.id, input.language))).resolves.toEqual(expect.objectContaining(input))
+    await expect(nontransactional(async c => findProfileByOwnerAndLanguage(c, task.id, input.language))).resolves.toEqual(expect.objectContaining(input))
   })
 })
 
 describe('saveProfile', () => {
   test('Create new profile', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
     const input = { id: randomUUID(), language: 'en', text: 'Original profile text XXX2' }
 
@@ -139,53 +139,53 @@ describe('saveProfile', () => {
 
     if (!result.success) throw new Error('Update profile failed unexpectedly')
     expect(result.data).toEqual(expect.objectContaining(input))
-    await expect(nontransactional(c => findProfileByOwnerAndLanguage(c, task.id, input.language))).resolves.toEqual(result.data)
+    await expect(nontransactional(async c => findProfileByOwnerAndLanguage(c, task.id, input.language))).resolves.toEqual(result.data)
   })
 
   test('Update existing profile', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
     const input1 = { id: randomUUID(), language: 'en', text: 'Original profile text XXX2' }
-    await transactional(tx => createOrModifyProfile(tx, task.id, input1))
+    await transactional(async tx => createOrModifyProfile(tx, task.id, input1))
     const input = { id: input1.id, language: 'de', text: 'New profile text' }
 
     const result = await saveProfile(input)
 
     if (!result.success) throw new Error('Update profile failed unexpectedly')
     expect(result.data).toEqual(expect.objectContaining(input))
-    await expect(nontransactional(c => findProfileByOwnerAndLanguage(c, task.id, input.language))).resolves.toEqual(result.data)
+    await expect(nontransactional(async c => findProfileByOwnerAndLanguage(c, task.id, input.language))).resolves.toEqual(result.data)
   })
 
   test('Update profile of other user', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
     const input1 = { id: randomUUID(), language: 'en', text: 'Original profile text XXX2' }
-    await transactional(tx => createOrModifyProfile(tx, task.id, input1))
+    await transactional(async tx => createOrModifyProfile(tx, task.id, input1))
     const input = { id: input1.id, language: 'de', text: 'New profile text' }
 
-    const otherUser: UserSession = { name: 'Other User', email: 'other-user-id', applications: ['cash'] }
+    const otherUser: UserSession = { applications: ['cash'], email: 'other-user-id', name: 'Other User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(otherUser)
     const result = await saveProfile(input)
 
     expect(result.success).toBe(false)
-    await expect(nontransactional(c => findProfileByOwnerAndLanguage(c, task.id, input1.language))).resolves.toEqual(expect.objectContaining(input1))
+    await expect(nontransactional(async c => findProfileByOwnerAndLanguage(c, task.id, input1.language))).resolves.toEqual(expect.objectContaining(input1))
   })
 
   test('Create profile in same language', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
     const input1 = { id: randomUUID(), language: 'en', text: 'Original profile text XXX2' }
-    await transactional(tx => createOrModifyProfile(tx, task.id, input1))
+    await transactional(async tx => createOrModifyProfile(tx, task.id, input1))
     const input = { id: randomUUID(), language: 'en', text: 'New profile text' }
 
     const result = await saveProfile(input)
 
     expect(result.success).toBe(false)
-    await expect(nontransactional(c => findProfileByOwnerAndLanguage(c, task.id, input.language))).resolves.toEqual(expect.objectContaining(input1))
+    await expect(nontransactional(async c => findProfileByOwnerAndLanguage(c, task.id, input.language))).resolves.toEqual(expect.objectContaining(input1))
   })
 
   test('Update profile to same language', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
     const input1 = { id: randomUUID(), language: 'en', text: 'Original profile text XXX2' }
     const input2 = { id: randomUUID(), language: 'de', text: 'Original profile text XXX2' }
@@ -198,136 +198,136 @@ describe('saveProfile', () => {
     const result = await saveProfile(input)
 
     expect(result.success).toBe(false)
-    await expect(nontransactional(c => findProfileByOwnerAndLanguage(c, task.id, input1.language))).resolves.toEqual(expect.objectContaining(input1))
+    await expect(nontransactional(async c => findProfileByOwnerAndLanguage(c, task.id, input1.language))).resolves.toEqual(expect.objectContaining(input1))
   })
 
   test('Invalid input', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
     const input = { id: randomUUID(), language: 'en', text: 'New profile text' }
 
     await expect(saveProfile({ ...input, id: '' })).resolves.toEqual({
-      success: false,
       error: expect.any(String) as string,
+      success: false,
     })
     await expect(saveProfile({ ...input, id: 'ddd' })).resolves.toEqual({
-      success: false,
       error: expect.any(String) as string,
+      success: false,
     })
     await expect(saveProfile({ ...input, language: '' })).resolves.toEqual({
-      success: false,
       error: expect.any(String) as string,
+      success: false,
     })
     await expect(saveProfile({ ...input, text: '' })).resolves.toEqual({
-      success: false,
       error: expect.any(String) as string,
+      success: false,
     })
   })
 })
 
 describe('saveTemplate', () => {
   test('Create new template', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
-    const input = { id: randomUUID(), name: 'Test Template', language: 'en', text: 'Original template text' }
+    const input = { id: randomUUID(), language: 'en', name: 'Test Template', text: 'Original template text' }
 
     const result = await saveTemplate(input)
 
     if (!result.success) throw new Error('Update template failed unexpectedly')
     expect(result.data).toEqual(expect.objectContaining(input))
-    await expect(nontransactional(c => findTemplateById(c, task.id, input.id))).resolves.toEqual(result.data)
+    await expect(nontransactional(async c => findTemplateById(c, task.id, input.id))).resolves.toEqual(result.data)
   })
 
   test('Update existing template', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
-    const input1 = { id: randomUUID(), name: 'Test Template', language: 'en', text: 'Original template text' }
-    await transactional(tx => createOrModifyTemplate(tx, task.id, input1))
-    const input = { id: input1.id, name: 'Updated Template', language: 'de', text: 'New template text' }
+    const input1 = { id: randomUUID(), language: 'en', name: 'Test Template', text: 'Original template text' }
+    await transactional(async tx => createOrModifyTemplate(tx, task.id, input1))
+    const input = { id: input1.id, language: 'de', name: 'Updated Template', text: 'New template text' }
 
     const result = await saveTemplate(input)
 
     if (!result.success) throw new Error('Update template failed unexpectedly')
     expect(result.data).toEqual(expect.objectContaining(input))
-    await expect(nontransactional(c => findTemplateById(c, task.id, input.id))).resolves.toEqual(result.data)
+    await expect(nontransactional(async c => findTemplateById(c, task.id, input.id))).resolves.toEqual(result.data)
   })
 
   test('Update template of other user', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
-    const input1 = { id: randomUUID(), name: 'Test Template', language: 'en', text: 'Original template text' }
-    await transactional(tx => createOrModifyTemplate(tx, task.id, input1))
-    const input = { id: input1.id, name: 'Updated Template', language: 'de', text: 'New template text' }
+    const input1 = { id: randomUUID(), language: 'en', name: 'Test Template', text: 'Original template text' }
+    await transactional(async tx => createOrModifyTemplate(tx, task.id, input1))
+    const input = { id: input1.id, language: 'de', name: 'Updated Template', text: 'New template text' }
 
-    const otherUser: UserSession = { name: 'Other User', email: 'other-user-id', applications: ['cash'] }
+    const otherUser: UserSession = { applications: ['cash'], email: 'other-user-id', name: 'Other User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(otherUser)
     const result = await saveTemplate(input)
 
     expect(result.success).toBe(false)
-    await expect(nontransactional(c => findTemplateById(c, task.id, input1.id))).resolves.toEqual(expect.objectContaining(input1))
+    await expect(nontransactional(async c => findTemplateById(c, task.id, input1.id))).resolves.toEqual(expect.objectContaining(input1))
   })
 
   test('Invalid input', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
-    const input = { id: randomUUID(), name: 'Test Template', language: 'en', text: 'Template text' }
+    const input = { id: randomUUID(), language: 'en', name: 'Test Template', text: 'Template text' }
 
     await expect(saveTemplate({ ...input, id: '' })).resolves.toEqual({
-      success: false,
       error: expect.any(String) as string,
+      success: false,
     })
     await expect(saveTemplate({ ...input, id: 'ddd' })).resolves.toEqual({
-      success: false,
       error: expect.any(String) as string,
+      success: false,
     })
     await expect(saveTemplate({ ...input, name: '' })).resolves.toEqual({
-      success: false,
       error: expect.any(String) as string,
+      success: false,
     })
     await expect(saveTemplate({ ...input, language: '' })).resolves.toEqual({
-      success: false,
       error: expect.any(String) as string,
+      success: false,
     })
   })
 })
 
 describe('deleteTemplate', () => {
   test('Delete existing template', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
-    const input = { id: randomUUID(), name: 'Test', language: 'en', text: 'Original profile text' }
+    const input = { id: randomUUID(), language: 'en', name: 'Test', text: 'Original profile text' }
     await transactional(async tx => createOrModifyTemplate(tx, task.id, input))
 
     const result = await deleteTemplate(input.id)
 
     expect(result.success).toBe(true)
-    await expect(nontransactional(c => findTemplateById(c, task.id, input.id))).resolves.toBeUndefined()
+    await expect(nontransactional(async c => findTemplateById(c, task.id, input.id))).resolves.toBeUndefined()
   })
 
   test('Delete non existing template', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
-    const input = { id: randomUUID(), name: 'Test', language: 'en', text: 'Original profile text' }
+    const input = { id: randomUUID(), language: 'en', name: 'Test', text: 'Original profile text' }
 
     const result = await deleteTemplate(input.id)
 
     // No error
     expect(result.success).toBe(true)
-    await expect(nontransactional(c => findTemplateById(c, task.id, input.id))).resolves.toBeUndefined()
+    await expect(nontransactional(async c => findTemplateById(c, task.id, input.id))).resolves.toBeUndefined()
   })
 
   test('Delete profile of other user', async ({ task }) => {
-    const user: UserSession = { name: 'Test User', email: task.id, applications: ['cash'] }
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
-    const input = { id: randomUUID(), name: 'Test', language: 'en', text: 'Original profile text' }
+    const input = { id: randomUUID(), language: 'en', name: 'Test', text: 'Original profile text' }
     await transactional(async tx => createOrModifyTemplate(tx, task.id, input))
 
-    const otherUser: UserSession = { name: 'Other User', email: 'other-user-id', applications: ['cash'] }
+    const otherUser: UserSession = { applications: ['cash'], email: 'other-user-id', name: 'Other User' }
     vi.mocked(getAuthenticatedUserSession).mockResolvedValue(otherUser)
     const result = await deleteTemplate(input.id)
 
     // Still exists
     expect(result.success).toBe(true)
-    await expect(nontransactional(c => findTemplateById(c, task.id, input.id))).resolves.toBeDefined()
+    await expect(nontransactional(async c => findTemplateById(c, task.id, input.id))).resolves.toBeDefined()
   })
 })

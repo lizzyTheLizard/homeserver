@@ -2,7 +2,7 @@ import { logger } from '@/app/shared/logger'
 import { z } from 'zod'
 
 const CACHE_TTL_MS = 10 * 60 * 1000
-const forecastSchema = z.object({ hourly: z.unknown().optional(), daily: z.unknown().optional() })
+const forecastSchema = z.object({ daily: z.unknown().optional(), hourly: z.unknown().optional() })
 const cache = new Map<string, { data: unknown; timestamp: number }>()
 
 export async function openmeteoRequest(lat: number, lon: number, params: Record<string, string>): Promise<{ hourly?: unknown; daily?: unknown }> {

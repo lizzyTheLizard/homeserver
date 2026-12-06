@@ -10,9 +10,9 @@ export async function sendMail(config: AppConfig, subject: string, text: string)
   }
   try {
     const response = await fetch(BREVO_URL, {
+      body: JSON.stringify({ sender: { email: config.mailFrom }, subject, textContent: text, to: [{ email: config.mailTo }] }),
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'api-key': config.brevoApiKey },
       method: 'POST',
-      headers: { 'api-key': config.brevoApiKey, 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ sender: { email: config.mailFrom }, to: [{ email: config.mailTo }], subject, textContent: text }),
     })
     if (!response.ok) throw new Error(`Brevo responded ${response.status}: ${await response.text()}`)
     console.info(`Mail '${subject}' sent to ${config.mailTo}`)

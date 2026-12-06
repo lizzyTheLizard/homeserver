@@ -13,7 +13,7 @@ export function EditableBlock({
   response,
 }: {
   content: string
-  onEdit?(editedText: string): void
+  onEdit?: (editedText: string) => void
   editable?: boolean
   response: boolean
 }) {
@@ -26,7 +26,7 @@ export function EditableBlock({
   function handleEdit() {
     if (viewRef.current) {
       const rect = viewRef.current.getBoundingClientRect()
-      setDimensions({ width: rect.width, height: rect.height })
+      setDimensions({ height: rect.height, width: rect.width })
     }
     setEditValue(content)
     setState('editing')
@@ -67,14 +67,14 @@ export function EditableBlock({
               setEditValue(e.target.value)
             }}
             onKeyDown={handleKeyDown}
-            style={dimensions ? { width: dimensions.width, height: dimensions.height } : undefined}
+            style={dimensions ? { height: dimensions.height, width: dimensions.width } : undefined}
             className={styles.editableTextarea}
           />
           <div className={styles.editableEditingToolbar}>
-            <button onClick={handleCancel} className={styles.editableCancelBtn}>
+            <button type="button" onClick={handleCancel} className={styles.editableCancelBtn}>
               Cancel
             </button>
-            <button onClick={handleOk} className={styles.editableOkBtn} disabled={editValue === content}>
+            <button type="button" onClick={handleOk} className={styles.editableOkBtn} disabled={editValue === content}>
               OK
             </button>
           </div>

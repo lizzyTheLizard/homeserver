@@ -1,6 +1,6 @@
+import type { Assistant } from './types'
 import type { UserSession } from '@/app/shared/auth/session'
 import { createAssistantInstance } from './assistant'
-import type { Assistant } from './types'
 
 export const CONVERSATION_TTL_MS = 5 * 60 * 1000
 
@@ -18,7 +18,7 @@ declare global {
 
 export function createConversation(user: UserSession, now = Date.now()): Conversation {
   removeExpired(now)
-  const conversation: Conversation = { uuid: crypto.randomUUID(), ownerEmail: user.email, assistant: createAssistantInstance(user), lastUsed: now, busy: false }
+  const conversation: Conversation = { assistant: createAssistantInstance(user), busy: false, lastUsed: now, ownerEmail: user.email, uuid: crypto.randomUUID() }
   conversations().set(conversation.uuid, conversation)
   return conversation
 }

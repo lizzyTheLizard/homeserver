@@ -15,13 +15,13 @@ export function initialState(discussion: Discussion | undefined, templates: Temp
   const template = discussion ? (templates.find(t => t.id === discussion.template_id) ?? templates[0]) : templates[0]
   const parameters = discussion?.parameters ?? {}
   return {
-    undoStack: [],
+    contextValid: isValid(template, parameters),
+    lastText: discussion?.text ?? '',
+    parameters,
     redoStack: [],
     template,
-    parameters,
     text: discussion?.text ?? '',
-    lastText: discussion?.text ?? '',
-    contextValid: isValid(template, parameters),
+    undoStack: [],
   }
 }
 
@@ -40,18 +40,18 @@ export function editorStateReducer(state: EditorState, action: EditorStateAction
     case 'COMMAND_EXECUTED': {
       return {
         ...state,
+        redoStack: [],
         text: action.discussion.text,
         undoStack: action.restart ? [] : [...state.undoStack, state.text],
-        redoStack: [],
       }
     }
     case 'TEMPLATE_CHANGE': {
       if (action.template === state.template) return state
       return {
         ...state,
-        template: action.template,
-        parameters: {},
         contextValid: isValid(action.template, {}),
+        parameters: {},
+        template: action.template,
       }
     }
     case 'PARAMETERS_CHANGE': {
@@ -59,16 +59,16 @@ export function editorStateReducer(state: EditorState, action: EditorStateAction
       const newParameters = updateParameter(state.parameters, action.name, action.value)
       return {
         ...state,
-        parameters: newParameters,
         contextValid: isValid(state.template, newParameters),
+        parameters: newParameters,
       }
     }
     case 'TEXT_CHANGE': {
       if (action.text === state.text) return state
       return {
         ...state,
-        text: action.text,
         redoStack: [],
+        text: action.text,
       }
     }
     case 'TEXT_BLUR': {
@@ -83,9 +83,9 @@ export function editorStateReducer(state: EditorState, action: EditorStateAction
       const prevText = state.undoStack[state.undoStack.length - 1]
       return {
         ...state,
-        text: prevText,
         lastText: prevText,
         redoStack: [...state.redoStack, state.text],
+        text: prevText,
         undoStack: state.undoStack.slice(0, state.undoStack.length - 1),
       }
     }
@@ -93,10 +93,10 @@ export function editorStateReducer(state: EditorState, action: EditorStateAction
       const nextText = state.redoStack[state.redoStack.length - 1]
       return {
         ...state,
-        text: nextText,
         lastText: nextText,
-        undoStack: [...state.undoStack, state.text],
         redoStack: state.redoStack.slice(0, state.redoStack.length - 1),
+        text: nextText,
+        undoStack: [...state.undoStack, state.text],
       }
     }
   }

@@ -1,18 +1,17 @@
 'use client'
-import type { ReactNode } from 'react'
-import { useState } from 'react'
-import { DataTable } from '@/app/shared/_components/table/DataTable'
-import type { Profile } from '../../_data/Profile'
-import { useSidebar } from '@/app/shared/_components/sidebar/SidebarContext'
-import { Sidebar } from '@/app/shared/_components/sidebar/Sidebar'
-import { textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
+import { type ReactNode, useState } from 'react'
 import { deleteProfile, saveProfile } from '../server'
-import { useListState } from '@/app/shared/_helper/ListState'
+import { ActionButton } from '@/app/shared/_components/ActionButton'
+import { DataTable } from '@/app/shared/_components/table/DataTable'
 import { Input } from '@/app/shared/_components/form/Input'
+import type { Profile } from '../../_data/Profile'
+import { Sidebar } from '@/app/shared/_components/sidebar/Sidebar'
 import { Textarea } from '@/app/shared/_components/form/Textarea'
 import { v4 as randomUUID } from 'uuid'
-import { ActionButton } from '@/app/shared/_components/ActionButton'
 import style from './Profiles.module.css'
+import { textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
+import { useListState } from '@/app/shared/_helper/ListState'
+import { useSidebar } from '@/app/shared/_components/sidebar/SidebarContext'
 
 export interface ProfilesProps {
   profiles?: Profile[]
@@ -69,16 +68,16 @@ export function Profiles({ profiles: profilesIn = NO_PROFILES }: ProfilesProps) 
         }}
         columns={profileColumns}
         data={profiles}
-        initialSortingOrder={[{ key: 'language', direction: 'ASC' }]}
+        initialSortingOrder={[{ direction: 'ASC', key: 'language' }]}
         renderMobile={renderMobile}
       />
       <Sidebar
         id={sidebarId}
         title={title}
         type="Profile"
-        onSave={() => saveProfile({ id, language, text })}
+        onSave={async () => saveProfile({ id, language, text })}
         onAfterSave={addProfile}
-        onDelete={() => deleteProfile(id)}
+        onDelete={async () => deleteProfile(id)}
         noDelete={noDelete}
         onAfterDelete={() => {
           removeProfile(id)

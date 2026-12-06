@@ -1,26 +1,29 @@
 'use server'
+import { type Account, findAllAccountsForProject } from '@/app/cash/_data/Account'
+import { type AccountTransaction, findAllAccountTransactionsInPeriod, findLatestAccountTransactionBefore } from '@/app/cash/_data/AccountTransaction'
+import { type ActionResponse, toResponse } from '@/app/shared/_helper/ActionResponse'
+import { type Closing, findLastClosing } from '@/app/cash/_data/Closing'
+import {
+  type Transaction,
+  type TransactionInput,
+  createTransaction,
+  findAllTransactions,
+  findTransactionsById,
+  modifyTransaction,
+  removeTransaction,
+} from '@/app/cash/_data/Transaction'
+import { nontransactional, transactional } from '@/app/shared/_external/db/access'
+import { validateObject, validateString } from '@/app/shared/_helper/validation'
+import type { Period } from '@/app/cash/_helper/Period'
+import { Temporal } from '@js-temporal/polyfill'
 import { findProjectById } from '@/app/cash/_data/Project'
 import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
-import { nontransactional, transactional } from '@/app/shared/_external/db/access'
-import { notFound } from 'next/navigation'
-import type { Account } from '@/app/cash/_data/Account'
-import { findAllAccountsForProject } from '@/app/cash/_data/Account'
-import type { Transaction, TransactionInput } from '@/app/cash/_data/Transaction'
-import { createTransaction, findAllTransactions, findTransactionsById, modifyTransaction, removeTransaction } from '@/app/cash/_data/Transaction'
-import type { Period } from '@/app/cash/_helper/Period'
-import type { ActionResponse } from '@/app/shared/_helper/ActionResponse'
-import { toResponse } from '@/app/shared/_helper/ActionResponse'
-import { validateObject, validateString } from '@/app/shared/_helper/validation'
-import { z } from 'zod'
-import type { Closing } from '@/app/cash/_data/Closing'
-import { findLastClosing } from '@/app/cash/_data/Closing'
 import { invalidInput } from '@/app/shared/_helper/BackendError'
-import { recalculateTransactions } from '@/app/cash/_helper/RecalculateAccountTransactions'
-import type { AccountTransaction } from '@/app/cash/_data/AccountTransaction'
-import { findAllAccountTransactionsInPeriod, findLatestAccountTransactionBefore } from '@/app/cash/_data/AccountTransaction'
-import { Temporal } from '@js-temporal/polyfill'
-import { logger } from '@/app/shared/logger'
 import { logEvent } from '@/app/shared/_data/Event'
+import { logger } from '@/app/shared/logger'
+import { notFound } from 'next/navigation'
+import { recalculateTransactions } from '@/app/cash/_helper/RecalculateAccountTransactions'
+import { z } from 'zod'
 
 export interface AccountJournalData {
   account: Account
@@ -31,7 +34,7 @@ export interface AccountJournalData {
 
 export async function loadAccountJournal(period: Period, projectId: string, accountId: string): Promise<AccountJournalData> {
   const user = await getAuthenticatedUserSession('cash')
-  const [project, accounts, transactions, lastTransaction] = await nontransactional(c =>
+  const [project, accounts, transactions, lastTransaction] = await nontransactional(async c =>
     Promise.all([
       findProjectById(c, user.email, projectId),
       findAllAccountsForProject(c, user.email, projectId),
@@ -42,7 +45,7 @@ export async function loadAccountJournal(period: Period, projectId: string, acco
   if (!project) return notFound()
   const account = accounts.find(acc => acc.id === accountId)
   if (!account) throw invalidInput(`Account ${accountId} not found`)
-  return { account, accounts, transactions, lastTransaction }
+  return { account, accounts, lastTransaction, transactions }
 }
 
 export interface JournalData {
@@ -52,7 +55,7 @@ export interface JournalData {
 
 export async function loadJournal(period: Period, projectId: string): Promise<JournalData> {
   const user = await getAuthenticatedUserSession('cash')
-  const [project, accounts, transactions] = await nontransactional(c =>
+  const [project, accounts, transactions] = await nontransactional(async c =>
     Promise.all([
       findProjectById(c, user.email, projectId),
       findAllAccountsForProject(c, user.email, projectId),
@@ -135,11 +138,11 @@ function min(date1: string, date2: string): string {
 }
 
 const TransactionInputSchema = z.object({
+  amount: z.number(),
+  credit_account_id: z.uuid(),
+  date: z.string(),
+  debit_account_id: z.uuid(),
+  description: z.string().min(1),
   id: z.uuid(),
   project_id: z.uuid(),
-  credit_account_id: z.uuid(),
-  debit_account_id: z.uuid(),
-  amount: z.number(),
-  date: z.string(),
-  description: z.string().min(1),
 })

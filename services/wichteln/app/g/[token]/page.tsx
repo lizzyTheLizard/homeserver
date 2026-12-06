@@ -51,7 +51,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
 async function SignedInInvite({ group, account }: { group: Group; account: Account }) {
   if (account.mustChangePassword) redirect(changePasswordPath(`/g/${group.inviteToken}`))
 
-  const joined = await withTransaction(db => joinGroup(db, group.id, account.id))
+  const joined = await withTransaction(async db => joinGroup(db, group.id, account.id))
   if (joined.ok) redirect(`/gruppen/${group.id}`)
 
   return (

@@ -1,15 +1,17 @@
-import { logger } from '@/app/shared/logger'
-import type { Transaction } from '../_data/Transaction'
-import { findAllTransactionsByAccount } from '../_data/Transaction'
+import {
+  type AccountTransaction,
+  type AccountTransactionInput,
+  createAccountTransaction,
+  deleteAccountTransactions,
+  findLatestAccountTransactionBefore,
+} from '../_data/AccountTransaction'
+import { type Closing, findAllClosingsByAccount } from '../_data/Closing'
+import { type Period, toString } from './Period'
+import { type Transaction, findAllTransactionsByAccount } from '../_data/Transaction'
 import type { Queryable } from '@/app/shared/_external/db/access'
-import type { Period } from './Period'
-import { toString } from './Period'
-import type { AccountTransaction, AccountTransactionInput } from '../_data/AccountTransaction'
-import { createAccountTransaction, deleteAccountTransactions, findLatestAccountTransactionBefore } from '../_data/AccountTransaction'
-import { v4 as randomUUID } from 'uuid'
-import type { Closing } from '../_data/Closing'
-import { findAllClosingsByAccount } from '../_data/Closing'
 import { Temporal } from '@js-temporal/polyfill'
+import { logger } from '@/app/shared/logger'
+import { v4 as randomUUID } from 'uuid'
 
 export async function recalculateTransactions(
   client: Queryable,
@@ -19,7 +21,7 @@ export async function recalculateTransactions(
   accountIds: string[],
 ): Promise<void> {
   const uniqueAccountIds = Array.from(new Set(accountIds))
-  const period: Period = { year: from.year, month: from.month, day: from.day, openEnded: true }
+  const period: Period = { day: from.day, month: from.month, openEnded: true, year: from.year }
   for (const accountId of uniqueAccountIds) await recalculateTransactionsForAccount(client, owner, projectId, accountId, period)
 }
 
@@ -31,7 +33,7 @@ async function recalculateTransactionsForAccount(client: Queryable, owner: strin
   const items = [...transactions, ...closings].sort((a, b) => Temporal.PlainDate.compare(a.date, b.date))
   let previous = await findLatestAccountTransactionBefore(client, owner, accountId, period)
   for (const item of items) {
-    const c = { client, owner, accountId, period, previous, item }
+    const c = { accountId, client, item, owner, period, previous }
     previous = await recalculateSingleTransaction(c)
   }
 }
@@ -41,11 +43,11 @@ async function recalculateSingleTransaction(c: Context): Promise<AccountTransact
   const details = 'credit_account_id' in item ? getTransactionDetails({ ...c, item }) : getClosingDetails({ ...c, item })
 
   const accountTransaction: AccountTransactionInput = {
-    id: randomUUID(),
     account_id: c.accountId,
-    project_id: c.item.project_id,
     date: c.item.date,
+    id: randomUUID(),
     ordering: (c.previous?.ordering ?? 0) + 1,
+    project_id: c.item.project_id,
     ...details,
   }
   return await createAccountTransaction(c.client, c.owner, accountTransaction)
@@ -59,11 +61,11 @@ function getTransactionDetails(c: Context<Transaction>) {
   const total_balance = c.previous ? c.previous.total_balance + amount : amount
 
   return {
-    description: c.item.description,
-    transaction_id: c.item.id,
-    other_account_id,
     amount,
+    description: c.item.description,
+    other_account_id,
     total_balance,
+    transaction_id: c.item.id,
   }
 }
 
@@ -75,9 +77,9 @@ function getClosingDetails(c: Context<Closing>) {
   const total_balance = c.previous ? c.previous.total_balance + amount : amount
   const description = `Closing ${Temporal.PlainDate.from(c.item.date).toPlainYearMonth().toString()}`
   return {
+    amount,
     description,
     other_account_id,
-    amount,
     total_balance,
   }
 }

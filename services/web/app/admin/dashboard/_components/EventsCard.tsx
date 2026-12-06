@@ -1,10 +1,10 @@
 'use client'
-import type { Event } from '@/app/shared/_data/Event'
-import styles from './EventsCard.module.css'
-import { DataTable } from '@/app/shared/_components/table/DataTable'
 import { dateColumn, enumColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
-import type { ReactNode } from 'react'
+import { DataTable } from '@/app/shared/_components/table/DataTable'
 import { DateTime } from '@/app/shared/_components/DateTime'
+import type { Event } from '@/app/shared/_data/Event'
+import type { ReactNode } from 'react'
+import styles from './EventsCard.module.css'
 
 interface Props {
   events: Event[]
@@ -14,9 +14,9 @@ interface Props {
 const columns = [
   dateColumn('time', { header: 'Time', style: { width: '12rem' } }),
   enumColumn('level', ['INFO', 'WARN', 'ERROR'], {
+    cell: value => <span className={`${styles.badge} ${styles[`badge${value}`]}`}>{value}</span>,
     header: 'Level',
     style: { width: '6rem' },
-    cell: value => <span className={`${styles.badge} ${styles[`badge${value}`]}`}>{value}</span>,
   }),
   textColumn('message', { header: 'Message' }),
 ]
@@ -44,7 +44,7 @@ export function EventsCard({ events, logUrl }: Props) {
           View logs &rarr;
         </a>
       </div>
-      <DataTable columns={columns} initialSortingOrder={[{ key: 'time', direction: 'DESC' }]} renderMobile={renderMobile} data={events} />
+      <DataTable columns={columns} initialSortingOrder={[{ direction: 'DESC', key: 'time' }]} renderMobile={renderMobile} data={events} />
     </div>
   )
 }

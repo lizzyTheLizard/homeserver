@@ -21,7 +21,7 @@ export function ErrorPage(props: ErrorPageProps) {
           go back to the last page
         </a>
       </p>
-      {'error' in props && <div style={{ whiteSpace: 'pre-wrap', color: 'red', fontSize: 'small' }}>{props.error.stack}</div>}
+      {'error' in props && <div style={{ color: 'red', fontSize: 'small', whiteSpace: 'pre-wrap' }}>{props.error.stack}</div>}
     </main>
   )
 }

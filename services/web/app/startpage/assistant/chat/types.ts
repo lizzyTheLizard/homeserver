@@ -11,8 +11,8 @@ export type AssistantEvent =
 export type AssistantEventListener = (event: AssistantEvent) => void
 
 export interface Assistant {
-  on(listener: AssistantEventListener): void
-  off(listener: AssistantEventListener): void
-  init(initialContext: InitialContext): Promise<void>
-  send(message: string, signal?: AbortSignal): Promise<void>
+  on: (listener: AssistantEventListener) => void
+  off: (listener: AssistantEventListener) => void
+  init: (initialContext: InitialContext) => Promise<void>
+  send: (message: string, signal?: AbortSignal) => Promise<void>
 }

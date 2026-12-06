@@ -1,7 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { archiveChat, disconnectAccount, getStatus, loadData, loadMessages, sendChatMessage } from './server'
-import type { UserSession } from '@/app/shared/auth/session'
-import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
 import {
   archiveWhatsappChat,
   disconnectWhatsapp,
@@ -11,6 +9,8 @@ import {
   sendWhatsappMessage,
   startWhatsapp,
 } from './_external/whatsapp'
+import type { UserSession } from '@/app/shared/auth/session'
+import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
 
 vi.mock('@/app/shared/auth/auth', async () => {
   const actual = await vi.importActual('@/app/shared/auth/auth')
@@ -27,14 +27,14 @@ vi.mock('./_external/whatsapp', () => ({
 }))
 
 const { mockWarn } = vi.hoisted(() => ({ mockWarn: vi.fn<(message: string) => void>() }))
-vi.mock('@/app/shared/logger', () => ({ logger: { warn: mockWarn, error: vi.fn(), info: vi.fn(), debug: vi.fn() } }))
+vi.mock('@/app/shared/logger', () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: mockWarn } }))
 
 afterEach(() => {
   vi.clearAllMocks()
 })
 
 function signIn(email: string): UserSession {
-  const user: UserSession = { name: 'Test User', email, applications: ['startpage'] }
+  const user: UserSession = { applications: ['startpage'], email, name: 'Test User' }
   vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
   return user
 }
@@ -42,7 +42,7 @@ function signIn(email: string): UserSession {
 describe('loadData', () => {
   test('loads the chats of a connected account for the signed-in user', async ({ task }) => {
     signIn(task.id)
-    const chats = [{ id: 'c1', name: 'Chat', isArchived: false, isGroup: false, lastMessageTimestamp: '2026-01-01T00:00:00Z' }]
+    const chats = [{ id: 'c1', isArchived: false, isGroup: false, lastMessageTimestamp: '2026-01-01T00:00:00Z', name: 'Chat' }]
     vi.mocked(startWhatsapp).mockResolvedValue({ type: 'connected' })
     vi.mocked(getWhatsappChats).mockResolvedValue(chats)
 
@@ -52,9 +52,9 @@ describe('loadData', () => {
 
   test('does not load chats while not connected', async ({ task }) => {
     signIn(task.id)
-    vi.mocked(startWhatsapp).mockResolvedValue({ type: 'needAuth', qr: 'qr' })
+    vi.mocked(startWhatsapp).mockResolvedValue({ qr: 'qr', type: 'needAuth' })
 
-    expect(await loadData()).toEqual({ chats: [], status: { type: 'needAuth', qr: 'qr' } })
+    expect(await loadData()).toEqual({ chats: [], status: { qr: 'qr', type: 'needAuth' } })
     expect(getWhatsappChats).not.toHaveBeenCalled()
   })
 
@@ -62,7 +62,7 @@ describe('loadData', () => {
     signIn(task.id)
     vi.mocked(startWhatsapp).mockRejectedValue(new Error('bridge down'))
 
-    expect(await loadData()).toEqual({ chats: [], status: { type: 'closed' }, error: 'bridge down' })
+    expect(await loadData()).toEqual({ chats: [], error: 'bridge down', status: { type: 'closed' } })
     expect(mockWarn).toHaveBeenCalled()
   })
 })
@@ -90,7 +90,7 @@ describe('actions', () => {
     signIn(task.id)
     vi.mocked(getWhatsappStatus).mockResolvedValue({ type: 'closed' })
 
-    expect(await getStatus()).toEqual({ success: true, data: { type: 'closed' } })
+    expect(await getStatus()).toEqual({ data: { type: 'closed' }, success: true })
     expect((await archiveChat('c1', true)).success).toBe(true)
     expect((await sendChatMessage('c1', 'hi')).success).toBe(true)
     expect((await disconnectAccount()).success).toBe(true)
@@ -104,7 +104,7 @@ describe('actions', () => {
     signIn(task.id)
     vi.mocked(sendWhatsappMessage).mockRejectedValue(new Error('send failed'))
 
-    expect(await sendChatMessage('c1', 'hi')).toEqual({ success: false, error: 'send failed' })
+    expect(await sendChatMessage('c1', 'hi')).toEqual({ error: 'send failed', success: false })
   })
 
   test('are rejected without a session and do not call the bridge', async () => {

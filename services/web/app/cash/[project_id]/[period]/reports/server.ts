@@ -1,28 +1,21 @@
 'use server'
+import { type Account, findAllAccountsForProject } from '@/app/cash/_data/Account'
+import { type AccountTransaction, findLatestAccountTransactionsBefore, findLatestAccountTransactionsIn } from '@/app/cash/_data/AccountTransaction'
+import { type ActionResponse, toResponse } from '@/app/shared/_helper/ActionResponse'
+import { type Closing, createClosing, findLastClosing, removeClosingAfter as removeClosingAfterOrOn } from '@/app/cash/_data/Closing'
+import { type MonthlyPeriod, compare, first, from, last, next } from '@/app/cash/_helper/MonthlyPeriod'
+import { type Period, lastDay, toString } from '@/app/cash/_helper/Period'
+import { type Queryable, nontransactional, transactional } from '@/app/shared/_external/db/access'
+import { Temporal } from '@js-temporal/polyfill'
+import { findOldestTransaction } from '@/app/cash/_data/Transaction'
 import { findProjectById } from '@/app/cash/_data/Project'
 import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
-import type { Queryable } from '@/app/shared/_external/db/access'
-import { nontransactional, transactional } from '@/app/shared/_external/db/access'
-import { notFound } from 'next/navigation'
-import type { Account } from '@/app/cash/_data/Account'
-import { findAllAccountsForProject } from '@/app/cash/_data/Account'
-import type { ActionResponse } from '@/app/shared/_helper/ActionResponse'
-import { toResponse } from '@/app/shared/_helper/ActionResponse'
-import type { Closing } from '@/app/cash/_data/Closing'
-import { createClosing, findLastClosing, removeClosingAfter as removeClosingAfterOrOn } from '@/app/cash/_data/Closing'
-import type { AccountTransaction } from '@/app/cash/_data/AccountTransaction'
-import { findLatestAccountTransactionsBefore, findLatestAccountTransactionsIn } from '@/app/cash/_data/AccountTransaction'
-import { recalculateTransactions } from '@/app/cash/_helper/RecalculateAccountTransactions'
-import { Temporal } from '@js-temporal/polyfill'
-import { v4 as randomUUID } from 'uuid'
-import { findOldestTransaction } from '@/app/cash/_data/Transaction'
-import type { Period } from '@/app/cash/_helper/Period'
-import { lastDay, toString } from '@/app/cash/_helper/Period'
-import type { MonthlyPeriod } from '@/app/cash/_helper/MonthlyPeriod'
-import { compare, first, from, last, next } from '@/app/cash/_helper/MonthlyPeriod'
-import { logger } from '@/app/shared/logger'
-import { logEvent } from '@/app/shared/_data/Event'
 import { getTotalForAccounts } from '@/app/cash/_helper/AccountTotal'
+import { logEvent } from '@/app/shared/_data/Event'
+import { logger } from '@/app/shared/logger'
+import { notFound } from 'next/navigation'
+import { v4 as randomUUID } from 'uuid'
+import { recalculateTransactions } from '@/app/cash/_helper/RecalculateAccountTransactions'
 
 export interface ReportsData {
   accounts: Account[]
@@ -33,7 +26,7 @@ export interface ReportsData {
 
 export async function loadReports(period: Period, projectId: string): Promise<ReportsData> {
   const user = await getAuthenticatedUserSession('cash')
-  const [project, accounts, latestClosing, beforeTransactions, currentTransactions] = await nontransactional(c =>
+  const [project, accounts, latestClosing, beforeTransactions, currentTransactions] = await nontransactional(async c =>
     Promise.all([
       findProjectById(c, user.email, projectId),
       findAllAccountsForProject(c, user.email, projectId),
@@ -42,7 +35,7 @@ export async function loadReports(period: Period, projectId: string): Promise<Re
       findLatestAccountTransactionsIn(c, projectId, user.email, period),
     ]),
   )
-  const result = { project, accounts, latestClosing, beforeTransactions, currentTransactions }
+  const result = { accounts, beforeTransactions, currentTransactions, latestClosing, project }
   if (!result.project) return notFound()
   return result
 }
@@ -73,7 +66,7 @@ export async function close(period: Period, project_id: string, profit_account_i
         const profit = await calculateProfitForPeriod(client, user.email, project_id, periodToClose)
         const date = lastDay(periodToClose)
         const id = randomUUID()
-        const closingInput = { id, project_id, date, profit, capital_account_id, profit_account_id }
+        const closingInput = { capital_account_id, date, id, profit, profit_account_id, project_id }
         await createClosing(client, user.email, closingInput)
         logger.info(`Closed period ${toString(periodToClose)} for project ${project_id} by user ${user.email} with profit ${profit.toString()}`)
         periodToClose = next(periodToClose)
@@ -91,7 +84,7 @@ async function getFirstPeriodToClose(client: Queryable, owner: string, projectId
   const firstTransaction = await findOldestTransaction(client, owner, projectId)
   if (firstTransaction === undefined) return first(period)
   const date = Temporal.PlainDate.from(firstTransaction.date)
-  return { year: date.year, month: date.month, openEnded: false, day: undefined }
+  return { day: undefined, month: date.month, openEnded: false, year: date.year }
 }
 
 async function calculateProfitForPeriod(client: Queryable, owner: string, projectId: string, periodToClose: MonthlyPeriod): Promise<number> {

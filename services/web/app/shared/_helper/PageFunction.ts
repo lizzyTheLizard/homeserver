@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
-import { isBackendError } from './BackendError'
-import { logger } from '../logger'
 import { Temporal } from '@js-temporal/polyfill'
-import { nontransactional } from '../_external/db/access'
+import { isBackendError } from './BackendError'
 import { logEvent } from '../_data/Event'
+import { logger } from '../logger'
+import { nontransactional } from '../_external/db/access'
 
 export async function serverPageFunction(name: string, fn: () => Promise<ReactNode> | ReactNode): Promise<ReactNode> {
   const start = Temporal.Now.instant().epochMilliseconds
@@ -25,10 +25,10 @@ export async function serverPageFunction(name: string, fn: () => Promise<ReactNo
       const code = httpAccessResponseCode(error)
       if (code === undefined) {
         logger.error(`Unknown error while rendering page '${name}' in ${time.toString()} ms:`, error)
-        await nontransactional(c => logEvent(c, 'ERROR', `Unknown error while rendering page '${name}': ${String(error)}`))
+        await nontransactional(async c => logEvent(c, 'ERROR', `Unknown error while rendering page '${name}': ${String(error)}`))
       } else {
         logger.warn(`HTTP ${code.toString()} error while rendering page '${name}' in ${time.toString()} ms:`, error)
-        await nontransactional(c =>
+        await nontransactional(async c =>
           logEvent(c, 'WARN', `HTTP ${code.toString()} error while rendering page '${name}' in ${time.toString()} ms: ${String(error)}`),
         )
       }

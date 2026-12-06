@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { AiConnectionStatusIndicator } from './AiConnectionStatusIndicator'
 
 const meta = {
-  title: 'Shared/Chat/AiConnectionStatusIndicator',
   component: AiConnectionStatusIndicator,
   tags: ['autodocs'],
+  title: 'Shared/Chat/AiConnectionStatusIndicator',
 } satisfies Meta<typeof AiConnectionStatusIndicator>
 export default meta
 

@@ -1,17 +1,14 @@
 'use server'
 
-import type { ActionResponse } from '@/app/shared/_helper/ActionResponse'
-import { toResponse } from '@/app/shared/_helper/ActionResponse'
-import type { Profile, ProfileInput } from '../_data/Profile'
-import { createOrModifyProfile, findProfilesByOwner, removeProfile } from '../_data/Profile'
-import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
+import { type ActionResponse, toResponse } from '@/app/shared/_helper/ActionResponse'
+import { type Profile, type ProfileInput, createOrModifyProfile, findProfilesByOwner, removeProfile } from '../_data/Profile'
+import { type Template, type TemplateInput, createOrModifyTemplate, findTemplatesByOwner, removeTemplate } from '../_data/Template'
 import { nontransactional, transactional } from '@/app/shared/_external/db/access'
 import { validateObject, validateString } from '@/app/shared/_helper/validation'
-import { z } from 'zod'
-import type { Template, TemplateInput } from '../_data/Template'
-import { createOrModifyTemplate, findTemplatesByOwner, removeTemplate } from '../_data/Template'
-import { logger } from '@/app/shared/logger'
+import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
 import { logEvent } from '@/app/shared/_data/Event'
+import { logger } from '@/app/shared/logger'
+import { z } from 'zod'
 
 export interface SettingsData {
   profiles: Profile[]
@@ -20,7 +17,7 @@ export interface SettingsData {
 
 export async function loadSettings(): Promise<SettingsData> {
   const user = await getAuthenticatedUserSession('coeditor')
-  const [templates, profiles] = await nontransactional(c => Promise.all([findTemplatesByOwner(c, user.email), findProfilesByOwner(c, user.email)]))
+  const [templates, profiles] = await nontransactional(async c => Promise.all([findTemplatesByOwner(c, user.email), findProfilesByOwner(c, user.email)]))
   return { profiles, templates }
 }
 
@@ -33,7 +30,9 @@ export async function deleteProfile(id: string): ActionResponse<void> {
       if (profile) {
         logger.info(`Deleted profile with id ${id} for user ${user.email}`)
         await logEvent(client, 'INFO', `Deleted CoEditor profile ${profile.language}`)
-      } else logger.info(`Profile with id ${id} not found for deletion for user ${user.email}`)
+      } else {
+        logger.info(`Profile with id ${id} not found for deletion for user ${user.email}`)
+      }
     }),
   )
 }
@@ -60,7 +59,9 @@ export async function deleteTemplate(id: string): ActionResponse<void> {
       if (template) {
         logger.info(`Deleted template with id ${id} for user ${user.email}`)
         await logEvent(client, 'INFO', `Deleted CoEditor template ${template.name}`)
-      } else logger.info(`Template with id ${id} not found for deletion for user ${user.email}`)
+      } else {
+        logger.info(`Template with id ${id} not found for deletion for user ${user.email}`)
+      }
     }),
   )
 }
@@ -81,8 +82,8 @@ export async function saveTemplate(input: TemplateInput): ActionResponse<Templat
 
 const TemplateInputSchema = z.object({
   id: z.uuid(),
-  name: z.string().min(1),
   language: z.string().min(1),
+  name: z.string().min(1),
   text: z.string(),
 })
 

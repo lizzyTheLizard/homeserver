@@ -1,23 +1,21 @@
 'use client'
-import type { Account } from '@/app/cash/_data/Account'
-import type { AccountType } from '@/app/cash/_data/AccountType'
-import { ACCOUNT_TYPES, toAccountType } from '@/app/cash/_data/AccountType'
-import { DataTable } from '@/app/shared/_components/table/DataTable'
-import { v4 as randomUUID } from 'uuid'
+import { ACCOUNT_TYPES, type AccountType, toAccountType } from '@/app/cash/_data/AccountType'
+import { AccountBadgeIcon, AccountBadgeIconColor } from '@/app/cash/_components/AccountBadgeIcons'
+import { type ReactNode, useState } from 'react'
 import { boolColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
 import { deleteAccount, saveAccount } from '../server'
-import { useListState } from '@/app/shared/_helper/ListState'
-import { useSidebar } from '@/app/shared/_components/sidebar/SidebarContext'
-import { Sidebar } from '@/app/shared/_components/sidebar/Sidebar'
+import type { Account } from '@/app/cash/_data/Account'
+import { AccountBadge } from '@/app/cash/_components/AccountBadge'
+import { ActionButton } from '@/app/shared/_components/ActionButton'
+import { Checkbox } from '@/app/shared/_components/form/Checkbox'
+import { DataTable } from '@/app/shared/_components/table/DataTable'
 import { Input } from '@/app/shared/_components/form/Input'
 import { Select } from '@/app/shared/_components/form/Select'
-import { Checkbox } from '@/app/shared/_components/form/Checkbox'
-import type { ReactNode } from 'react'
-import { useState } from 'react'
-import { ActionButton } from '@/app/shared/_components/ActionButton'
-import { AccountBadge } from '@/app/cash/_components/AccountBadge'
+import { Sidebar } from '@/app/shared/_components/sidebar/Sidebar'
+import { v4 as randomUUID } from 'uuid'
 import style from './Accounts.module.css'
-import { AccountBadgeIcon, AccountBadgeIconColor } from '@/app/cash/_components/AccountBadgeIcons'
+import { useListState } from '@/app/shared/_helper/ListState'
+import { useSidebar } from '@/app/shared/_components/sidebar/SidebarContext'
 
 export interface AccountsProps {
   accounts: Account[]
@@ -27,11 +25,11 @@ export interface AccountsProps {
 const columns = [
   textColumn('name', { header: 'Name' }),
   {
-    key: 'type',
-    header: 'Type',
     cell: (value: AccountType) => <AccountBadge type={value} name={value} />,
-    sort: (a: AccountType, b: AccountType) => a.localeCompare(b),
+    header: 'Type',
+    key: 'type',
     search: (value: AccountType, search: string) => value.toLowerCase().startsWith(search.toLowerCase()),
+    sort: (a: AccountType, b: AccountType) => a.localeCompare(b),
   },
   boolColumn('archived', { header: 'Archived' }),
 ]
@@ -87,7 +85,7 @@ export function Accounts({ accounts: accountsIn, project_id }: AccountsProps) {
       <DataTable
         columns={columns}
         data={accounts}
-        initialSortingOrder={[{ key: 'name', direction: 'ASC' }]}
+        initialSortingOrder={[{ direction: 'ASC', key: 'name' }]}
         searchLabel="Search accounts…"
         onRowClick={account => {
           showAccount(account)
@@ -106,9 +104,9 @@ export function Accounts({ accounts: accountsIn, project_id }: AccountsProps) {
         id={sidebarId}
         title={title}
         type="Account"
-        onSave={() => saveAccount({ project_id, id, name, type, archived })}
+        onSave={async () => saveAccount({ archived, id, name, project_id, type })}
         onAfterSave={addAccount}
-        onDelete={() => deleteAccount(id)}
+        onDelete={async () => deleteAccount(id)}
         onAfterDelete={() => {
           removeAccount(id)
         }}

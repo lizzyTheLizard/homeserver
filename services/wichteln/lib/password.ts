@@ -42,7 +42,7 @@ function parseHash(stored: string) {
   return { options: { N: n, r, p }, salt, hash }
 }
 
-function deriveKey(plain: string, salt: Buffer, length: number, options: ScryptOptions): Promise<Buffer> {
+async function deriveKey(plain: string, salt: Buffer, length: number, options: ScryptOptions): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     scrypt(plain.normalize('NFC'), salt, length, options, (error, key) => {
       if (error) reject(error)

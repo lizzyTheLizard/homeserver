@@ -1,11 +1,4 @@
-import type { UserSession } from '@/app/shared/auth/session'
-import { getUserInfo } from './graph'
-import type { MicrosoftMessageFull, MicrosoftMessageListItem } from './mail'
-import { getMicrosoftMailWorker } from './mail'
-import type { MicrosoftTodoTask } from './todo'
-import { getMicrosoftTodoWorker } from './todo'
-import type { MicrosoftCalendarEvent } from './calendar'
-import { getMicrosoftCalendarWorker } from './calendar'
+import { type MicrosoftCalendarEvent, getMicrosoftCalendarWorker } from './calendar'
 import type {
   MicrosoftConnectionStatus,
   MicrosoftStatus,
@@ -14,18 +7,22 @@ import type {
   SerializedMessageListItem,
   SerializedTodoTask,
 } from './types'
+import { type MicrosoftMessageFull, type MicrosoftMessageListItem, getMicrosoftMailWorker } from './mail'
+import { type MicrosoftTodoTask, getMicrosoftTodoWorker } from './todo'
+import type { UserSession } from '@/app/shared/auth/session'
+import { getUserInfo } from './graph'
 
 export async function readMicrosoftStatus(user: UserSession): Promise<MicrosoftStatus> {
   const userInfo = await getUserInfo(user)
   if (!userInfo) {
     return {
-      connected: false,
-      mailStatus: 'connecting',
-      todoStatus: 'connecting',
       calendarStatus: 'connecting',
-      messages: [],
-      todos: [],
+      connected: false,
       events: [],
+      mailStatus: 'connecting',
+      messages: [],
+      todoStatus: 'connecting',
+      todos: [],
     }
   }
   const [mailWorker, todoWorker, calendarWorker] = await Promise.all([
@@ -37,7 +34,7 @@ export async function readMicrosoftStatus(user: UserSession): Promise<MicrosoftS
   const todoStatus = todoWorker.getStatus()
   const calendarStatus = calendarWorker.getStatus()
   const allConnected = mailStatus === 'connected' && todoStatus === 'connected' && calendarStatus === 'connected'
-  if (!allConnected) return { connected: true, userInfo, mailStatus, todoStatus, calendarStatus, messages: [], todos: [], events: [] }
+  if (!allConnected) return { calendarStatus, connected: true, events: [], mailStatus, messages: [], todoStatus, todos: [], userInfo }
 
   const messages = mailWorker.getInboxMessages().map(serializeMessageListItem)
   const todos = todoWorker
@@ -45,18 +42,18 @@ export async function readMicrosoftStatus(user: UserSession): Promise<MicrosoftS
     .filter(t => t.status !== 'completed')
     .map(serializeTodoTask)
   const events = calendarWorker.getAllEvents().map(serializeCalendarEvent)
-  return { connected: true, userInfo, mailStatus, todoStatus, calendarStatus, messages, todos, events }
+  return { calendarStatus, connected: true, events, mailStatus, messages, todoStatus, todos, userInfo }
 }
 
 export async function readMicrosoftConnectionStatus(user: UserSession): Promise<MicrosoftConnectionStatus> {
   const userInfo = await getUserInfo(user)
-  if (!userInfo) return { mailStatus: 'connecting', todoStatus: 'connecting', calendarStatus: 'connecting' }
+  if (!userInfo) return { calendarStatus: 'connecting', mailStatus: 'connecting', todoStatus: 'connecting' }
   const [mailStatus, todoStatus, calendarStatus] = await Promise.all([
     getMicrosoftMailWorker(user).then(w => w.getStatus()),
     getMicrosoftTodoWorker(user).then(w => w.getStatus()),
     getMicrosoftCalendarWorker(user).then(w => w.getStatus()),
   ])
-  return { mailStatus, todoStatus, calendarStatus }
+  return { calendarStatus, mailStatus, todoStatus }
 }
 
 export async function readMicrosoftMessage(user: UserSession, messageId: string): Promise<SerializedMessageFull | undefined> {
@@ -68,50 +65,50 @@ export async function readMicrosoftMessage(user: UserSession, messageId: string)
 
 function serializeCalendarEvent(event: MicrosoftCalendarEvent): SerializedCalendarEvent {
   return {
-    id: event.id,
-    subject: event.subject,
-    bodyPreview: event.bodyPreview,
     body: event.body,
-    start: event.start.toString(),
+    bodyPreview: event.bodyPreview,
+    calendarName: event.calendarName,
+    createdDateTime: event.createdDateTime.toString(),
     end: event.end.toString(),
-    location: event.location,
+    id: event.id,
+    importance: event.importance,
     isAllDay: event.isAllDay,
     isCancelled: event.isCancelled,
-    showAs: event.showAs,
-    importance: event.importance,
-    sensitivity: event.sensitivity,
-    createdDateTime: event.createdDateTime.toString(),
     lastModifiedDateTime: event.lastModifiedDateTime.toString(),
+    location: event.location,
     organizer: event.organizer,
-    calendarName: event.calendarName,
+    sensitivity: event.sensitivity,
+    showAs: event.showAs,
+    start: event.start.toString(),
+    subject: event.subject,
   }
 }
 
 function serializeTodoTask(task: MicrosoftTodoTask): SerializedTodoTask {
   return {
-    id: task.id,
-    title: task.title,
-    status: task.status,
     body: task.body,
-    dueDate: task.dueDate?.toString(),
-    reminderDateTime: task.reminderDateTime?.toString(),
     createdDateTime: task.createdDateTime.toString(),
-    lastModifiedDateTime: task.lastModifiedDateTime.toString(),
+    dueDate: task.dueDate?.toString(),
+    id: task.id,
     importance: task.importance,
+    lastModifiedDateTime: task.lastModifiedDateTime.toString(),
     listName: task.listName,
+    reminderDateTime: task.reminderDateTime?.toString(),
+    status: task.status,
+    title: task.title,
   }
 }
 
 function serializeMessageListItem(msg: MicrosoftMessageListItem): SerializedMessageListItem {
   return {
-    id: msg.id,
-    subject: msg.subject,
-    from: msg.from,
-    toRecipients: msg.toRecipients,
-    receivedDateTime: msg.receivedDateTime.toString(),
-    isRead: msg.isRead,
     bodyPreview: msg.bodyPreview,
+    from: msg.from,
+    id: msg.id,
     inferenceClassification: msg.inferenceClassification,
+    isRead: msg.isRead,
+    receivedDateTime: msg.receivedDateTime.toString(),
+    subject: msg.subject,
+    toRecipients: msg.toRecipients,
   }
 }
 

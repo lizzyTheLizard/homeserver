@@ -1,16 +1,16 @@
 'use client'
+import { accountColumn, currencyColumn } from '@/app/cash/_helper/CashColumns'
+import { dateColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
 import type { Account } from '@/app/cash/_data/Account'
 import type { AccountTransaction } from '@/app/cash/_data/AccountTransaction'
 import type { Closing } from '@/app/cash/_data/Closing'
+import { DataTable } from '@/app/shared/_components/table/DataTable'
+import { Input } from '@/app/shared/_components/form/Input'
 import type { Monthly } from '@/app/cash/_data/Monthly'
-import { accountColumn, currencyColumn } from '@/app/cash/_helper/CashColumns'
 import type { MonthlyPeriod } from '@/app/cash/_helper/MonthlyPeriod'
 import { lastDay } from '@/app/cash/_helper/Period'
-import { Input } from '@/app/shared/_components/form/Input'
-import { DataTable } from '@/app/shared/_components/table/DataTable'
-import { dateColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
-import { useMemo } from 'react'
 import style from './MonthlyFinished.module.css'
+import { useMemo } from 'react'
 
 export interface MonthlyFinishedProps {
   period: MonthlyPeriod
@@ -52,7 +52,7 @@ export function MonthlyFinished({
         const id = nt.order.toString()
         const otherAccount = accounts.find(a => a.id === t?.other_account_id)?.name
         const comment = t?.description
-        return { ...nt, otherAccount, comment, id }
+        return { ...nt, comment, id, otherAccount }
       }),
     [monthly.neon_transactions, transactionsNeonAccount, accounts],
   )
@@ -69,7 +69,7 @@ export function MonthlyFinished({
           const existing = acc.find(c => c.category === curr.category)
           return [
             ...acc.filter(c => c.category !== curr.category),
-            { id: curr.category, category: curr.category, amount: (existing?.amount ?? 0) + (curr.amount ?? 0) },
+            { amount: (existing?.amount ?? 0) + (curr.amount ?? 0), category: curr.category, id: curr.category },
           ]
         }, []),
     [monthly.shared_transactions, transactionsSharedAccount],

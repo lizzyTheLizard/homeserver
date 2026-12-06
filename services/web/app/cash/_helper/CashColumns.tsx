@@ -1,16 +1,13 @@
-import type { Options } from '@/app/shared/_components/table/DataTableColumnBuilders'
+import { type Period, toUrlString } from './Period'
 import type { Account } from '../_data/Account'
-import { Currency } from '@/app/shared/_components/Currency'
-import type { ColumnDefinition } from '@/app/shared/_components/table/DataTable'
-import type { Period } from './Period'
-import { toUrlString } from './Period'
-import style from '@/app/shared/_components/table/DataTableColumnBuilder.module.css'
 import { AccountBadge } from '../_components/AccountBadge'
+import type { ColumnDefinition } from '@/app/shared/_components/table/DataTable'
+import { Currency } from '@/app/shared/_components/Currency'
+import type { Options } from '@/app/shared/_components/table/DataTableColumnBuilders'
+import style from '@/app/shared/_components/table/DataTableColumnBuilder.module.css'
 
 export function accountColumn(key: string, accounts: Account[], period: Period, options?: Options<string> & { tabIndex?: number }): ColumnDefinition<string> {
   return {
-    key,
-    header: options?.header ?? key,
     cell:
       options?.cell ??
       (value => {
@@ -25,21 +22,23 @@ export function accountColumn(key: string, accounts: Account[], period: Period, 
           />
         )
       }),
-    sort: options?.sort === false ? undefined : (a: string, b: string) => a.localeCompare(b),
-    search: (value, searchTerm) => value.toLowerCase().startsWith(searchTerm.toLowerCase()),
-    style: options?.style,
     className: `${style.center} ${options?.className ?? ''}`,
+    header: options?.header ?? key,
+    key,
+    search: (value, searchTerm) => value.toLowerCase().startsWith(searchTerm.toLowerCase()),
+    sort: options?.sort === false ? undefined : (a: string, b: string) => a.localeCompare(b),
+    style: options?.style,
   }
 }
 
 export function currencyColumn(key: string, options?: Options<number>): ColumnDefinition<number> {
   return {
-    key,
-    header: options?.header ?? key,
     cell: options?.cell ?? ((value: number) => <Currency amount={value} />),
-    sort: options?.sort === false ? undefined : (a: number, b: number) => Math.abs(a) - Math.abs(b),
-    search: (value, searchTerm) => value.toString().startsWith(searchTerm.toLowerCase()),
-    style: options?.style,
     className: `${style.right} ${options?.className ?? ''}`,
+    header: options?.header ?? key,
+    key,
+    search: (value, searchTerm) => value.toString().startsWith(searchTerm.toLowerCase()),
+    sort: options?.sort === false ? undefined : (a: number, b: number) => Math.abs(a) - Math.abs(b),
+    style: options?.style,
   }
 }

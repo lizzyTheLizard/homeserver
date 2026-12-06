@@ -1,8 +1,8 @@
-import { spawn } from 'node:child_process'
 import { accessSync, constants, mkdirSync } from 'node:fs'
 import { readdir, rm, stat } from 'node:fs/promises'
-import path from 'node:path'
 import type { AppConfig } from './config'
+import path from 'node:path'
+import { spawn } from 'node:child_process'
 import { uploadToOneDrive } from './onedrive'
 
 const BACKUP_FILE_PATTERN = /^homeserver-prod-.*\.dump$/
@@ -36,7 +36,7 @@ export async function runBackup(config: AppConfig): Promise<BackupResult> {
     await rm(file, { force: true })
     throw error
   }
-  const size = (await stat(file)).size
+  const { size } = await stat(file)
   console.info(`Backup created: ${(size / BYTES_PER_MEBIBYTE).toFixed(1)} MiB`)
 
   // A failed upload keeps the local dump, and the old dumps are only deleted after a successful upload

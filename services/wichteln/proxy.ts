@@ -6,7 +6,7 @@ import { getConfig } from '@/lib/config'
  * configuration the app answers 503 instead of rendering with defaults.
  * `/api/health` is excluded so it can report the specific failure.
  */
-export function proxy() {
+export function proxy(): NextResponse {
   try {
     getConfig()
     return NextResponse.next()

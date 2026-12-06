@@ -1,7 +1,7 @@
 'use client'
 
-import { z } from 'zod'
 import type { ChatState } from '@/app/shared/_components/chat/AiChatState'
+import { z } from 'zod'
 
 export type { ChatState } from '@/app/shared/_components/chat/AiChatState'
 
@@ -40,13 +40,13 @@ export class AiChatConnection {
 
   public start() {
     this.onStateChange({ type: 'connecting' })
-    void this.run({ type: 'start', initialContext: this.initialContext })
+    void this.run({ initialContext: this.initialContext, type: 'start' })
   }
 
   public sendMessage(message: string) {
     if (!this.#conversationId) return
-    this.onStateChange({ type: 'waiting-for-response', stalled: false })
-    void this.run({ type: 'message', uuid: this.#conversationId, message })
+    this.onStateChange({ stalled: false, type: 'waiting-for-response' })
+    void this.run({ message, type: 'message', uuid: this.#conversationId })
   }
 
   public terminate() {
@@ -62,9 +62,9 @@ export class AiChatConnection {
     this.clearStalledTimer(request.type === 'message')
     try {
       const response = await fetch(CHAT_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(request),
+        headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
         signal: this.#abort.signal,
       })
       if (response.status === GONE) return this.onGone()
@@ -107,13 +107,13 @@ export class AiChatConnection {
   private onStreamResponse(chunk: string) {
     this.#messageBuffer += chunk
     this.onIncomingMessageChange(this.#messageBuffer)
-    this.onStateChange({ type: 'waiting-for-response', stalled: false })
+    this.onStateChange({ stalled: false, type: 'waiting-for-response' })
   }
 
   private onToolCall() {
     this.#messageBuffer = ''
     this.onIncomingMessageChange(this.#messageBuffer)
-    this.onStateChange({ type: 'waiting-for-response', stalled: false })
+    this.onStateChange({ stalled: false, type: 'waiting-for-response' })
   }
 
   private onFinishedResponse() {
@@ -150,16 +150,16 @@ export class AiChatConnection {
     this.#stallTimer = undefined
     if (!restart) return
     this.#stallTimer = setTimeout(() => {
-      this.onStateChange({ type: 'waiting-for-response', stalled: true })
+      this.onStateChange({ stalled: true, type: 'waiting-for-response' })
     }, STALL_TIMEOUT_MS)
   }
 }
 
 const eventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('initialized'), uuid: z.string() }),
-  z.object({ type: z.literal('stream_response'), chunk: z.string() }),
+  z.object({ chunk: z.string(), type: z.literal('stream_response') }),
   z.object({ type: z.literal('tool_call') }),
   z.object({ type: z.literal('finished_response') }),
-  z.object({ type: z.literal('got_actions'), actions: z.array(z.string()) }),
-  z.object({ type: z.literal('error'), message: z.string() }),
+  z.object({ actions: z.array(z.string()), type: z.literal('got_actions') }),
+  z.object({ message: z.string(), type: z.literal('error') }),
 ])

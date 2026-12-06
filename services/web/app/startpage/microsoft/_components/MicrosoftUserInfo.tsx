@@ -1,12 +1,12 @@
 'use client'
-import { useState } from 'react'
-import { LoadingSpinner } from '@/app/shared/_components/LoadingSpinner'
-import { Button } from '@/app/shared/_components/form/Button'
-import { ActionButton } from '@/app/shared/_components/ActionButton'
 import { connectMicrosoft, disconnectMicrosoft } from '../server'
-import { useSearchParams } from 'next/navigation'
-import styles from './MicrosoftUserInfo.module.css'
+import { ActionButton } from '@/app/shared/_components/ActionButton'
+import { Button } from '@/app/shared/_components/form/Button'
+import { LoadingSpinner } from '@/app/shared/_components/LoadingSpinner'
 import type { MicrosoftUserInfo } from '@/app/startpage/microsoft/_external/types'
+import styles from './MicrosoftUserInfo.module.css'
+import { useSearchParams } from 'next/navigation'
+import { useState } from 'react'
 
 interface MicrosoftUserInfoParam {
   connected: boolean
@@ -52,13 +52,7 @@ export function MicrosoftUserInfo({ connected, userInfo }: MicrosoftUserInfoPara
           Connect your Microsoft account to access Outlook emails, search your archive, and send messages from the AI assistant.
         </p>
         {error && <div className={styles.error}>{error}</div>}
-        <Button
-          onClick={() => {
-            void handleConnect()
-          }}
-          type="button"
-          className={styles.button}
-        >
+        <Button onClick={() => handleConnect()} type="button" className={styles.button}>
           Connect Microsoft Account
         </Button>
       </div>

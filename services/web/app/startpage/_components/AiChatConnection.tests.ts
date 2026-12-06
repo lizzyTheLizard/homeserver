@@ -1,6 +1,5 @@
+import { AiChatConnection, type ChatState } from './AiChatConnection'
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { AiChatConnection } from './AiChatConnection'
-import type { ChatState } from './AiChatConnection'
 
 const originalFetch = globalThis.fetch
 afterEach(() => {
@@ -31,15 +30,15 @@ function setup(...responses: Response[]) {
   connection.onNewMessage = m => messages.push(m)
   connection.onStateChange = s => states.push(s)
   connection.onNewActions = a => actions.push(a)
-  return { connection, messages, states, actions, fetchMock }
+  return { actions, connection, fetchMock, messages, states }
 }
 
 const opening = [
   JSON.stringify({ type: 'initialized', uuid: 'u1' }),
-  JSON.stringify({ type: 'stream_response', chunk: 'Good ' }),
-  JSON.stringify({ type: 'stream_response', chunk: 'morning' }),
+  JSON.stringify({ chunk: 'Good ', type: 'stream_response' }),
+  JSON.stringify({ chunk: 'morning', type: 'stream_response' }),
   JSON.stringify({ type: 'finished_response' }),
-  JSON.stringify({ type: 'got_actions', actions: ['Go'] }),
+  JSON.stringify({ actions: ['Go'], type: 'got_actions' }),
 ]
 
 describe('AiChatConnection', () => {
@@ -53,20 +52,20 @@ describe('AiChatConnection', () => {
 
   test('a message is posted with the conversation identifier', async () => {
     const answer = [
-      JSON.stringify({ type: 'stream_response', chunk: 'Hi' }),
+      JSON.stringify({ chunk: 'Hi', type: 'stream_response' }),
       JSON.stringify({ type: 'finished_response' }),
-      JSON.stringify({ type: 'got_actions', actions: [] }),
+      JSON.stringify({ actions: [], type: 'got_actions' }),
     ]
     const { connection, messages, fetchMock, states } = setup(streamOf(opening), streamOf(answer))
     connection.start()
     await vi.waitFor(() => expect(states.at(-1)).toEqual({ type: 'ready' }))
     connection.sendMessage('hello')
     await vi.waitFor(() => expect(messages).toEqual(['Good morning', 'Hi']))
-    expect(JSON.parse(fetchMock.mock.calls[1][1].body as string)).toEqual({ type: 'message', uuid: 'u1', message: 'hello' })
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body as string)).toEqual({ message: 'hello', type: 'message', uuid: 'u1' })
   })
 
   test('an interrupted answer is reported and the chat is usable again', async () => {
-    const { connection, messages, states } = setup(streamOf(opening), streamOf([JSON.stringify({ type: 'stream_response', chunk: 'Par' })]))
+    const { connection, messages, states } = setup(streamOf(opening), streamOf([JSON.stringify({ chunk: 'Par', type: 'stream_response' })]))
     connection.start()
     await vi.waitFor(() => expect(states.at(-1)).toEqual({ type: 'ready' }))
     connection.sendMessage('hello')
@@ -85,7 +84,7 @@ describe('AiChatConnection', () => {
 
   test('terminate aborts the request without reporting an error', async () => {
     globalThis.fetch = vi.fn(
-      (_url: unknown, init?: RequestInit) =>
+      async (_url: unknown, init?: RequestInit) =>
         new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))),
     ) as typeof fetch
     const connection = new AiChatConnection({ location: { lat: 1, lon: 2 } })

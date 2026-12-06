@@ -14,17 +14,17 @@ export interface AppConfig {
 
 export function getConfig(): AppConfig {
   return {
-    dbConnectionString: required('DB_CONNECTION_STRING'),
     backupDir: process.env.BACKUP_DIR ?? '/backup',
+    brevoApiKey: required('BREVO_API_KEY', 'never-sends-in-dev'),
+    dbConnectionString: required('DB_CONNECTION_STRING'),
+    mailFrom: required('MAIL_FROM', 'backup@example.com'),
+    mailOnSuccess: parseSwitch(process.env.BACKUP_MAIL_ON_SUCCESS, true),
+    mailTo: process.env.BACKUP_MAIL_TO || 'matthias.graf@gutschi.site',
+    microsoftGraphApplicationId: required('MICROSOFT_GRAPH_APPLICATION_ID', 'never-uploads-in-dev'),
+    onedriveBackupFolder: required('ONEDRIVE_BACKUP_FOLDER', 'never-uploads-in-dev'),
+    onedriveRefreshToken: required('ONEDRIVE_REFRESH_TOKEN', 'never-uploads-in-dev'),
     retentionDays: parseDays(required('RETENTION_DAYS', '31')),
     schedule: required('BACKUP_SCHEDULE', '0 3 * * *'),
-    microsoftGraphApplicationId: required('MICROSOFT_GRAPH_APPLICATION_ID', 'never-uploads-in-dev'),
-    onedriveRefreshToken: required('ONEDRIVE_REFRESH_TOKEN', 'never-uploads-in-dev'),
-    onedriveBackupFolder: required('ONEDRIVE_BACKUP_FOLDER', 'never-uploads-in-dev'),
-    brevoApiKey: required('BREVO_API_KEY', 'never-sends-in-dev'),
-    mailFrom: required('MAIL_FROM', 'backup@example.com'),
-    mailTo: process.env.BACKUP_MAIL_TO || 'matthias.graf@gutschi.site',
-    mailOnSuccess: parseSwitch(process.env.BACKUP_MAIL_ON_SUCCESS, true),
   }
 }
 
