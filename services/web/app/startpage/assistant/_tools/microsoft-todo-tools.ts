@@ -1,7 +1,7 @@
-import { getMicrosoftTodoWorker } from '@/app/startpage/microsoft/_external/todo';
-import type { MicrosoftTodoTask } from '@/app/startpage/microsoft/_external/todo';
-import { tool } from 'ai';
-import type { ToolSet } from 'ai';
+import { getMicrosoftTodoWorker } from '@/app/startpage/microsoft/_external/todo'
+import type { MicrosoftTodoTask } from '@/app/startpage/microsoft/_external/todo'
+import { tool } from 'ai'
+import type { ToolSet } from 'ai'
 import type { Temporal } from '@js-temporal/polyfill'
 import type { UserSession } from '@/app/shared/auth/session'
 import { toInstant } from '@/app/startpage/microsoft/_external/graph'

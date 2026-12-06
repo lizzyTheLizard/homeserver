@@ -1,6 +1,6 @@
 import * as client from 'openid-client'
-import { getSession } from './session';
-import type { CookieStore, UserSession } from './session';
+import { getSession } from './session'
+import type { CookieStore, UserSession } from './session'
 import { authenticationFailed } from '@/app/shared/_helper/BackendError'
 import { config } from '@/app/shared/config'
 import { findProjectsByOwner } from '@/app/cash/_data/Project'

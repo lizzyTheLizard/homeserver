@@ -1,8 +1,8 @@
 import * as oidc from 'openid-client'
-import { Client } from '@microsoft/microsoft-graph-client';
-import type { GraphRequest } from '@microsoft/microsoft-graph-client';
-import { getMicrosoftToken, setMicrosoftToken } from './data';
-import type { MicrosoftToken } from './data';
+import { Client } from '@microsoft/microsoft-graph-client'
+import type { GraphRequest } from '@microsoft/microsoft-graph-client'
+import { getMicrosoftToken, setMicrosoftToken } from './data'
+import type { MicrosoftToken } from './data'
 import { Mutex } from 'async-mutex'
 import { Temporal } from '@js-temporal/polyfill'
 import type { UserSession } from '@/app/shared/auth/session'

@@ -1,7 +1,7 @@
 'use client'
 
-import { Textarea } from '@/app/shared/_components/form/Textarea';
-import type { Selection } from '@/app/shared/_components/form/Textarea';
+import { Textarea } from '@/app/shared/_components/form/Textarea'
+import type { Selection } from '@/app/shared/_components/form/Textarea'
 import { editorStateReducer, initialState } from '../_helper/Editor.state'
 import { useCallback, useReducer, useState } from 'react'
 import { AiChatInput } from '@/app/shared/_components/chat/AiChatInput'

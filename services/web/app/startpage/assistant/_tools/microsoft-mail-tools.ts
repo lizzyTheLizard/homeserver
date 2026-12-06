@@ -1,5 +1,5 @@
-import { tool } from 'ai';
-import type { ToolSet } from 'ai';
+import { tool } from 'ai'
+import type { ToolSet } from 'ai'
 import type { UserSession } from '@/app/shared/auth/session'
 import { getMicrosoftMailWorker } from '@/app/startpage/microsoft/_external/mail'
 import { z } from 'zod/v4'

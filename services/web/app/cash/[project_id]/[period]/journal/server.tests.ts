@@ -1,9 +1,9 @@
 /* oxlint-disable typescript/no-explicit-any */
 /* oxlint-disable typescript/no-unsafe-assignment */
-import { createOrModifyAccount } from '@/app/cash/_data/Account';
-import type { AccountInput } from '@/app/cash/_data/Account';
-import { createOrModifyProject } from '@/app/cash/_data/Project';
-import type { ProjectInput } from '@/app/cash/_data/Project';
+import { createOrModifyAccount } from '@/app/cash/_data/Account'
+import type { AccountInput } from '@/app/cash/_data/Account'
+import { createOrModifyProject } from '@/app/cash/_data/Project'
+import type { ProjectInput } from '@/app/cash/_data/Project'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { deleteTransaction, loadAccountJournal, loadJournal, saveTransaction } from './server'
 import { nontransactional, transactional } from '@/app/shared/_external/db/access'

@@ -1,6 +1,6 @@
 'use client'
-import { useContext, useEffect, useRef, useState } from 'react';
-import type { PropsWithChildren } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react'
+import type { PropsWithChildren } from 'react'
 import type { ActionResponse } from '../../_helper/ActionResponse'
 import { Button } from '../form/Button'
 import { Icon } from '../Icon'

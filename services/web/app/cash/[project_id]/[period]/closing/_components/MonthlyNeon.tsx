@@ -1,9 +1,9 @@
 'use client'
 import type { Monthly, NeonTransaction } from '@/app/cash/_data/Monthly'
-import { addNeonTransactions } from '../server';
-import type { NeonTransactionInput } from '../server';
-import { useEffect, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
+import { addNeonTransactions } from '../server'
+import type { NeonTransactionInput } from '../server'
+import { useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import { dateColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
 import type { Account } from '@/app/cash/_data/Account'
 import { ActionButton } from '@/app/shared/_components/ActionButton'

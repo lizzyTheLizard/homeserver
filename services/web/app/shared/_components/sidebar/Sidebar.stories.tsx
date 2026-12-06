@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { useState } from 'react';
-import type { MouseEvent, ReactNode } from 'react';
+import { useState } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { Button } from '../form/Button'
 import { Sidebar } from './Sidebar'
 import { SidebarContainer } from './SidebarContainer'

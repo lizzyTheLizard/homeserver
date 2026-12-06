@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import { accountColumn, currencyColumn } from '@/app/cash/_helper/CashColumns'
 import { dateColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
 import type { Account } from '@/app/cash/_data/Account'

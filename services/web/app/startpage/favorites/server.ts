@@ -1,8 +1,8 @@
 'use server'
-import { toResponse } from '@/app/shared/_helper/ActionResponse';
-import type { ActionResponse } from '@/app/shared/_helper/ActionResponse';
-import { createOrModifyFavorite, findFavoritesByOwner, removeFavorite } from '@/app/startpage/_data/Favorite';
-import type { Favorite, FavoriteInput } from '@/app/startpage/_data/Favorite';
+import { toResponse } from '@/app/shared/_helper/ActionResponse'
+import type { ActionResponse } from '@/app/shared/_helper/ActionResponse'
+import { createOrModifyFavorite, findFavoritesByOwner, removeFavorite } from '@/app/startpage/_data/Favorite'
+import type { Favorite, FavoriteInput } from '@/app/startpage/_data/Favorite'
 import { nontransactional, transactional } from '@/app/shared/_external/db/access'
 import { validateObject, validateString } from '@/app/shared/_helper/validation'
 import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'

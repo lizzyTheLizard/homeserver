@@ -1,6 +1,6 @@
 'use client'
-import { chartKindForAccount, formatBalance, labelFor, niceTicks, prepareBalanceDeltas, prepareBalancePoints } from './BalanceChartHelpers';
-import type { BalancePoint } from './BalanceChartHelpers';
+import { chartKindForAccount, formatBalance, labelFor, niceTicks, prepareBalanceDeltas, prepareBalancePoints } from './BalanceChartHelpers'
+import type { BalancePoint } from './BalanceChartHelpers'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from 'recharts'
 import type { AccountTransaction } from '@/app/cash/_data/AccountTransaction'
 import type { AccountType } from '@/app/cash/_data/AccountType'

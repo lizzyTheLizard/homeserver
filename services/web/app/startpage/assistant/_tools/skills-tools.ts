@@ -1,5 +1,5 @@
-import { tool } from 'ai';
-import type { ToolSet } from 'ai';
+import { tool } from 'ai'
+import type { ToolSet } from 'ai'
 import fs from 'fs'
 import { join } from 'path'
 import { logger } from '@/app/shared/logger'

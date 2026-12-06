@@ -1,9 +1,9 @@
-import { createOrModifyAccount } from '@/app/cash/_data/Account';
-import type { AccountInput } from '@/app/cash/_data/Account';
-import { all } from '@/app/cash/_helper/Period';
-import type { Period } from '@/app/cash/_helper/Period';
-import { createOrModifyProject } from '@/app/cash/_data/Project';
-import type { ProjectInput } from '@/app/cash/_data/Project';
+import { createOrModifyAccount } from '@/app/cash/_data/Account'
+import type { AccountInput } from '@/app/cash/_data/Account'
+import { all } from '@/app/cash/_helper/Period'
+import type { Period } from '@/app/cash/_helper/Period'
+import { createOrModifyProject } from '@/app/cash/_data/Project'
+import type { ProjectInput } from '@/app/cash/_data/Project'
 import { close, loadReports, reopen } from './server'
 import { createClosing, findAllClosingsByAccount, findLastClosing } from '@/app/cash/_data/Closing'
 import { describe, expect, test, vi } from 'vitest'

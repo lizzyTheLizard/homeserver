@@ -1,6 +1,6 @@
 'use server'
-import { createOrModifyProject, findAllProjects, removeProjectAsAdmin } from '@/app/cash/_data/Project';
-import type { ProjectInput } from '@/app/cash/_data/Project';
+import { createOrModifyProject, findAllProjects, removeProjectAsAdmin } from '@/app/cash/_data/Project'
+import type { ProjectInput } from '@/app/cash/_data/Project'
 import { nontransactional, transactional } from '@/app/shared/_external/db/access'
 import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
 import { logEvent } from '@/app/shared/_data/Event'

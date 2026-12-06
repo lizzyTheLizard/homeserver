@@ -1,11 +1,11 @@
 'use server'
 
-import { toResponse } from '@/app/shared/_helper/ActionResponse';
-import type { ActionResponse } from '@/app/shared/_helper/ActionResponse';
-import { createOrModifyProfile, findProfilesByOwner, removeProfile } from '../_data/Profile';
-import type { Profile, ProfileInput } from '../_data/Profile';
-import { createOrModifyTemplate, findTemplatesByOwner, removeTemplate } from '../_data/Template';
-import type { Template, TemplateInput } from '../_data/Template';
+import { toResponse } from '@/app/shared/_helper/ActionResponse'
+import type { ActionResponse } from '@/app/shared/_helper/ActionResponse'
+import { createOrModifyProfile, findProfilesByOwner, removeProfile } from '../_data/Profile'
+import type { Profile, ProfileInput } from '../_data/Profile'
+import { createOrModifyTemplate, findTemplatesByOwner, removeTemplate } from '../_data/Template'
+import type { Template, TemplateInput } from '../_data/Template'
 import { nontransactional, transactional } from '@/app/shared/_external/db/access'
 import { validateObject, validateString } from '@/app/shared/_helper/validation'
 import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'

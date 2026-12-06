@@ -1,7 +1,7 @@
-import { isCreditAccount, isSummationAccount } from '@/app/cash/_data/AccountType';
-import type { AccountType } from '@/app/cash/_data/AccountType';
-import { startDate } from '@/app/cash/_helper/Period';
-import type { Period } from '@/app/cash/_helper/Period';
+import { isCreditAccount, isSummationAccount } from '@/app/cash/_data/AccountType'
+import type { AccountType } from '@/app/cash/_data/AccountType'
+import { startDate } from '@/app/cash/_helper/Period'
+import type { Period } from '@/app/cash/_helper/Period'
 import { config } from '@/app/shared/config'
 
 export interface BalancePoint {

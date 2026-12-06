@@ -1,5 +1,5 @@
-import { removeNull } from '@/app/shared/_external/db/access';
-import type { Entity, Queryable } from '@/app/shared/_external/db/access';
+import { removeNull } from '@/app/shared/_external/db/access'
+import type { Entity, Queryable } from '@/app/shared/_external/db/access'
 import { invalidInput } from '../../shared/_helper/BackendError'
 import { logger } from '@/app/shared/logger'
 

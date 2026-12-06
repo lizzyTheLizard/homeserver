@@ -1,6 +1,6 @@
 'use server'
-import { findDiscussionByOwner } from '../_data/Discussion';
-import type { Discussion } from '../_data/Discussion';
+import { findDiscussionByOwner } from '../_data/Discussion'
+import type { Discussion } from '../_data/Discussion'
 import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
 import { nontransactional } from '@/app/shared/_external/db/access'
 

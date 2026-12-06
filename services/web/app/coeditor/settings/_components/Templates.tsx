@@ -1,6 +1,6 @@
 'use client'
-import { useState } from 'react';
-import type { ReactNode } from 'react';
+import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { deleteTemplate, saveTemplate } from '../server'
 import { ActionButton } from '@/app/shared/_components/ActionButton'
 import { DataTable } from '@/app/shared/_components/table/DataTable'
