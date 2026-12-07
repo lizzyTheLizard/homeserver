@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines cash closing: the monthly closings that lock a period, how profit is carried to the capital account, how a period is reopened, and the monthly closing workflow driven from the closing page.
+Defines cash closing: the closings that lock a period, how profit is carried to the capital account, how a period is reopened, and the monthly closing workflow driven from the closing page.
 
 ## Requirements
 
@@ -29,9 +29,9 @@ Reopening a period SHALL remove every closing dated on or after the last day of 
 - **WHEN** a period with no closings is reopened
 - **THEN** nothing is changed
 
-### Requirement: The monthly closing workflow steps through its states
+### Requirement: The monthly closing page steps through the workflow states
 
-The closing page SHALL drive a monthly closing through the states Neon, Neon check, Credit card check, Shared check, Shared and Finished in that order: importing the Neon export moves it on from Neon, confirming moves each check state on, and saving the shared categories finishes it. A transition from a state that does not permit it SHALL be rejected.
+The closing page SHALL drive a monthly closing through the states Neon, Neon check, Credit card check, Shared check, Shared and Finished in that order: confirming moves each check state on and saving the shared categories finishes it. A transition from a state that does not permit it SHALL be rejected.
 
 #### Scenario: Workflow advances state by state
 
@@ -48,11 +48,6 @@ The closing page SHALL drive a monthly closing through the states Neon, Neon che
 - **WHEN** the period already has a closing that reaches its last day and the monthly closing is not finished
 - **THEN** the page reports that the period is already closed
 
-#### Scenario: Closing page rejects a non-monthly period
-
-- **WHEN** the addressed period is not a single month
-- **THEN** the page reports that the period is not a valid monthly period
-
 ### Requirement: The monthly workflow imports Neon transactions from a CSV file
 
 The monthly closing SHALL accept a semicolon-separated CSV export with a header row of Date and Amount, plus optional Description and Subject, dated `YYYY-MM-DD` with amounts having at most two decimals, store its rows, and once the user has assigned accounts create the transactions of the assigned rows and one transaction for the total of the unassigned rows.
@@ -60,12 +55,12 @@ The monthly closing SHALL accept a semicolon-separated CSV export with a header 
 #### Scenario: Confirmed rows become transactions
 
 - **WHEN** the user imports the Neon export and assigns accounts to its rows
-- **THEN** one transaction per assigned row is created between the Neon account and the assigned account
+- **THEN** one transaction per assigned row is created between the Neon account (chosen when the monthly closing is set up) and the assigned account
 
 #### Scenario: Unassigned rows become a remaining transaction
 
 - **WHEN** some imported rows are not assigned to an account
-- **THEN** a transaction for their total is booked between the Neon account and the remaining account, dated the period's last day
+- **THEN** a transaction for their total is booked between the Neon account and the remaining account (also chosen when the monthly closing is set up), dated the period's last day
 
 #### Scenario: Malformed CSV is rejected
 
@@ -75,7 +70,7 @@ The monthly closing SHALL accept a semicolon-separated CSV export with a header 
 #### Scenario: Neon dates must lie inside the period
 
 - **WHEN** an imported Neon date lies outside the addressed month
-- **THEN** the initialization is rejected
+- **THEN** the import is rejected
 
 ### Requirement: Shared transactions are categorised before the monthly closing finishes
 
@@ -117,7 +112,12 @@ Closing a period SHALL write one closing per month, from the month after the pro
 
 ### Requirement: Only a single month or year can be closed or reopened
 
-Closing or reopening a period SHALL be possible only for a single month or a single year.
+Closing or reopening a period SHALL be possible only for a single month or a single year; the monthly closing page SHALL accept only a single month.
+
+#### Scenario: Closing page rejects a non-monthly period
+
+- **WHEN** the addressed period of the monthly closing page is not a single month
+- **THEN** the page reports that the period is not a valid monthly period
 
 #### Scenario: A period that cannot be closed fails
 

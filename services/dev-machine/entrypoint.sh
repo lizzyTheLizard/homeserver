@@ -54,7 +54,7 @@ if [ ! -f "${CONFIG_FILE}" ]; then
 fi
 chmod 600 "${SSH_DIR}"/id_* 2>/dev/null || true
 chmod 600 "${SSH_DIR}/config" 2>/dev/null || true
-chmod 600 "${SHH_DIR}/known_hosts" 2>/dev/null || true
+chmod 600 "${SSH_DIR}/known_hosts" 2>/dev/null || true
 chmod 644 "${SSH_DIR}"/*.pub 2>/dev/null || true
 
 # 4. GitHub bootstrap: verify GitHub SSH access, then clone the repository on

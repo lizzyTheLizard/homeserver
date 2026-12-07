@@ -47,7 +47,7 @@ The app SHALL show the administrator a list of every account and SHALL let the a
 #### Scenario: Account list shows all accounts
 
 - **WHEN** the administrator opens the account list
-- **THEN** the app lists every account by name, ordered by name ignoring case, together with the names of the groups the account belongs to, and shows no wish text and no password
+- **THEN** the app lists every account by name, ordered by name ignoring case, together with the names of the groups the account belongs to, and shows no wish text
 
 #### Scenario: Account without a group is listed
 
@@ -61,7 +61,7 @@ The app SHALL show the administrator a list of every account and SHALL let the a
 
 #### Scenario: Account list is reachable from the administrator area
 
-- **WHEN** the administrator opens the administrator overview
+- **WHEN** the administrator opens the administrator area
 - **THEN** the app offers a link to the account list
 
 #### Scenario: Account list is only for the administrator
@@ -69,19 +69,19 @@ The app SHALL show the administrator a list of every account and SHALL let the a
 - **WHEN** a visitor who is not signed in as administrator opens the account list or triggers a reset from it
 - **THEN** the app shows no account data and resets no password
 
-### Requirement: Participants sign in with one account for all their groups
+### Requirement: Participants sign in with one account and reach only their own groups
 
-The app SHALL authenticate a participant by account name (ignoring case) and password, both on the start page and on any group's invite page, and SHALL issue a signed session cookie for the account that ends on logout or after 60 days. The session SHALL give access only to groups the account is a member of. After sign-in the start page SHALL show an overview of the participating groups, then the owned groups, and a form to create a group.
+The app SHALL authenticate a participant by account name (ignoring case) and password, both on the start page and on any group's invite page, and SHALL issue a signed session cookie for the account that ends on logout or after 60 days. The session SHALL give access only to groups the account is a member of.
 
 #### Scenario: Sign-in on the start page
 
 - **WHEN** a visitor submits on the start page a name and password that match an account
-- **THEN** the app signs them in and continues as described for the group overview
+- **THEN** the app signs them in and opens their group overview
 
 #### Scenario: Sign-in on an invite page
 
 - **WHEN** a visitor submits on a group's invite page a name and password that match an account
-- **THEN** the app signs them in and continues as described for joining through an invite link
+- **THEN** the app signs them in and continues as described for joining through the invite link
 
 #### Scenario: Name is matched ignoring case
 
@@ -113,15 +113,14 @@ The app SHALL authenticate a participant by account name (ignoring case) and pas
 - **WHEN** a signed-in participant has been removed from a group
 - **THEN** the app no longer opens that group for them, and their other groups stay reachable
 
-#### Scenario: Exactly one group
+### Requirement: The start page shows the participant's groups
 
-- **WHEN** a signed-in participant whose account belongs to exactly one group opens the start page or signs in there
-- **THEN** the app shows the overview, not that group's page, and choosing the group's name opens its page
+After sign-in the start page SHALL show the group overview: the groups the participant takes part in, then the groups they own, and a form to create a group.
 
-#### Scenario: Several groups
+#### Scenario: Participating groups are listed
 
-- **WHEN** a signed-in participant whose account belongs to several groups opens the start page or signs in there
-- **THEN** the app shows an overview that lists each participating group by name, and choosing a name opens that group's page
+- **WHEN** a signed-in participant whose account belongs to one or several groups opens the start page or signs in there
+- **THEN** the group overview lists each participating group by name, and choosing a name opens that group's page
 
 #### Scenario: Owned groups
 
@@ -136,7 +135,7 @@ The app SHALL authenticate a participant by account name (ignoring case) and pas
 #### Scenario: No group
 
 - **WHEN** a signed-in participant whose account belongs to no group and owns none opens the start page or signs in there
-- **THEN** the app shows an overview with empty lists that tells them to join a group through an invite link or to create a group, and offers the form to create a group
+- **THEN** the group overview shows empty lists and tells them to join a group through an invite link or to create a group
 
 #### Scenario: Create form is always offered
 
@@ -197,6 +196,25 @@ The app SHALL add a signed-in account that opens a group's invite link, or signs
 - **WHEN** a visitor tries to register after the group's selection phase has started
 - **THEN** the app refuses the registration, creates no account and still offers sign-in to existing participants
 
+### Requirement: Invite links are readable and hard to guess
+
+The app SHALL give every group an invite link made of a readable lowercase ASCII form of the group name and a random suffix, so that the link cannot be guessed from the name and stays unchanged for the life of the group.
+
+#### Scenario: Link contains the group name
+
+- **WHEN** a group named "Team Weihnachten 2026" is created
+- **THEN** its invite link starts with "team-weihnachten-2026-" followed by a random suffix
+
+#### Scenario: Name without usable characters
+
+- **WHEN** a group name contains no letters or digits
+- **THEN** the invite link starts with "gruppe-" followed by a random suffix
+
+#### Scenario: Same name, different links
+
+- **WHEN** two groups are created with the same name
+- **THEN** their invite links differ
+
 ### Requirement: Participants change their own password
 
 The app SHALL let a signed-in participant set a new password for their account by entering it twice, without asking for the current password, with the same length rules as registration.
@@ -213,16 +231,16 @@ The app SHALL let a signed-in participant set a new password for their account b
 
 ### Requirement: A reset password must be changed on the next sign-in
 
-The app SHALL let an account whose password the administrator reset sign in with the generated password, and SHALL then allow nothing but changing the password until the participant has set a new one.
+The app SHALL let an account whose password the administrator reset sign in with the generated password, and SHALL then allow nothing but changing the password until the participant has set a new one. The sign-in SHALL then continue to the start page, an invite page, a group page or a group management page it would have led to, and to the start page for any other target.
 
 #### Scenario: Sign-in with a reset password
 
 - **WHEN** a participant signs in with the password generated by an administrator reset
-- **THEN** the app opens the change-password page instead of a group or the overview
+- **THEN** the app opens the change-password page instead of a group or the group overview
 
 #### Scenario: Other pages are blocked until the change
 
-- **WHEN** a participant who must change their password opens a group page, a management page, the overview or an invite link, or submits a wish, a selection, a group name or a management action
+- **WHEN** a participant who must change their password opens a group page, a management page, the group overview or an invite link, or submits a wish, a selection, a group name or a management action
 - **THEN** the app performs nothing else and sends them to the change-password page
 
 #### Scenario: Change completes the sign-in
@@ -230,14 +248,14 @@ The app SHALL let an account whose password the administrator reset sign in with
 - **WHEN** a participant who must change their password sets a valid new password
 - **THEN** the account no longer has to change its password, and the app continues to where the sign-in would have led, the group of the invite link or their group overview
 
-### Requirement: Participant passwords are never stored or shown in readable form
+#### Scenario: Foreign continuation target is ignored
 
-The app SHALL store account passwords only as salted one-way hashes, SHALL verify sign-ins against the hash, and SHALL NOT display a password anywhere except the newly generated password shown once to the administrator after a reset.
+- **WHEN** the continuation target of a forced password change is an external address or any path other than the pages named above
+- **THEN** the app continues to the start page
 
-#### Scenario: Stored password is not readable
+### Requirement: Passwords are never stored or shown readable
 
-- **WHEN** an account is registered, its password is changed or its password is reset
-- **THEN** the database holds only a salted hash of the password, and two accounts with the same password have different stored values
+The app SHALL NOT store or display an account password in readable form, except the newly generated password shown once to the administrator after a reset.
 
 #### Scenario: Reset password is shown only once
 
@@ -246,12 +264,12 @@ The app SHALL store account passwords only as salted one-way hashes, SHALL verif
 
 ### Requirement: Group managers see progress, never wish contents
 
-The app SHALL show the administrator and the owner of a group, per group, only the participant names and whether each participant has submitted a wish or made a selection, and SHALL NOT show wish titles, wish descriptions or participant passwords.
+The app SHALL show the administrator and the owner of a group, per group, only the participant names and whether each participant has submitted a wish or made a selection, and SHALL NOT show wish titles or wish descriptions.
 
 #### Scenario: Progress is shown without wishes
 
 - **WHEN** the administrator or the owner opens a group's management page
-- **THEN** the app shows each participant and whether their wish or selection is done, and shows no wish text and no password
+- **THEN** the app shows each participant and whether their wish or selection is done, and shows no wish text
 
 ### Requirement: Wishes are collected during the wish phase
 
@@ -329,19 +347,14 @@ The selection page SHALL show only wish titles and descriptions and SHALL NOT re
 - **WHEN** a participant views the selectable wishes
 - **THEN** no participant name or other owner identifier is shown next to a wish
 
-### Requirement: Application state is persisted in PostgreSQL
+### Requirement: Concurrent changes stay consistent
 
-The app SHALL store every account, group, membership, wish and selection in its PostgreSQL database.
-
-#### Scenario: State survives a redeploy
-
-- **WHEN** the service's container is re-created or redeployed
-- **THEN** all accounts, groups, memberships, wishes and selections are still available
+The app SHALL apply concurrent changes by different participants without losing one of them and without assigning the same wish twice.
 
 #### Scenario: Concurrent writes stay consistent
 
 - **WHEN** two participants change their wishes or choose a wish at the same time
-- **THEN** the app applies the changes without losing one of them and without assigning the same wish twice
+- **THEN** the app applies both changes without losing one of them and without assigning the same wish twice
 
 ### Requirement: Participants create groups and own them
 
@@ -351,6 +364,11 @@ The app SHALL let every signed-in participant create a group from a group name a
 
 - **WHEN** a signed-in participant submits a group name on the start page
 - **THEN** the group is created in the wish phase with no participants, the account is its owner, and the app opens the group's management page showing its invite link
+
+#### Scenario: Group without a name is rejected
+
+- **WHEN** a signed-in participant submits an empty group name
+- **THEN** the app reports the problem and creates nothing
 
 #### Scenario: Owner is not a participant by default
 
@@ -420,43 +438,10 @@ The app SHALL let the administrator assign any existing account as the owner of 
 
 #### Scenario: Group list shows the owner
 
-- **WHEN** the administrator opens the group overview or a group's management page
+- **WHEN** the administrator opens the group list or a group's management page
 - **THEN** the app shows each group's owner by account name, or marks the group as without an owner
 
 #### Scenario: Owner assignment is only for the administrator
 
 - **WHEN** a visitor who is not signed in as administrator, including the group's owner, triggers the assignment of an owner
 - **THEN** the app changes no owner
-
-### Requirement: Invite links are readable and hard to guess
-
-The app SHALL give every group an invite link made of a readable lowercase ASCII form of the group name and a random suffix, so that the link cannot be guessed from the name and stays unchanged for the life of the group.
-
-#### Scenario: Link contains the group name
-
-- **WHEN** a group named "Team Weihnachten 2026" is created
-- **THEN** its invite link starts with "team-weihnachten-2026-" followed by a random suffix
-
-#### Scenario: Name without usable characters
-
-- **WHEN** a group name contains no letters or digits
-- **THEN** the invite link starts with "gruppe-" followed by a random suffix
-
-#### Scenario: Same name, different links
-
-- **WHEN** two groups are created with the same name
-- **THEN** their invite links differ
-
-### Requirement: A forced password change continues only to pages of the app
-
-The app SHALL, after a forced password change, continue only to the start page, an invite page, a group page or a group management page, and SHALL send the participant to the start page for any other target.
-
-#### Scenario: Continue to an allowed page
-
-- **WHEN** a participant completes a forced password change that was triggered from a group page, a management page or an invite page
-- **THEN** the app continues to that page
-
-#### Scenario: Foreign target is ignored
-
-- **WHEN** the continuation target is an external address or any path other than the allowed pages
-- **THEN** the app continues to the start page

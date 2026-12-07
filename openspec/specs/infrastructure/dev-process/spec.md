@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how changes to this repository are made: the spec-driven OpenSpec lifecycle with one worktree, branch and change name, the commit and pull request format, and the archive and merge steps.
+Defines how changes to this repository are made: the spec-driven OpenSpec lifecycle with one worktree, branch and change name, the spec categories, the commit and pull request format, the archive and merge steps and the handling of failing checks.
 
 ## Requirements
 
@@ -45,7 +45,7 @@ The proposal SHALL derive the change name from the user request and SHALL stay c
 
 ### Requirement: Apply implements all tasks and ends with one commit and a draft pull request
 
-The apply step SHALL implement all tasks in order in one go without per-task commits or review stops (pausing only for a real blocker), run lint and tests of the affected packages and fix failures, then commit once and push so the user reviews the full diff on GitHub. It MUST NOT archive the change before the user asks.
+The apply step SHALL implement all tasks in order in one go without per-task commits or review stops (pausing only for a real blocker), run lint and tests of the affected packages and fix failures, then commit once and push so the user reviews the full diff on GitHub.
 
 #### Scenario: Apply ends with a pushed branch and a draft pull request
 
@@ -101,7 +101,7 @@ The archive step SHALL use the draft pull request from apply (stopping and telli
 
 ### Requirement: Failing checks are fixed only with the user's approval
 
-When a check fails after archive, the agent SHALL read the failing log and fix the cause in the working tree but MUST NOT commit or push the fix before showing the diff and getting the user's approval. A failure without a clear cause in the code SHALL be re-run once and reported if it fails again.
+When a check fails after archive, the agent SHALL read the failing log and fix the cause in the working tree but SHALL NOT commit or push the fix before showing the diff and getting the user's approval. A failure without a clear cause in the code SHALL be re-run once and reported if it fails again.
 
 #### Scenario: A check fails with a code cause
 
@@ -113,25 +113,11 @@ When a check fails after archive, the agent SHALL read the failing log and fix t
 - **WHEN** a failure has no clear cause in the code
 - **THEN** the agent re-runs it once and reports it if it fails again
 
-### Requirement: Generated OpenSpec skills are not edited by hand
+### Requirement: Specs live in the defined capability categories
 
-The generated `openspec-*` skills SHALL NOT be edited by hand.
-
-#### Scenario: Generated skills stay untouched
-
-- **WHEN** a skill under `.agents/skills/` needs to change
-- **THEN** it is regenerated with the OpenSpec CLI, not edited by hand
-
-### Requirement: Specs use only the defined capability categories
-
-Every capability under `openspec/specs/` SHALL live in a category listed in `openspec/specs/README.md`. New categories SHALL NOT be introduced without the user's explicit decision.
+Every capability under `openspec/specs/` SHALL live in a category listed in `openspec/specs/README.md`. A new category SHALL be introduced only by the user's explicit decision.
 
 #### Scenario: A new capability is proposed
 
 - **WHEN** a change adds a capability
 - **THEN** its path lies within a category listed in `openspec/specs/README.md`
-
-#### Scenario: A needed category does not exist
-
-- **WHEN** a behaviour fits none of the defined categories
-- **THEN** it is placed in the closest existing one and no new category is created without the user's explicit decision

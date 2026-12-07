@@ -39,9 +39,9 @@ The accounts page SHALL list the project's accounts ordered by name, including a
 - **WHEN** the user saves changes to an account of one of their projects
 - **THEN** the account is updated
 
-#### Scenario: Editing another user's account fails
+#### Scenario: Editing an account outside the addressed project fails
 
-- **WHEN** a save targets an account that does not belong to the user or not to the addressed project
+- **WHEN** a save targets an account that is not in the addressed project
 - **THEN** the save fails
 
 ### Requirement: Deleting an account deletes the entries that reference it
@@ -60,12 +60,7 @@ Deleting an account SHALL also remove the transactions, closings, ledger entries
 
 ### Requirement: Archived accounts are not offered for booking
 
-An archived account SHALL remain listed on the accounts page, and SHALL NOT be offered among the account choices when booking a transaction, importing a monthly closing and choosing the capital and profit accounts of a closing.
-
-#### Scenario: Archived account is listed
-
-- **WHEN** the accounts page renders the project's accounts
-- **THEN** archived accounts are shown
+An archived account SHALL NOT be offered among the account choices when booking a transaction, importing a monthly closing and choosing the capital and profit accounts of a closing.
 
 #### Scenario: Archived account is not offered
 

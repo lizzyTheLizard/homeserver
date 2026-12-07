@@ -22,6 +22,7 @@ test('the pipeline definition reports everything', () => {
   for (const path of [
     '.github/workflows/pull-request.yml',
     '.github/workflows/ci.yml',
+    '.github/workflows/renovate.yml',
     '.github/actions/setup/action.yml',
     '.github/scripts/detect-changes.mjs',
   ])

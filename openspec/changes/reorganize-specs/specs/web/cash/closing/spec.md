@@ -2,18 +2,36 @@
 
 ## ADDED Requirements
 
+### Requirement: The monthly closing page steps through the workflow states
+The closing page SHALL drive a monthly closing through the states Neon, Neon check, Credit card check, Shared check, Shared and Finished in that order: confirming moves each check state on and saving the shared categories finishes it. A transition from a state that does not permit it SHALL be rejected.
+
+#### Scenario: Workflow advances state by state
+
+- **WHEN** the user confirms a check step
+- **THEN** the monthly closing moves to the next state
+
+#### Scenario: Invalid transition is rejected
+
+- **WHEN** a check is confirmed from a state that is not a check state
+- **THEN** the request is rejected
+
+#### Scenario: Closing page reports an already closed period
+
+- **WHEN** the period already has a closing that reaches its last day and the monthly closing is not finished
+- **THEN** the page reports that the period is already closed
+
 ### Requirement: The monthly workflow imports Neon transactions from a CSV file
 The monthly closing SHALL accept a semicolon-separated CSV export with a header row of Date and Amount, plus optional Description and Subject, dated `YYYY-MM-DD` with amounts having at most two decimals, store its rows, and once the user has assigned accounts create the transactions of the assigned rows and one transaction for the total of the unassigned rows.
 
 #### Scenario: Confirmed rows become transactions
 
 - **WHEN** the user imports the Neon export and assigns accounts to its rows
-- **THEN** one transaction per assigned row is created between the Neon account and the assigned account
+- **THEN** one transaction per assigned row is created between the Neon account (chosen when the monthly closing is set up) and the assigned account
 
 #### Scenario: Unassigned rows become a remaining transaction
 
 - **WHEN** some imported rows are not assigned to an account
-- **THEN** a transaction for their total is booked between the Neon account and the remaining account, dated the period's last day
+- **THEN** a transaction for their total is booked between the Neon account and the remaining account (also chosen when the monthly closing is set up), dated the period's last day
 
 #### Scenario: Malformed CSV is rejected
 
@@ -23,7 +41,7 @@ The monthly closing SHALL accept a semicolon-separated CSV export with a header 
 #### Scenario: Neon dates must lie inside the period
 
 - **WHEN** an imported Neon date lies outside the addressed month
-- **THEN** the initialization is rejected
+- **THEN** the import is rejected
 
 ### Requirement: Closing a period writes a closing for each month
 Closing a period SHALL write one closing per month, from the month after the project's latest closing, or the month of the oldest transaction, or the period's first month when neither exists, through the period's last month. Each closing SHALL be dated the last day of its month and SHALL carry the month's profit, computed as income minus expense, against the chosen capital and profit accounts.
@@ -44,7 +62,12 @@ Closing a period SHALL write one closing per month, from the month after the pro
 - **THEN** the closings start with the month after the latest closing
 
 ### Requirement: Only a single month or year can be closed or reopened
-Closing or reopening a period SHALL be possible only for a single month or a single year.
+Closing or reopening a period SHALL be possible only for a single month or a single year; the monthly closing page SHALL accept only a single month.
+
+#### Scenario: Closing page rejects a non-monthly period
+
+- **WHEN** the addressed period of the monthly closing page is not a single month
+- **THEN** the page reports that the period is not a valid monthly period
 
 #### Scenario: A period that cannot be closed fails
 
@@ -52,29 +75,6 @@ Closing or reopening a period SHALL be possible only for a single month or a sin
 - **THEN** the action fails with an error and nothing is changed
 
 ## MODIFIED Requirements
-
-### Requirement: The monthly closing workflow steps through its states
-The closing page SHALL drive a monthly closing through the states Neon, Neon check, Credit card check, Shared check, Shared and Finished in that order: importing the Neon export moves it on from Neon, confirming moves each check state on, and saving the shared categories finishes it. A transition from a state that does not permit it SHALL be rejected.
-
-#### Scenario: Workflow advances state by state
-
-- **WHEN** the user confirms a check step
-- **THEN** the monthly closing moves to the next state
-
-#### Scenario: Invalid transition is rejected
-
-- **WHEN** a check is confirmed from a state that is not a check state
-- **THEN** the request is rejected
-
-#### Scenario: Closing page reports an already closed period
-
-- **WHEN** the period already has a closing that reaches its last day and the monthly closing is not finished
-- **THEN** the page reports that the period is already closed
-
-#### Scenario: Closing page rejects a non-monthly period
-
-- **WHEN** the addressed period is not a single month
-- **THEN** the page reports that the period is not a valid monthly period
 
 ### Requirement: Shared transactions are categorised before the monthly closing finishes
 The monthly closing SHALL let the user assign a category to each shared-account entry of the period before finishing, suggesting the categories "Vormonat", "Ferien", "Steuern" and "Alltag", SHALL require a category on every row before saving, and SHALL treat amounts categorised as "Vormonat" as a repayment of the shared account's prior balance.
@@ -105,6 +105,10 @@ The monthly closing SHALL let the user assign a category to each shared-account 
 **Migration**: Covered by the remaining requirements of this capability or no longer relevant.
 
 ### Requirement: Closing entries appear in the account journal as derived rows
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: The monthly closing workflow steps through its states
 **Reason**: Dropped or merged in the manual review.
 **Migration**: Covered by the remaining requirements of this capability or no longer relevant.
 

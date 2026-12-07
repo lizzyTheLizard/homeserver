@@ -34,7 +34,7 @@ The config page SHALL list the running instance's environment entries grouped in
 #### Scenario: Secret values are masked by default
 
 - **WHEN** the config page opens
-- **THEN** entries whose name contains PASSWORD, SECRET, KEY, TOKEN, CREDENTIAL or DB_CONNECTION_STRING (case-insensitive) show a mask instead of their value
+- **THEN** entries whose name suggests a secret (for example a password, key or token) show a mask instead of their value
 
 #### Scenario: Secrets can be revealed
 
@@ -52,7 +52,7 @@ The config page SHALL list the running instance's environment entries grouped in
 - **THEN** only entries whose name or value contains the text remain listed
 
 ### Requirement: Cash administration manages projects across all users
-The cash administration SHALL list every user's projects and SHALL let the administrator create, change and delete them, including assigning a project to a different owner by e-mail address; deleting a project SHALL also delete its accounts, transactions, ledger entries, closings and monthly closings.
+The cash administration SHALL list every user's projects and SHALL let the administrator create, change (name, owner and archived flag) and delete them, including assigning a project to a different owner by e-mail address; deleting a project SHALL also delete its accounts, transactions, ledger entries, closings and monthly closings.
 
 #### Scenario: All projects are listed
 

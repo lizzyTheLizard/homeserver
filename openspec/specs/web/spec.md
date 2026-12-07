@@ -8,7 +8,7 @@ Defines the web application as a whole: the Next.js application that serves ever
 
 ### Requirement: Only authenticated users are served
 
-Every request SHALL be authenticated before it is served, except for the paths under the authentication path, the health endpoint and the static, PWA and well-known paths. A request without a valid session SHALL be redirected to the identity provider's sign-in when it is a browser navigation and answered with an unauthorized response when it is an AJAX request.
+Every request SHALL be authenticated before it is served, except for the paths under the authentication path, the health endpoint (a ping path that answers without a session) and the static, PWA and well-known paths. A request without a valid session SHALL be redirected to the identity provider's sign-in when it is a browser navigation and answered with an unauthorized response when it is an AJAX request.
 
 #### Scenario: Unauthenticated browser request is redirected
 
@@ -58,6 +58,25 @@ The application SHALL record the applications a user may access in their session
 
 - **WHEN** the navigation renders
 - **THEN** only the applications the session carries are shown
+
+### Requirement: Each application offers its pages as header links
+
+The header SHALL show the signed-in user's applications and, for the current application, links to its pages: the start page offers Favorites, WhatsApp and Microsoft, CoEditor offers Editor, Settings and History, the admin application offers Dashboard, Metrics, Config and Cash, and a cash project period offers Journal, Accounts, Reports and Closing.
+
+#### Scenario: Start page links
+
+- **WHEN** a user is on a start page area
+- **THEN** the header links to Favorites, WhatsApp and Microsoft
+
+#### Scenario: CoEditor links
+
+- **WHEN** a user is in CoEditor
+- **THEN** the header links to Editor, Settings and History
+
+#### Scenario: Cash links need a project period
+
+- **WHEN** a user is on a cash page of a project and period
+- **THEN** the header links to Journal, Accounts, Reports and Closing, and no page links are shown outside a project period
 
 ### Requirement: Data changes go through server actions
 
@@ -109,21 +128,16 @@ The application SHALL record notable changes and failures as events carrying a t
 #### Scenario: An expected action failure is recorded as a warning
 
 - **WHEN** a server action fails with an expected error such as invalid input, a missing record or missing access
-- **THEN** a warning event describing the failure is recorded and the failure is logged without its stack
+- **THEN** a warning event describing the failure is recorded
 
 #### Scenario: An unexpected action failure is recorded as an error
 
 - **WHEN** a server action fails unexpectedly
-- **THEN** an error event describing the failure is recorded and the failure is logged with its stack
-
-#### Scenario: A database failure is logged with its stack
-
-- **WHEN** an operation fails with a database error
-- **THEN** it is logged as a warning together with its stack
+- **THEN** an error event describing the failure is recorded
 
 #### Scenario: A failed page render is recorded
 
-- **WHEN** rendering a page fails unexpectedly, or with a not-found or access error raised by the framework
+- **WHEN** rendering a page fails unexpectedly, or the framework raises a not-found or access error
 - **THEN** an event at error level (unexpected) or warning level (not found or access) describing the failure is recorded
 
 ### Requirement: Users sign in and out through the identity provider
@@ -159,9 +173,9 @@ Monetary amounts SHALL be formatted with the configured locale and currency (def
 - **WHEN** a page shows a monetary amount
 - **THEN** it is formatted with the configured locale and currency and negative values are styled as negative
 
-### Requirement: The web application works as an installable app with an offline fallback
+### Requirement: The web application serves an offline fallback and keeps the server awake
 
-The application SHALL register a service worker that serves a cached offline page when a page request fails or does not answer within three seconds, and SHALL ping the health endpoint once a minute while the app is visible.
+The application SHALL register a service worker that serves a cached response first when one exists, and otherwise the offline page when a page request fails or does not answer in time. While the app is visible it SHALL regularly ping the health endpoint, which answers without a session, so the server stays awake.
 
 #### Scenario: Offline fallback
 
@@ -171,7 +185,36 @@ The application SHALL register a service worker that serves a cached offline pag
 #### Scenario: Keep-alive ping
 
 - **WHEN** the app is visible in the browser
-- **THEN** a ping to the health endpoint is sent every minute and stops while the app is hidden
+- **THEN** the health endpoint is pinged regularly and the pings stop while the app is hidden
+
+### Requirement: Data tables can be searched and sorted
+
+Every shared data table SHALL offer a search field that keeps the rows where at least one column matches the trimmed search text, and SHALL sort by a column when its header is activated: first ascending, then descending, then not sorted by that column. Sorting by several columns SHALL apply the most recently chosen column last. Columns can opt out of sorting; the match rule depends on the column type, and a boolean column never matches a search.
+
+#### Scenario: Search keeps matching rows
+
+- **WHEN** the user types search text into the table's search field
+- **THEN** only rows where at least one column matches the text remain, and an empty or blank text shows all rows
+
+#### Scenario: Plain text columns match anywhere, case-insensitively
+
+- **WHEN** the search text occurs anywhere in a plain text column, regardless of case
+- **THEN** that row matches
+
+#### Scenario: Header click cycles the sort direction
+
+- **WHEN** the user activates the header of a sortable column repeatedly
+- **THEN** the rows are sorted ascending, then descending, then the sorting by that column is removed
+
+#### Scenario: Columns can be sorted together
+
+- **WHEN** the user sorts by a second column while another sort is active
+- **THEN** the rows are ordered by both columns, the most recently chosen column taking precedence
+
+#### Scenario: A column without sorting ignores header clicks
+
+- **WHEN** a column is defined as not sortable and its header is activated
+- **THEN** the row order does not change
 
 ### Requirement: The chat input accepts multiple lines
 
@@ -182,18 +225,13 @@ The shared chat input, used by the assistant chat and the CoEditor custom-comman
 - **WHEN** the user pastes text containing line breaks into the chat input
 - **THEN** the input accepts it and displays all lines
 
-#### Scenario: Inserting a line break
-
-- **WHEN** the user inserts a line break while composing a message
-- **THEN** the input keeps the line break in the composed message
-
 ### Requirement: Enter sends a non-empty message when ready
 
-Pressing Enter in the chat input SHALL send the composed message when the input is non-empty after trimming and the receiver is ready, and SHALL NOT send otherwise. Pressing Enter with the Ctrl, Cmd or Shift modifier SHALL insert a line break instead.
+Pressing Enter in the chat input SHALL send the composed message when the input is non-empty after trimming and the chat is ready (the assistant or the CoEditor command handler can accept a message), and SHALL NOT send otherwise. Pressing Enter with the Ctrl, Cmd or Shift modifier SHALL insert a line break instead.
 
 #### Scenario: Enter sends a non-empty message
 
-- **WHEN** the user presses Enter with non-empty input while the receiver is ready
+- **WHEN** the user presses Enter with non-empty input while the chat is ready
 - **THEN** the message is sent and the input is cleared
 
 #### Scenario: Enter does not send empty or whitespace-only input
@@ -201,9 +239,9 @@ Pressing Enter in the chat input SHALL send the composed message when the input 
 - **WHEN** the user presses Enter with empty or whitespace-only input
 - **THEN** no message is sent
 
-#### Scenario: Enter does not send while the receiver is not ready
+#### Scenario: Enter does not send while the chat is not ready
 
-- **WHEN** the user presses Enter while the receiver is not ready
+- **WHEN** the user presses Enter while the chat is not ready
 - **THEN** no message is sent
 
 #### Scenario: Modifier+Enter inserts a line break
@@ -227,7 +265,7 @@ The chat input SHALL grow to fit its content up to a maximum height, then scroll
 
 ### Requirement: The send button submits the message
 
-The send button SHALL submit the composed message and SHALL be disabled while the input is empty or whitespace-only or the receiver is not ready. The whole input SHALL be disabled while the receiver is not ready.
+The send button SHALL submit the composed message and SHALL be disabled while the input is empty or whitespace-only or the chat is not ready. The whole input SHALL be disabled while the chat is not ready.
 
 #### Scenario: Send button submits the message
 
@@ -241,7 +279,7 @@ The send button SHALL submit the composed message and SHALL be disabled while th
 
 #### Scenario: Input disabled while not ready
 
-- **WHEN** the receiver is not ready
+- **WHEN** the chat is not ready
 - **THEN** the chat input is disabled
 
 ### Requirement: Arrow keys navigate the sent-message history

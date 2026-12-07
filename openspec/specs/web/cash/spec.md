@@ -8,7 +8,7 @@ Defines the cash capability's shared model: project-scoped double-entry bookkeep
 
 ### Requirement: Cash books are scoped to a project and a period
 
-Cash SHALL present a user's books as a project and a period: the journal, reports and closing pages are addressed by project and period, the accounts page by project only. Opening cash without a project SHALL continue to the user's only project, or to the project list when there is none or several. A project the user does not own SHALL be reported as not found.
+Cash SHALL present a user's books as a project and a period: the journal, reports and closing pages are addressed by project and period, the accounts page by project only. Opening cash without a project SHALL open the journal of the user's only project, or to the project list when there is none or several. A project the user does not own SHALL be reported as not found.
 
 #### Scenario: Opening cash with a single project
 
@@ -37,7 +37,7 @@ Cash SHALL present a user's books as a project and a period: the journal, report
 
 ### Requirement: Account types classify how balances are presented
 
-Every account SHALL have one of the types Cash, Asset, Equity, Liability, Income, Expense or Profit. Equity, Liability and Income SHALL be treated as credit accounts whose displayed balance is sign-inverted. Cash, Asset, Equity and Liability SHALL be treated as summation accounts showing a running balance, while Expense, Income and Profit SHALL show only the change within the selected period.
+Every account SHALL have one of the types Cash, Asset, Equity, Liability, Income, Expense or Profit. Equity, Liability and Income SHALL be treated as credit accounts whose displayed balance is sign-inverted. Cash, Asset, Equity and Liability SHALL be summation accounts showing a running balance, while Expense, Income and Profit SHALL show only the change within the selected period, so Income is both a credit and a period-change account.
 
 #### Scenario: Credit account balance is sign-inverted
 

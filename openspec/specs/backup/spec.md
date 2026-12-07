@@ -2,13 +2,13 @@
 
 ## Purpose
 
-A nightly full dump of the production database its upload to a personal OneDrive, and an email report of every run.
+A nightly full dump of the production database, its upload to a personal OneDrive and an email report of every run.
 
 ## Requirements
 
-### Requirement: The production database is backed up nightly
+### Requirement: The production database is dumped on a schedule
 
-The backup service SHALL take a full custom-format dump of the production database on the configured cron schedule, SHALL store it in the local backup directory, and SHALL delete its own local dump files older than the configured retention in days after a successful upload. It SHALL fail at start-up when its configuration is missing or invalid.
+The backup service SHALL take a full custom-format dump of the production database on the configured cron schedule, SHALL store it in the local backup directory. It SHALL fail at start-up when its configuration is missing or invalid.
 
 #### Scenario: Nightly dump is written
 
@@ -17,13 +17,8 @@ The backup service SHALL take a full custom-format dump of the production databa
 
 #### Scenario: A backup can be taken by hand
 
-- **WHEN** the service is started with `--now` while the scheduled service is running
+- **WHEN** an operator asks for one additional backup while the scheduled service is running
 - **THEN** one additional backup runs immediately, the process exits with a failure code if it failed, and the schedule of the running service is not changed
-
-#### Scenario: Old dumps are deleted
-
-- **WHEN** a dump was uploaded successfully and a local dump file of this service is older than the configured retention
-- **THEN** that dump file is deleted and other files in the directory are left alone
 
 #### Scenario: A failed dump keeps nothing partial
 
@@ -57,12 +52,17 @@ The backup service SHALL take a full custom-format dump of the production databa
 
 ### Requirement: Backups are uploaded to OneDrive
 
-The backup service SHALL upload each dump to a personal OneDrive through the Microsoft Graph API using a delegated refresh token, SHALL target the configured folder and replace an existing file of the same name, and SHALL keep the local copy when the upload fails.
+The backup service SHALL upload each dump to a personal OneDrive through the Microsoft Graph API using a delegated refresh token, SHALL target the configured folder and replace an existing file of the same name, SHALL delete its own local dump files older than the configured retention in days after a successful upload, and SHALL keep the local copy when the upload fails.
 
 #### Scenario: Dump is uploaded
 
 - **WHEN** a dump completes and OneDrive is reachable
 - **THEN** the dump is uploaded to the configured OneDrive folder, replacing any file of the same name
+
+#### Scenario: Old dumps are deleted
+
+- **WHEN** a dump was uploaded successfully and a local dump file of this service is older than the configured retention
+- **THEN** that dump file is deleted and other files in the directory are left alone
 
 #### Scenario: Upload failure keeps the local copy
 
@@ -88,15 +88,15 @@ The backup service SHALL send an email through Brevo to the configured recipient
 - **WHEN** the success mail is switched off by configuration and a backup run succeeds
 - **THEN** no mail is sent, while a failing run still sends its failure mail
 
-#### Scenario: A mail that cannot be sent does not affect the backup
-
-- **WHEN** Brevo rejects a mail or is unreachable
-- **THEN** the problem is logged, the backup keeps its own outcome and the schedule continues
-
 #### Scenario: Development never sends mail
 
 - **WHEN** the service runs in development
 - **THEN** no mail is sent to Brevo
+
+#### Scenario: A mail that cannot be sent does not affect the backup
+
+- **WHEN** Brevo rejects a mail or is unreachable
+- **THEN** the problem is logged, the backup keeps its own outcome and the schedule continues
 
 ### Requirement: A rotated OneDrive refresh token is logged
 

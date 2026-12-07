@@ -3,7 +3,7 @@
 This folder holds the OpenSpec capabilities for Gutschi.site. This file records all the categories and sub-categories. New capabilities must go into one of them; do not add categories.
 
 1. **[web](web/spec.md)** — the web application as a whole: the authenticated shell, access by
-   application, sign-in, errors and events, server actions and migrations.
+   application, sign-in, errors and events and server actions.
    - **[web/startpage](web/startpage/spec.md)** — the start page, its assistant chat and input.
      - [web/startpage/assistant](web/startpage/assistant/spec.md) — chat endpoint, conversations, skills and tools.
      - [web/startpage/favorites](web/startpage/favorites/spec.md) — favorite management.

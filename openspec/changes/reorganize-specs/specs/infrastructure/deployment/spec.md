@@ -38,7 +38,7 @@ nginx SHALL wait for the web application and the auth proxy to be healthy and fo
 - **THEN** the auth proxy still starts
 
 ### Requirement: Long-running services report their health
-nginx, the auth proxy, the web application, Wichteln, WAHA, the production and development databases and the backup service SHALL carry a health check that probes them (their health or ping endpoint, database readiness, or for the backup service its running scheduler process). The stack SHALL report a failing service as unhealthy and, in wait mode, return only once every health-checked service is healthy.
+nginx, the auth proxy, the web application, Wichteln, WAHA, the production and development databases and the backup service SHALL carry a health check that probes them (their health or ping endpoint, database readiness, or for the backup service its running scheduler process). The stack SHALL report a failing service as unhealthy and, when brought up with waiting, return only once every health-checked service is healthy.
 
 #### Scenario: An unhealthy service is reported
 
@@ -51,7 +51,7 @@ nginx, the auth proxy, the web application, Wichteln, WAHA, the production and d
 - **THEN** it returns only once every health-checked service is healthy
 
 ### Requirement: Services restart automatically except the certificate client
-Every service SHALL restart automatically unless it was stopped deliberately, except the certificate client, which SHALL run its renewal loop only and SHALL NOT be restarted.
+Every service SHALL restart automatically unless it was stopped deliberately, except the certificate client, which SHALL NOT be restarted.
 
 #### Scenario: A crashed service is restarted
 
@@ -77,28 +77,15 @@ The production database, the development database, the development machine's hom
 - **THEN** it appears in the `backup` folder of the stack's project directory on the host
 
 ### Requirement: Own images are pulled from GHCR and never built on the host
-The web application, Wichteln, backup and development machine services SHALL use `ghcr.io/lizzythelizard/homeserver-<name>:latest`, pulled from GitHub Container Registry; the compose file SHALL contain no build instruction and the other services SHALL use published upstream images.
+The web application, Wichteln, backup and development machine services SHALL use `ghcr.io/lizzythelizard/homeserver-<name>:latest`, pulled from GitHub Container Registry, pulled from GitHub Container Registry; the other services SHALL use published upstream images.
 
 #### Scenario: Stack pulls the application images from GHCR
 
 - **WHEN** the stack is deployed
 - **THEN** each own service runs the `latest` image of its `homeserver-<name>` package from GHCR
 
-### Requirement: Third-party images are pinned to exact versions
-Every image of the compose stack not built from this repository SHALL be referenced with an exact version tag, never `latest` or a bare major tag. The one exception is the name server image, which MAY follow a `major.minor` release line. Every `FROM` of a repository Dockerfile that loads an external image SHALL use an exact version tag; stages built on an earlier stage are exempt.
-
-#### Scenario: Third-party image is pinned
-
-- **WHEN** the compose file references the proxies, databases, viewers, certificate client, WAHA or Casdoor
-- **THEN** the tag names an exact version
-
-#### Scenario: Base image is pinned
-
-- **WHEN** a Dockerfile starts a stage from an external image such as `node`, `ubuntu` or the pnpm image
-- **THEN** the tag names an exact version
-
 ### Requirement: Secrets and settings come from the stack's environment file
-Passwords, keys and per-host settings SHALL be read from an untracked `.env` file next to the compose file, for which the repository provides only a placeholder template. Credentials SHALL NOT be written into the compose file, except the fixed, unpublished development database and development WAHA key.
+Passwords, keys and per-host settings SHALL be read from an untracked `.env` file next to the compose file, for which the repository provides only a placeholder template, including the production database password used by every service that connects to it and the application settings. Only the unpublished development database and development WAHA key use fixed credentials.
 
 #### Scenario: The placeholder template starts the stack
 
@@ -111,22 +98,9 @@ Passwords, keys and per-host settings SHALL be read from an untracked `.env` fil
 - **THEN** `infrastructure/.env` and the `certbot` folder are not committed
 
 ### Requirement: The development services run beside production
-The stack SHALL run the development machine with its SSH port 2222 and its home in a named volume. It SHALL also run a separate development database and a development WAHA with a fixed local credential, neither published, so development never uses production data.
+The stack SHALL run the development machine with its SSH port 2222 and its home in a named volume. It SHALL also run a separate development database and a development WAHA with a fixed local credential, neither published, so development data stays apart from production data.
 
 #### Scenario: Development data is separate
 
 - **WHEN** the development machine runs the application
-- **THEN** it uses the development database and development WAHA, not the production ones
-
-### Requirement: The backup service dumps the production database
-The stack SHALL run the backup service against the production database with its mail and OneDrive settings from the environment file, starting only after the production database is healthy. Schedule and retention are defined by the backup service.
-
-#### Scenario: Backup waits for the database
-
-- **WHEN** the stack starts
-- **THEN** the backup service starts only after the production database is healthy
-
-#### Scenario: Backup settings come from the environment file
-
-- **WHEN** the backup service starts
-- **THEN** its mail and OneDrive settings are taken from the stack's environment file
+- **THEN** it uses the development database and development WAHA, which it reaches by service name and whose connection settings live in `services/.env` in its home, not the production ones

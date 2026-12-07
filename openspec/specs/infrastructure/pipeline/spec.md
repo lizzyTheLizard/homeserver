@@ -111,9 +111,9 @@ For each of the web application, Wichteln and backup reported as changed, the "P
 - **WHEN** a test job fails
 - **THEN** the "Quality Gate" fails
 
-### Requirement: The web application's tests run unit, integration and Storybook projects
+### Requirement: The web test job runs the unit, integration and Storybook projects
 
-The web test job SHALL run the unit project, the integration project and the Storybook interaction project, and SHALL install the Chromium browser (cached by Playwright version) before they run. The integration project SHALL run every server action's tests against an in-memory database seeded with all migrations of the web application.
+The web test job SHALL run the unit project, the integration project and the Storybook interaction project, and SHALL install the Chromium browser (cached by Playwright version) before they run.
 
 #### Scenario: All three projects run
 
@@ -124,11 +124,6 @@ The web test job SHALL run the unit project, the integration project and the Sto
 
 - **WHEN** the web test job runs without a cached browser
 - **THEN** it installs Chromium before running the Storybook project
-
-#### Scenario: Integration tests use the real schema
-
-- **WHEN** an integration test runs
-- **THEN** it runs against an in-memory database carrying all migrations from `services/web/db`
 
 ### Requirement: The pull request pipeline starts the stack with the changed images
 
@@ -339,7 +334,7 @@ Renovate SHALL check npm/pnpm packages, GitHub Actions, Docker images in Dockerf
 
 ### Requirement: Patch and minor updates merge automatically, major updates do not
 
-Renovate pull requests for patch and minor updates SHALL be merged automatically once "Quality Gate" passed; a failing one SHALL stay open. Major updates SHALL NOT be merged automatically. As a repository setting, the main branch does not require pull requests to be up to date, so a merge does not re-run the other pull requests; Renovate SHALL rebase a pull request that conflicts with main.
+Renovate pull requests for patch and minor updates SHALL be merged automatically once "Quality Gate" passed; a failing one SHALL stay open. Major updates SHALL NOT be merged automatically. Renovate SHALL rebase a pull request that conflicts with main.
 
 #### Scenario: Several updates are open
 

@@ -2,8 +2,21 @@
 
 ## ADDED Requirements
 
+### Requirement: A transaction records two accounts, an amount, a date and a description
+Every transaction SHALL belong to a cash project of the signed-in user and SHALL record the account credited, the account debited, the amount, the date and a non-empty description; input with a missing or malformed field, including a blank description, SHALL be rejected.
+
+#### Scenario: Booking a transaction
+
+- **WHEN** the user saves a transaction with two accounts, an amount, a date and a description
+- **THEN** the transaction appears in the project's journal for that date
+
+#### Scenario: Malformed input is rejected
+
+- **WHEN** a transaction is saved with a missing or malformed account, amount, date or description
+- **THEN** the save is rejected
+
 ### Requirement: An account journal booking records the selected account's side
-Booking from the account journal SHALL take the selected account and one other account, SHALL debit the selected account for an amount that increases its balance as displayed and credit it for an amount that decreases it, and SHALL store the amount unsigned.
+Booking from the account journal SHALL take the selected account and one other account, SHALL debit the selected account for an amount that increases its balance as displayed and credit it for an amount that decreases it.
 
 #### Scenario: An amount that increases the balance debits the account
 
@@ -29,7 +42,7 @@ Cash SHALL derive an account's opening balance for a period from the account's m
 - **THEN** no opening-balance row is shown
 
 ### Requirement: The account journal shows a balance chart for the selected account
-When an account is selected on the account journal page and the period contains ledger entries, the page SHALL show a chart of the account's balance directly above the transaction table, presented like the table's Total column: a line of the running balance for a summation account and bars of the net change per group for an Expense, Income or Profit account. Points SHALL be grouped by day for a single month, by month for a single year and by year for all history.
+When an account is selected on the account journal page and the period contains ledger entries, the page SHALL show a chart of the account's balance directly above the transaction table, a line of the running balance for a summation account and bars of the net change per group for an Expense, Income or Profit account. Points SHALL be grouped by day for a single month, by month for a single year and by year for all history.
 
 #### Scenario: Chart shown when an account is selected
 
@@ -51,35 +64,12 @@ When an account is selected on the account journal page and the period contains 
 - **WHEN** the selected account is an Expense, Income or Profit account
 - **THEN** the chart is a bar chart with one bar per group, each showing only that group's net balance change
 
-#### Scenario: Several transactions in one group collapse
+#### Scenario: Several transactions in one group share a point or bar
 
 - **WHEN** multiple transactions of the selected period fall within the same day, month or year group
-- **THEN** the chart shows a single point for that group (the last transaction's running balance) or a single bar (the group's net change)
+- **THEN** the chart shows one point or bar for that group
 
 ## MODIFIED Requirements
-
-### Requirement: Transactions move an amount between two accounts
-Every transaction SHALL belong to a cash project of the signed-in user and SHALL record the account credited, the account debited, the amount, the date and a non-empty description; input with a missing or malformed field SHALL be rejected.
-
-#### Scenario: Booking a transaction
-
-- **WHEN** the user saves a transaction with two accounts, an amount, a date and a description
-- **THEN** the transaction appears in the project's journal for that date
-
-#### Scenario: Blank description is rejected
-
-- **WHEN** a transaction is saved without a description
-- **THEN** the save is rejected
-
-#### Scenario: Malformed input is rejected
-
-- **WHEN** a transaction is saved with a missing or malformed account, amount or date
-- **THEN** the save is rejected
-
-#### Scenario: Booking into a foreign project is rejected
-
-- **WHEN** a user creates a transaction for a project they do not own
-- **THEN** the save is rejected
 
 ### Requirement: Transactions in a closed period cannot be changed
 A transaction SHALL NOT be created, changed or deleted when its date lies on or before the project's latest closing date, and a change SHALL also be refused when the transaction's existing date is closed. Transactions dated after the latest closing date remain editable.
@@ -126,7 +116,7 @@ The general journal SHALL list the project's transactions whose date falls insid
 - **THEN** they are initially ordered by date with the most recent first
 
 ### Requirement: Derived ledger rows are not editable
-The account journal SHALL show the Opening Balance row and the closing rows without offering to edit or delete them; a closing row's description names the closing's month. Rows that describe a real transaction, including the monthly closing's remaining-amount transaction, remain editable.
+The account journal SHALL show the Opening Balance row (derived above) and the closing rows without offering to edit or delete them; a closing row's description names the closing's month. Rows that describe a real transaction, including the monthly closing's remaining-amount transaction, remain editable.
 
 #### Scenario: Closing row is read-only
 
@@ -144,6 +134,10 @@ The account journal SHALL show the Opening Balance row and the closing rows with
 - **THEN** it can be edited and deleted like any other transaction
 
 ## REMOVED Requirements
+
+### Requirement: Transactions move an amount between two accounts
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
 
 ### Requirement: Transaction input is validated
 **Reason**: Dropped or merged in the manual review.

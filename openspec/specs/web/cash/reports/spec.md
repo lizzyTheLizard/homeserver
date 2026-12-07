@@ -31,7 +31,7 @@ A report SHALL present a value whose magnitude is below 0.005 as zero.
 
 ### Requirement: Archived accounts without a value are hidden
 
-A report SHALL hide an account that is archived and whose report value is zero, and SHALL show every other account.
+A report SHALL hide an account that is archived and whose report value is zero after that rounding, and SHALL show every other account.
 
 #### Scenario: Empty archived account is hidden
 
@@ -45,12 +45,17 @@ A report SHALL hide an account that is archived and whose report value is zero, 
 
 ### Requirement: Reports offer closing or reopening of the period
 
-The reports page SHALL offer to reopen the period when the project's latest closing reaches the end of the selected period, and SHALL otherwise offer to close it, pre-filling the capital and profit accounts from the latest closing.
+For a single month or year, the reports page SHALL offer to reopen the period when the project's latest closing reaches the end of the selected period, and SHALL otherwise offer to close it, pre-filling the capital and profit accounts from the latest closing.
 
 #### Scenario: Closed period offers reopening
 
 - **WHEN** the latest closing date is on or after the period's last day
 - **THEN** the reports page offers to reopen the period
+
+#### Scenario: Accounts are pre-filled from the latest closing
+
+- **WHEN** the reports page offers to close the period and an earlier closing exists
+- **THEN** the capital and profit accounts of that closing are pre-selected
 
 #### Scenario: Open period offers closing
 

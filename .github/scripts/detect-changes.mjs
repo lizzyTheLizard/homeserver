@@ -6,37 +6,38 @@ export const SERVICES = ['web', 'wichteln', 'backup', 'dev-machine']
 export const TARGETS = [...SERVICES, 'infrastructure']
 
 const SHARED_WORKSPACE_FILES = new Set(['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.nvmrc', '.oxlintrc.json', '.oxfmtrc.json'])
-const PIPELINE_FILES = new Set(['.github/workflows/pull-request.yml', '.github/workflows/ci.yml'])
-const PIPELINE_FOLDERS = ['.github/actions/', '.github/scripts/']
+const PIPELINE_FOLDERS = ['.github/workflows/', '.github/actions/', '.github/scripts/']
 
 export function detectChanges(paths) {
+  const normalized = paths.map(raw => String(raw).replace(/^\.\//, ''))
+  if (normalized.some(isPipelinePath)) return everything(true)
+
   const changed = everything(false)
-
-  for (const raw of paths) {
-    const path = String(raw).replace(/^\.\//, '')
-
-    if (PIPELINE_FILES.has(path) || PIPELINE_FOLDERS.some(folder => path.startsWith(folder))) return everything(true)
-
-    if (SHARED_WORKSPACE_FILES.has(path)) {
-      for (const service of SERVICES) changed[service] = true
-
-      continue
-    }
-
-    if (path.startsWith('infrastructure/')) {
-      changed.infrastructure = true
-      continue
-    }
-
-    const [root, service] = path.split('/')
-    if (root === 'services' && SERVICES.includes(service)) changed[service] = true
-  }
-
+  for (const path of normalized) markChanged(changed, path)
   return changed
 }
 
 export function everything(value) {
   return Object.fromEntries(TARGETS.map(target => [target, value]))
+}
+
+function isPipelinePath(path) {
+  return PIPELINE_FOLDERS.some(folder => path.startsWith(folder))
+}
+
+function markChanged(changed, path) {
+  if (SHARED_WORKSPACE_FILES.has(path)) {
+    for (const service of SERVICES) changed[service] = true
+    return
+  }
+
+  if (path.startsWith('infrastructure/')) {
+    changed.infrastructure = true
+    return
+  }
+
+  const [root, service] = path.split('/')
+  if (root === 'services' && SERVICES.includes(service)) changed[service] = true
 }
 
 function main() {

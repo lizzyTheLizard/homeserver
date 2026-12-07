@@ -2,6 +2,21 @@
 
 ## ADDED Requirements
 
+### Requirement: Settings manages one profile per language
+The settings page SHALL let the user create, edit and delete profiles, where a profile pairs a language with a text, SHALL ask for confirmation before deleting a profile, and SHALL keep at most one profile per language for a user.
+
+#### Scenario: Creating and editing a profile
+- **WHEN** the user saves a profile with a language, a non-empty text and no other profile of that language
+- **THEN** the profile is stored and appears in the profile list
+
+#### Scenario: A second profile for a language is rejected
+- **WHEN** the user saves a profile whose language is already used by another of the user's profiles
+- **THEN** the save fails with an error naming the language
+
+#### Scenario: Deleting a profile
+- **WHEN** the user confirms deleting a profile
+- **THEN** the profile no longer appears in the profile list
+
 ### Requirement: Template parameters are declared as placeholders in the template text
 The settings page SHALL derive a template's parameters from the placeholders in its text, written `{name:TYPE}` or `{name:TYPE:value1,value2}`, where the type is one of `STRING`, `SELECT` or `TEXT` (written in any case). It SHALL reject a placeholder whose syntax is not of that form or whose type is not one of the supported types.
 
@@ -19,27 +34,17 @@ The settings page SHALL derive a template's parameters from the placeholders in 
 
 ## MODIFIED Requirements
 
-### Requirement: Settings manages profiles per language
-The settings page SHALL let the user create, edit and delete profiles, where a profile pairs a language with a text, and SHALL keep at most one profile per language for a user.
-
-#### Scenario: Creating and editing a profile
-- **WHEN** the user saves a profile with a language, a non-empty text and no other profile of that language
-- **THEN** the profile is stored and appears in the profile list
-
-#### Scenario: A second profile for a language is rejected
-- **WHEN** the user saves a profile whose language is already used by another of the user's profiles
-- **THEN** the save fails with an error naming the language
-
-#### Scenario: Deleting a profile
-- **WHEN** the user confirms deleting a profile
-- **THEN** the profile no longer appears in the profile list
-
 ### Requirement: Settings manages context templates
 The settings page SHALL let the user create, edit and delete context templates, where a template has a name, a language and a text, and SHALL show each template's name, language and text in the list. Deleting a template SHALL delete its discussions.
 
 #### Scenario: Creating and editing a template
 - **WHEN** the user saves a template with a non-empty name and language
 - **THEN** the template is stored and appears in the template list
+
+#### Scenario: Templates are listed with their fields
+
+- **WHEN** the user has templates
+- **THEN** the list shows each template's name, language and text
 
 #### Scenario: Deleting a template also removes its discussions
 - **WHEN** the user confirms deleting a template that has discussions
@@ -60,19 +65,16 @@ When a user has no templates, CoEditor SHALL create and store the English defaul
 - **WHEN** the user deletes their last template and reopens the editor or the settings page
 - **THEN** the two default templates are created again
 
-### Requirement: Editing happens in a sidebar with confirmed deletion
-Creating and editing a profile or a template SHALL happen in a sidebar that saves the entry, reports a failed save in the sidebar, and requires a confirmation step before deleting.
-
-#### Scenario: Failed save is reported
-- **WHEN** saving a profile or template fails
-- **THEN** the sidebar stays open and shows the error
-
-#### Scenario: Deletion requires confirmation
-- **WHEN** the user activates delete for a profile or template
-- **THEN** a confirmation is shown and nothing is deleted until the user confirms
-
 ## REMOVED Requirements
 
+### Requirement: Settings manages profiles per language
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
 ### Requirement: Template parameters are declared in the template text
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: Editing happens in a sidebar with confirmed deletion
 **Reason**: Dropped or merged in the manual review.
 **Migration**: Covered by the remaining requirements of this capability or no longer relevant.
