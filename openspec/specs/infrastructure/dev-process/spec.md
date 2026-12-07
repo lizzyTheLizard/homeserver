@@ -8,12 +8,12 @@ Defines how changes to this repository are made: the spec-driven OpenSpec lifecy
 
 ### Requirement: Every change is spec-driven and named once
 
-Every change SHALL be made through an OpenSpec change whose name is a kebab-case slug used verbatim as the folder `openspec/changes/<change>`, the git branch `<change>` and the worktree `~/worktrees/<change>`. No GitHub issue SHALL be part of the flow and no issue number SHALL appear in commits or pull requests.
+Every change SHALL be made through an OpenSpec change whose name is a kebab-case slug used verbatim as the folder `openspec/changes/<change>`, the git branch `<change>` and the worktree named `<change>`. No GitHub issue SHALL be part of the flow and no issue number SHALL appear in commits or pull requests.
 
 #### Scenario: One slug everywhere
 
 - **WHEN** a change `add-reports` is proposed
-- **THEN** its folder is `openspec/changes/add-reports`, its branch `add-reports` and its worktree `~/worktrees/add-reports`
+- **THEN** its folder is `openspec/changes/add-reports`, its branch `add-reports` and its worktree named `add-reports`
 
 #### Scenario: No issue reference
 
@@ -22,7 +22,7 @@ Every change SHALL be made through an OpenSpec change whose name is a kebab-case
 
 ### Requirement: Work happens in a worktree created from origin/main
 
-All work on a change SHALL happen in its worktree, never in the main checkout, and artifacts SHALL NOT be committed on `main`. Before the first artifact exists the agent SHALL fetch `origin`, create the worktree and branch from `origin/main`, copy the files listed in `.worktreeinclude` from the main checkout and install the dependencies.
+All work on a change SHALL happen in its worktree `~/worktrees/<change>` rather than in the main checkout. Before the first artifact exists the agent SHALL fetch `origin`, create the worktree and branch from `origin/main`, copy the files listed in `.worktreeinclude` from the main checkout and install the dependencies.
 
 #### Scenario: A new change starts
 
@@ -45,17 +45,12 @@ The proposal SHALL derive the change name from the user request and SHALL stay c
 
 ### Requirement: Apply implements all tasks and ends with one commit and a draft pull request
 
-The apply step SHALL implement all tasks in order in one go without per-task commits or review stops (pausing only for a real blocker), run lint and tests of the affected packages and fix failures, then commit once and push so the user reviews the full diff on GitHub.
+The apply step SHALL implement all tasks in order in one go without per-task commits or review stops (pausing only for a real blocker), run lint and tests of the affected packages and fix failures, then commit once, push and open a draft pull request with a `## Summary` heading, 2-4 bullets and an `OpenSpec-Change: <change>` line, so the user reviews the full diff on GitHub.
 
 #### Scenario: Apply ends with a pushed branch and a draft pull request
 
 - **WHEN** the last task is done and lint and tests pass
-- **THEN** the agent commits once, pushes, opens a draft pull request and reports its URL
-
-#### Scenario: Pull request format
-
-- **WHEN** the draft pull request is opened
-- **THEN** its body has a `## Summary` heading, 2-4 bullets and an `OpenSpec-Change: <change>` line
+- **THEN** the agent commits once, pushes and opens a draft pull request whose body has a `## Summary` heading, 2-4 bullets and an `OpenSpec-Change: <change>` line, and reports its URL
 
 #### Scenario: No archive without request
 
@@ -115,9 +110,9 @@ When a check fails after archive, the agent SHALL read the failing log and fix t
 
 ### Requirement: Specs live in the defined capability categories
 
-Every capability under `openspec/specs/` SHALL live in a category listed in `openspec/specs/README.md`. A new category SHALL be introduced only by the user's explicit decision.
+Every capability under `openspec/specs/` SHALL live in a category or sub-category listed in `openspec/specs/README.md`. A new one SHALL be introduced only by the user's explicit decision.
 
 #### Scenario: A new capability is proposed
 
 - **WHEN** a change adds a capability
-- **THEN** its path lies within a category listed in `openspec/specs/README.md`
+- **THEN** its path lies within a category or sub-category listed in `openspec/specs/README.md`

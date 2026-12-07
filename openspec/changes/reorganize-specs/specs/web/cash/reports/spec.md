@@ -20,8 +20,8 @@ For a single month or year, the reports page SHALL offer to reopen the period wh
 
 #### Scenario: Accounts are pre-filled from the latest closing
 
-- **WHEN** the reports page offers to close the period and an earlier closing exists
-- **THEN** the capital and profit accounts of that closing are pre-selected
+- **WHEN** the reports page offers to close the period and a latest closing exists
+- **THEN** the capital and profit accounts of the latest closing are pre-selected
 
 #### Scenario: Open period offers closing
 
@@ -44,7 +44,7 @@ The reports page SHALL present the project's accounts grouped into the five summ
 - **THEN** the account journal of that account opens for the selected period
 
 ### Requirement: Archived accounts without a value are hidden
-A report SHALL hide an account that is archived and whose report value is zero after that rounding, and SHALL show every other account.
+A report SHALL hide an account that is archived and whose report value, rounded as described above, is zero, and SHALL show every other account.
 
 #### Scenario: Empty archived account is hidden
 

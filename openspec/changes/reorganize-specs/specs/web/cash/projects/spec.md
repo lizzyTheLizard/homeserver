@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: The cash application lists the user's projects
-The cash project list SHALL show a card per project owned by the signed-in user, archived projects included and marked as archived, and SHALL open a project's journal when its card is selected.
+The cash project list SHALL show a card per project owned by the signed-in user, archived projects included, and SHALL open a project's journal for the current period when its card is selected.
 
 #### Scenario: Project cards open the journal
 

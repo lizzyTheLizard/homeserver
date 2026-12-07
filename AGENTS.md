@@ -29,7 +29,7 @@ All changes are spec-driven and change-first with [OpenSpec](https://github.com/
 - **Auth:** `services/web/proxy.ts` runs before every route; `/shared/auth/*`, `/shared/ping`, static assets and Next.js internals bypass it. Row ownership is keyed on `owner_email` (OIDC claim), there is no users table.
 - **Database:** all access goes through `transactional(fn)` or `nontransactional(fn)` in `app/shared/_external/db/access.ts`. Migrations are append-only, see the [web README](services/web/README.md#database-and-migrations). Wichteln has its own `db/` folder.
 - **Tests (web):** `unit` is `**/*.tests.ts` except `server.tests.ts`; every `server.ts` has a `server.tests.ts` (integration, in-memory PGlite with all migrations); `storybook` runs story interaction tests.
-- **Pipelines:** `.github/workflows/pull-request.yml` checks, `ci.yml` builds, publishes and deploys on every merge to `main`.
+- **Pipelines:** `.github/workflows/pull-request.yml` checks (including the change guard, which requires an archived OpenSpec change named after the branch), `ci.yml` builds, publishes and deploys on every merge to `main`.
 
 ## Conventions
 

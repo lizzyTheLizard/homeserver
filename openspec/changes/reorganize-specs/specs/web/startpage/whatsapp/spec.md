@@ -10,28 +10,74 @@ The page SHALL list the account's chats with their name, whether they are a grou
 - **WHEN** the account is connected
 - **THEN** the chats are listed with name, group flag, archived flag and last-message time
 
+#### Scenario: Archived chats are listed as archived
+
+- **WHEN** the account has archived chats
+- **THEN** every archived chat is listed with the archived flag set and all other chats with it unset
+
 #### Scenario: The account can be disconnected
 
 - **WHEN** the user uses the disconnect control
 - **THEN** the account is disconnected and the page returns to the pairing state
 
-### Requirement: Chats and text messages are read live from WAHA
-The web application SHALL read the user's chats, including archived ones, with their archived flag, group flag and last-message time, and a chat's text messages from WAHA at the time of the request.
+### Requirement: Each user has their own WhatsApp account
+Each signed-in user SHALL have a WhatsApp session separate from every other user's, and every read and action SHALL apply to that user's own session only.
 
-#### Scenario: Archived chats are listed as archived
+#### Scenario: Users are isolated
 
-- **WHEN** the chats of a user with archived chats are requested
-- **THEN** every archived chat is listed with the archived flag set and all other chats with it unset
-
-#### Scenario: Messages are read per chat
-
-- **WHEN** a chat's messages are requested
-- **THEN** its text messages are returned oldest first with sender name, own-message flag and time
+- **WHEN** two users use WhatsApp
+- **THEN** each sees only the chats and messages of their own account
 
 ## MODIFIED Requirements
 
+### Requirement: The page pairs the account by QR code
+While the WhatsApp account is not paired, the page SHALL show a QR code to scan together with the instructions for linking a device. It SHALL start the user's WhatsApp session when the user opens the area for the first time or when the session was stopped or failed.
+
+#### Scenario: QR code is shown when pairing is needed
+
+- **WHEN** the account needs authentication
+- **THEN** the page shows a QR code and the instructions to link a device from the phone
+
+#### Scenario: First use starts pairing
+
+- **WHEN** a user opens the WhatsApp area for the first time
+- **THEN** the session is started and the page shows its QR code
+
+#### Scenario: A stopped or failed session is brought back
+
+- **WHEN** a user opens the WhatsApp area and their session is stopped or failed
+- **THEN** the session is started again and the page shows the pairing or connection state
+
+### Requirement: A chat opens its messages and can be replied to or archived
+Selecting a chat SHALL show that chat's text messages with sender name, own-message flag and time, SHALL let the user send a plain-text reply, and SHALL let the user toggle the chat's archived state.
+
+#### Scenario: Messages without text are not shown
+
+- **WHEN** a chat contains messages without text
+- **THEN** those messages are not shown
+
+#### Scenario: Chat messages are shown
+
+- **WHEN** the user selects a chat
+- **THEN** that chat's messages are loaded and shown with sender name, own-message flag and time, most recent at the bottom
+
+#### Scenario: Sending a reply
+
+- **WHEN** the user sends a non-empty reply in a chat
+- **THEN** the message is sent to that chat and the chat's messages are reloaded
+
+#### Scenario: Sending is disabled without text
+
+- **WHEN** the reply is empty or whitespace-only
+- **THEN** the send control is disabled
+
+#### Scenario: Archiving and unarchiving
+
+- **WHEN** the user toggles the chat's archived state
+- **THEN** the chat is archived or unarchived accordingly and the list is refreshed
+
 ### Requirement: The page follows the connection status
-While the account is not connected, the page SHALL poll the connection status until it changes and then reload the data, SHALL show that WhatsApp is starting while the session starts, and SHALL report a closed connection and a failed action to the user.
+While the account is not connected, the page SHALL poll the connection status until it changes and then reload the data, SHALL show that WhatsApp is starting while the session starts, and SHALL report a closed connection and a failed action or an unreachable WhatsApp service to the user. A closed connection is a stopped, missing or failed session.
 
 #### Scenario: Status changes refresh the page
 
@@ -40,7 +86,7 @@ While the account is not connected, the page SHALL poll the connection status un
 
 #### Scenario: Starting is shown
 
-- **WHEN** the WAHA session is starting
+- **WHEN** the WhatsApp session is starting
 - **THEN** the page shows that WhatsApp is starting
 
 #### Scenario: Closed connection is reported
@@ -50,62 +96,8 @@ While the account is not connected, the page SHALL poll the connection status un
 
 #### Scenario: Action failure is reported
 
-- **WHEN** a send, archive or disconnect action fails
+- **WHEN** a send, archive or disconnect action fails, or the WhatsApp service is unreachable
 - **THEN** the page shows the error
-
-### Requirement: Each user has their own WAHA session
-The web application SHALL use one WAHA session per signed-in user, separate from every other user's, SHALL create and start it on first use, SHALL start or restart it when it is stopped or failed, and SHALL scope every read and action to that user's own session.
-
-#### Scenario: First use creates the user's session
-
-- **WHEN** a user opens the WhatsApp area for the first time
-- **THEN** a WAHA session for that user is created and started and the page shows its QR code
-
-#### Scenario: A stopped or failed session is brought back
-
-- **WHEN** a user opens the WhatsApp area and their session is stopped or failed
-- **THEN** the session is started or restarted
-
-#### Scenario: Users are isolated
-
-- **WHEN** two users use WhatsApp
-- **THEN** each sees only the chats and messages of their own session
-
-### Requirement: WAHA's session state maps to the connection status
-The web application SHALL report WAHA's session state as needing authentication with the current QR code while it waits for a scan, as connected while it works, as starting while the session is starting, and as closed in every other case, such as a stopped, missing or failed session.
-
-#### Scenario: Waiting for a scan
-
-- **WHEN** the user's WAHA session is waiting for a QR scan
-- **THEN** the status is "needs authentication" with the current QR code
-
-#### Scenario: Working session is connected
-
-- **WHEN** the user's WAHA session is working
-- **THEN** the status is connected
-
-#### Scenario: Missing or failed session is closed
-
-- **WHEN** the user has no WAHA session, or it is stopped or has failed
-- **THEN** the status is closed
-
-### Requirement: Send, archive and disconnect act through WAHA
-The web application SHALL send a text message, archive or unarchive a chat, and disconnect by logging the session out and deleting it, each through WAHA's API for the user's own session, and SHALL surface a failed WAHA call as an error.
-
-#### Scenario: Message is sent through WAHA
-
-- **WHEN** the user sends a reply
-- **THEN** WAHA sends the text to that chat from the user's session
-
-#### Scenario: Disconnect logs out
-
-- **WHEN** the user disconnects
-- **THEN** the WAHA session is logged out and removed and the page returns to the pairing state
-
-#### Scenario: WAHA failure is reported
-
-- **WHEN** a WAHA call fails or WAHA is unreachable
-- **THEN** the action fails with an error the page shows
 
 ## REMOVED Requirements
 
@@ -117,7 +109,19 @@ The web application SHALL send a text message, archive or unarchive a chat, and 
 **Reason**: Dropped or merged in the manual review.
 **Migration**: Covered by the remaining requirements of this capability or no longer relevant.
 
+### Requirement: Each user has their own WAHA session
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: WAHA's session state maps to the connection status
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
 ### Requirement: Chats and messages are read live from WAHA
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: Send, archive and disconnect act through WAHA
 **Reason**: Dropped or merged in the manual review.
 **Migration**: Covered by the remaining requirements of this capability or no longer relevant.
 

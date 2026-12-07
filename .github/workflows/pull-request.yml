@@ -183,7 +183,7 @@ jobs:
           tags: ghcr.io/lizzythelizard/homeserver-backup:latest
           cache-from: type=gha,scope=homeserver-backup
           cache-to: type=gha,mode=min,scope=homeserver-backup
-      - name: Build the dev machine image
+      - name: Build the development machine image
         if: needs.changes.outputs['dev-machine'] == 'true'
         uses: docker/build-push-action@v7
         with:

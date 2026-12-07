@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how the stack is published: nginx as the TLS entrypoint and router for the public hostnames and ports, the auth proxy (Caddy) with basic auth in front of internal tools, the automatic certificate renewal, and the authoritative DNS zone served by a name server (bind9).
+Defines how the stack is published: nginx as the TLS entrypoint and router for the public hostnames and ports, the auth proxy with basic auth in front of internal tools, the automatic certificate renewal, and the authoritative DNS zone served by a name server.
 
 ## Requirements
 
@@ -29,9 +29,9 @@ nginx SHALL terminate TLS with a certificate per hostname and route `www.gutschi
 - **WHEN** a request arrives over HTTPS for one of these hostnames
 - **THEN** nginx forwards it to that hostname's service with the original host and client address headers
 
-### Requirement: Streamed answers and long connections are not cut
+### Requirement: Slow streams and idle WebSockets stay open
 
-nginx SHALL allow a read and send timeout of 600 seconds on the web application and development application hostnames so slow streamed chat answers complete, and 86400 seconds without response buffering on the ports for the code server and opencode so idle WebSocket connections stay open.
+nginx SHALL keep slow streamed answers of `www.gutschi.site` and `dev.gutschi.site`, and idle WebSocket connections on the ports for the code server and opencode, open long enough that they are not cut.
 
 #### Scenario: A slow chat answer completes
 
@@ -45,40 +45,35 @@ nginx SHALL allow a read and send timeout of 600 seconds on the web application 
 
 ### Requirement: The opencode web interface is published on its own port
 
-nginx SHALL publish the opencode web interface on port 8444 of the development hostname over TLS and forward it directly to the development machine, where the development machine's own login protects it.
+nginx SHALL publish the opencode web interface on port 8444 of the development hostname over TLS and forward it directly to the development machine.
 
 #### Scenario: Opencode is reached on its port
 
 - **WHEN** a developer opens the development hostname on port 8444
-- **THEN** the opencode web interface of the development machine is served over TLS and asks for its login
+- **THEN** the opencode web interface of the development machine is served over TLS
 
 ### Requirement: Internal tools are gated by basic auth behind the auth proxy
 
-The log viewer (`logs.gutschi.site:443`) and the database viewer (`www.gutschi.site:8443`) SHALL require the administrative credential; the code server (`dev.gutschi.site:8443`) and Storybook (`dev.gutschi.site:8445`) SHALL require the development credential.
+The log viewer (`logs.gutschi.site:443`), the database viewer (`www.gutschi.site:8443`), the code server (`dev.gutschi.site:8443`) and Storybook (`dev.gutschi.site:8445`) SHALL be reachable only through the auth proxy, which requires the administrative password for the first two and the development password for the last two.
 
-#### Scenario: Admin tools require the administrative credential
+#### Scenario: Admin tools require the administrative password
 
 - **WHEN** a client opens the log viewer or the database viewer
-- **THEN** the administrative credential is required
+- **THEN** the auth proxy requires the administrative password
 
-#### Scenario: Development tools require the development credential
+#### Scenario: Development tools require the development password
 
 - **WHEN** a client opens the code server or Storybook
-- **THEN** the development credential is required
-
-#### Scenario: Credentials come from configuration
-
-- **WHEN** the auth proxy starts
-- **THEN** it requires the configured administrative and development passwords
+- **THEN** the auth proxy requires the development password
 
 ### Requirement: Certificates are renewed automatically
 
-A certificate client SHALL check for renewal every twelve hours through the webroot challenge and nginx SHALL reload its configuration every six hours so renewed certificates take effect without a manual restart. The first issuance of a certificate for a hostname is manual.
+A certificate client SHALL check for renewal regularly through the webroot challenge and nginx SHALL reload its configuration regularly so renewed certificates take effect without a manual restart. The first issuance of a certificate for a hostname is manual.
 
 #### Scenario: Renewed certificate is picked up
 
 - **WHEN** the certificate client renews a certificate
-- **THEN** nginx serves the renewed certificate within six hours without a manual restart
+- **THEN** nginx serves the renewed certificate without a manual restart
 
 #### Scenario: A new hostname needs a manual issuance
 

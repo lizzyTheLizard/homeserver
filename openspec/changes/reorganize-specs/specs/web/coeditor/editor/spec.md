@@ -20,29 +20,21 @@ The editor SHALL offer the predefined commands Improve, Reformulate, Summarize a
 - **WHEN** a user uses the editor
 - **THEN** Undo, Redo and New are offered as controls above the text area, separate from the commands
 
-### Requirement: The template's placeholders are filled with the user's values
-The editor SHALL substitute every placeholder declared in the template text with the value the user supplied. A command executed without a value for a declared parameter SHALL fail with an error naming that parameter.
-
-#### Scenario: Missing parameter value rejects the command
-
-- **WHEN** a command is executed while a parameter declared in the template text has no supplied value
-- **THEN** the command fails with an error naming the missing parameter
-
-### Requirement: A command carries a custom or a predefined instruction
-Every executed command SHALL carry an instruction: a custom command the user typed or one of the predefined commands Improve, Reformulate, Summarize and Extend. If both are given the custom command SHALL win. When it starts a discussion, the editor itself issues the predefined initialization command.
+### Requirement: A custom command takes precedence over a predefined one
+Every executed command SHALL carry an instruction: a custom command the user typed or one of the predefined commands Improve, Reformulate, Summarize and Extend. If both are given the custom command SHALL win.
 
 #### Scenario: Custom command takes precedence
 
 - **WHEN** a custom command and a predefined command are both supplied
 - **THEN** the custom command is executed
 
-#### Scenario: An unknown predefined command is rejected
+#### Scenario: Predefined command is executed
 
-- **WHEN** a predefined command outside the supported set is supplied
-- **THEN** the command is rejected with an error
+- **WHEN** only a predefined command is supplied
+- **THEN** that predefined command is executed
 
 ### Requirement: A discussion is started from the context
-When the editor holds no text and no discussion, it SHALL initialize a discussion once the user leaves a parameter field with a complete context in which at least one parameter is set, sending an initialization command whose draft becomes the text and title.
+When the editor holds no text and no discussion, it SHALL initialize a discussion once the user leaves a parameter field while the context is complete and at least one parameter has a value, sending an initialization command whose draft becomes the text and title.
 
 #### Scenario: Empty editor initializes from the context
 
@@ -122,11 +114,6 @@ Executing a command SHALL send the composed text or, when a selection is active,
 
 - **WHEN** the user executes a command on a discussion
 - **THEN** the editor shows the returned text, the discussion is saved with the returned title and the command is recorded
-
-#### Scenario: The rendered context is stored with the discussion
-
-- **WHEN** a command is executed or a discussion is initialized
-- **THEN** the rendered context is stored on the discussion and on the command record
 
 #### Scenario: A failing command leaves the text unchanged
 

@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: History lists the user's discussions most recently updated first
-The history page SHALL list only the signed-in user's discussions, showing each one's title, last-update time, context and text, ordered by their last update with the most recently updated first.
+The history page SHALL list only the signed-in user's discussions in a searchable and sortable table, showing each one's title, last-update time, context and text, ordered by their last update with the most recently updated first.
 
 #### Scenario: Discussions are listed newest first
 
@@ -19,6 +19,11 @@ The history page SHALL list only the signed-in user's discussions, showing each 
 
 - **WHEN** the history renders a discussion
 - **THEN** the row shows its title, last-update time, context and text
+
+#### Scenario: A discussion's context is listed
+
+- **WHEN** a command has been executed on a discussion
+- **THEN** the history shows the discussion with the context it was run with
 
 ## REMOVED Requirements
 

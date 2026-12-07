@@ -23,7 +23,7 @@ The web application SHALL run the chat through the chat endpoint of the start pa
 ### Requirement: A conversation belongs to its user and can end
 A conversation SHALL belong to the user who started it and SHALL end after a period without use, except while an answer is being produced. A request for an unknown, ended or foreign conversation SHALL be answered as gone, and a second message while an answer is still being produced SHALL be refused as a conflict.
 
-#### Scenario: An expired conversation is gone
+#### Scenario: An ended conversation is gone
 
 - **WHEN** a message arrives for a conversation that has ended after a period without use
 - **THEN** the endpoint answers that the conversation is gone
@@ -56,14 +56,6 @@ The assistant SHALL offer each available skill by its name and description and S
 - **WHEN** the assistant loads a skill
 - **THEN** it receives the skill's instructions
 
-### Requirement: The assistant answers from the user's services through tools
-The assistant SHALL answer questions about the user's Microsoft mail, tasks and calendar, the weather and the user's WhatsApp chats from tools that read the real data.
-
-#### Scenario: A question is answered from the user's data
-
-- **WHEN** the user asks about their mail, tasks, calendar, the weather or their WhatsApp chats
-- **THEN** the assistant reads the data through its tools and answers from it
-
 ### Requirement: The assistant's WhatsApp tools return only recent messages
 The tool that returns a chat's messages and the WhatsApp overview SHALL return only the messages from the last 24 hours, or from the last 7 days, or from the last 30 days, whichever window first contains messages.
 
@@ -82,8 +74,13 @@ The tool that returns a chat's messages and the WhatsApp overview SHALL return o
 - **WHEN** the chat's newest message is older than 30 days
 - **THEN** no messages are returned
 
-### Requirement: The assistant can change the user's data through tools
-The assistant SHALL have tools to send and archive Outlook mail (also all mail from one sender), create calendar events, create, update and complete tasks, send WhatsApp messages as plain text and archive WhatsApp chats, each acting on the signed-in user's own accounts.
+### Requirement: The assistant reads and changes the user's data through tools
+The assistant SHALL be able to read and act on the user's Microsoft mail, tasks and calendar and the user's WhatsApp chats, and to look up the weather and the location of a named place, each acting on the signed-in user's own accounts.
+
+#### Scenario: A question is answered from the user's data
+
+- **WHEN** the user asks about their mail, tasks, calendar, the weather or their WhatsApp chats
+- **THEN** the assistant reads the data through its tools and answers from it
 
 #### Scenario: A task is created on request
 
@@ -96,6 +93,29 @@ The assistant SHALL have tools to send and archive Outlook mail (also all mail f
 - **THEN** the message is sent as plain text to the requested chat from the user's own WhatsApp account
 
 ## MODIFIED Requirements
+
+### Requirement: The assistant streams its answers
+The assistant SHALL stream an answer to each user message as incremental text events within the response, SHALL report the tool calls it performs while answering, SHALL signal the end of an answer, and SHALL answer with an error event when the model or a tool fails instead of leaving the message unanswered. It SHALL stop work when the client abandons the request.
+
+#### Scenario: An answer is streamed
+
+- **WHEN** the user sends a message
+- **THEN** the answer arrives as streamed text events followed by an end-of-response event
+
+#### Scenario: Tool use is reported
+
+- **WHEN** the assistant calls a tool while answering
+- **THEN** the client is told about the tool call
+
+#### Scenario: A failing answer is reported
+
+- **WHEN** the model or a tool fails while answering
+- **THEN** the response carries an error event
+
+#### Scenario: An abandoned request stops the work
+
+- **WHEN** the client aborts the request while an answer is being produced
+- **THEN** the assistant stops calling the model for that answer
 
 ### Requirement: The assistant opens with a greeting and a context summary
 The assistant's first message of a conversation SHALL greet the user according to the time of day of the web application's clock and summarize the context it has gathered — the weather for the user's location, the Microsoft connection and counts, and the WhatsApp connection and the number of unarchived chats — and SHALL follow it with the actions that follow from that context.
@@ -125,13 +145,18 @@ The assistant's first message of a conversation SHALL greet the user according t
 - **WHEN** the user's WhatsApp account is not connected
 - **THEN** the opening message says that WhatsApp is not connected and offers no WhatsApp action
 
+#### Scenario: An overview action is offered only when there is something to show
+
+- **WHEN** the user has no mail, no tasks or no unarchived WhatsApp chats to show
+- **THEN** the opening message offers no overview action for that area
+
 #### Scenario: Context gathering fails
 
 - **WHEN** gathering the opening context fails
 - **THEN** the response carries an error event instead of an opening message and the conversation is discarded
 
 ### Requirement: The assistant offers next actions after an answer
-After an answer, the assistant SHALL derive the next actions the user can take from the conversation, SHALL offer only actions that are executable with the available tools, and SHALL offer none when no action applies.
+After an answer, the assistant SHALL derive the next actions the user can take from the conversation, and SHALL offer none when no action applies.
 
 #### Scenario: Next actions follow the answer
 

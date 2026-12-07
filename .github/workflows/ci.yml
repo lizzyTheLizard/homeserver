@@ -32,7 +32,7 @@ jobs:
             service: backup
             image: homeserver-backup
             revision-build-args: false
-          - name: dev machine
+          - name: development machine
             service: dev-machine
             image: homeserver-dev-machine
             revision-build-args: false

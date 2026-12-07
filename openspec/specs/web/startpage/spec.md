@@ -2,26 +2,26 @@
 
 ## Purpose
 
-Defines the start page: the application's landing page that shows the current time and date, and hosts the assistant chat.
+Defines the start page home: the landing page at the application's root route that shows the current time and date and hosts the assistant chat.
 
 ## Requirements
 
-### Requirement: The root route shows the start page
+### Requirement: The root route shows the start page home
 
-The application's root route SHALL be the start page, which a signed-in user reaches after signing in.
+The application's root route SHALL be the start page home, which a signed-in user reaches after signing in.
 
-#### Scenario: Root route shows the start page
+#### Scenario: Root route shows the start page home
 
 - **WHEN** a signed-in user opens the application's root route
-- **THEN** the start page is shown
+- **THEN** the start page home is shown
 
-### Requirement: The start page shows the current time and date
+### Requirement: The start page home shows the current time and date
 
-The start page SHALL show the current time with seconds and the current date with weekday, formatted for Austrian German (de-AT), and SHALL update the time every second while the page is open.
+The start page home SHALL show the current time with seconds and the current date with weekday, formatted for Austrian German (de-AT), and SHALL update the time every second while the page is open.
 
 #### Scenario: Clock shows time and date
 
-- **WHEN** the start page renders
+- **WHEN** the start page home renders
 - **THEN** the current time and the date are shown
 
 #### Scenario: Clock keeps ticking
@@ -29,13 +29,13 @@ The start page SHALL show the current time with seconds and the current date wit
 - **WHEN** the page stays open
 - **THEN** the displayed time advances every second
 
-### Requirement: The start page opens the assistant chat
+### Requirement: The start page home opens the assistant chat
 
-The start page SHALL open a chat conversation with the assistant, sending the user's location as the initial context, and SHALL show the assistant's streamed messages and the actions it offers, so the user can talk to the assistant without leaving the page.
+The start page home SHALL open a chat conversation with the assistant, sending the user's location as the initial context, and SHALL show the assistant's streamed messages and the actions it offers, so the user can talk to the assistant without leaving the page.
 
 #### Scenario: Chat session opens with the page
 
-- **WHEN** the start page renders for a signed-in user
+- **WHEN** the start page home renders for a signed-in user
 - **THEN** a conversation is started and the assistant's messages stream into the chat
 
 #### Scenario: Location is sent with the session
@@ -50,12 +50,12 @@ The start page SHALL open a chat conversation with the assistant, sending the us
 
 #### Scenario: Leaving the page cancels the request
 
-- **WHEN** the user leaves the start page while an answer is streaming
+- **WHEN** the user leaves the start page home while an answer is streaming
 - **THEN** the chat request is aborted
 
 ### Requirement: An edited text block is sent back to the assistant
 
-The chat SHALL show a draft the assistant presents as an editable text block. When the user edits the block and sends it back, the edited text SHALL be shown as the user's message and sent to the assistant.
+The chat SHALL show text the assistant provides for editing as an editable text block. When the user edits it and sends it back, the edited text SHALL be shown as the user's message and sent to the assistant.
 
 #### Scenario: Edited text is sent back
 

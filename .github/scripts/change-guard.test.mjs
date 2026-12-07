@@ -11,8 +11,8 @@ test("unarchived change fails", () => {
 
 test("archived change with synced specs passes", () => {
   const result = resolveChangeForBranch("branch-per-change", [
-    "openspec/changes/archive/2026-11-01-branch-per-change/specs/ci/change-guard/spec.md",
-    "openspec/specs/ci/change-guard/spec.md",
+    "openspec/changes/archive/2026-11-01-branch-per-change/specs/infrastructure/pipeline/spec.md",
+    "openspec/specs/infrastructure/pipeline/spec.md",
   ]);
 
   assert.equal(result.ok, true);
@@ -29,7 +29,7 @@ test("mismatched branch fails and names the expected branch", () => {
 
 test("archived change without synced specs fails", () => {
   const result = resolveChangeForBranch("branch-per-change", [
-    "openspec/changes/archive/2026-11-01-branch-per-change/specs/ci/change-guard/spec.md",
+    "openspec/changes/archive/2026-11-01-branch-per-change/specs/infrastructure/pipeline/spec.md",
   ]);
 
   assert.equal(result.ok, false);
@@ -38,14 +38,14 @@ test("archived change without synced specs fails", () => {
 
 test("a delta synced into a different capability fails and names the missing main spec", () => {
   const result = resolveChangeForBranch("branch-per-change", [
-    "openspec/changes/archive/2026-11-01-branch-per-change/specs/pipeline/spec.md",
-    "openspec/changes/archive/2026-11-01-branch-per-change/specs/ci/change-guard/spec.md",
-    "openspec/specs/pipeline/spec.md",
+    "openspec/changes/archive/2026-11-01-branch-per-change/specs/infrastructure/dev-process/spec.md",
+    "openspec/changes/archive/2026-11-01-branch-per-change/specs/infrastructure/pipeline/spec.md",
+    "openspec/specs/infrastructure/dev-process/spec.md",
   ]);
 
   assert.equal(result.ok, false);
-  assert.match(result.reason, /openspec\/specs\/ci\/change-guard\/spec\.md/);
-  assert.doesNotMatch(result.reason, /openspec\/specs\/pipeline\/spec\.md/);
+  assert.match(result.reason, /openspec\/specs\/infrastructure\/pipeline\/spec\.md/);
+  assert.doesNotMatch(result.reason, /openspec\/specs\/infrastructure\/dev-process\/spec\.md/);
 });
 
 test("a deleted main spec counts as synced for a removed capability", () => {

@@ -120,7 +120,7 @@ curl -s https://login.microsoftonline.com/consumers/oauth2/v2.0/token \
 4. `docker compose up -d --force-recreate bind9 backup`, then click "Authenticate" in Brevo.
 5. Prove it with `docker compose exec backup node dist/main.js --now`.
 
-## Dev machine
+## Development machine
 
 On first start the entrypoint (`services/dev-machine/entrypoint.sh`) sets the git identity from `GIT_NAME`/`GIT_MAIL`, appends the keys of `DEV_SSH_KEY_PUB` to `authorized_keys`, generates the SSH keys, checks GitHub access and clones `REPO_URL` into `/home/dev/workspace`.
 
@@ -151,7 +151,7 @@ docker compose up -d --force-recreate dev-machine                               
   docker compose up -d --force-recreate applicationprod wichteln auth pgwebprod backup
   ```
 
-- **Dev database:** fixed to `homeserver`/`homeserver` in `docker-compose.yml` (`postgresdev`) and in `services/.env` in the dev home (`DB_CONNECTION_STRING`); change both and recreate `postgresdev` and the dev machine, only with a good reason.
+- **Dev database:** fixed to `homeserver`/`homeserver` in `docker-compose.yml` (`postgresdev`) and in `services/.env` in the dev home (`DB_CONNECTION_STRING`); change both and recreate `postgresdev` and the development machine, only with a good reason.
 
 ## Disk space
 
@@ -180,7 +180,7 @@ docker container prune    # stopped containers
 docker system prune -a    # all of the above plus unused networks; asks before it deletes
 ```
 
-Run `docker compose up -d` afterwards so the stack is complete, because `-a` removes images of stopped services too (they are pulled again). **Never add `--volumes`** (`docker system prune --volumes`, `docker volume prune`) on this host without checking `docker volume ls` first: a volume counts as unused while its container is stopped, so it would delete `postgres_prod_data`, `dev_home` or `waha_sessions`. In the repository checkout on the dev machine, `pnpm clean` removes build artefacts and `pnpm store prune` shrinks the pnpm store.
+Run `docker compose up -d` afterwards so the stack is complete, because `-a` removes images of stopped services too (they are pulled again). **Never add `--volumes`** (`docker system prune --volumes`, `docker volume prune`) on this host without checking `docker volume ls` first: a volume counts as unused while its container is stopped, so it would delete `postgres_prod_data`, `dev_home` or `waha_sessions`. In the repository checkout on the development machine, `pnpm clean` removes build artefacts and `pnpm store prune` shrinks the pnpm store.
 
 ## Quirks
 
@@ -194,6 +194,6 @@ Run `docker compose up -d` afterwards so the stack is complete, because `-a` rem
 - **Not backed up:** the WAHA sessions (a lost one is re-paired by scanning the QR code).
 - **Keys removed from `DEV_SSH_KEY_PUB` are not removed from `authorized_keys`**, prune the file by hand.
 - **The dev database password is fixed** in `docker-compose.yml`.
-- **`SKIP_GITHUB_BOOTSTRAP=1`** skips both the GitHub check and the clone of the dev machine.
+- **`SKIP_GITHUB_BOOTSTRAP=1`** skips both the GitHub check and the clone of the development machine.
 - **Restoring replaces data:** the restore drops the `public` schema first; double-check the target and the file.
 - **Renovate branches:** nothing but Renovate may push to `renovate/*`, or it stops rebasing them. Do not install the hosted Renovate GitHub App on this repository, two instances fight over the same branches. The token `RENOVATE_TOKEN` (fine-grained PAT, repository only) expires: renew it with `gh secret set RENOVATE_TOKEN`.

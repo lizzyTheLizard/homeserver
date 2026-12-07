@@ -31,12 +31,12 @@ The user's Microsoft connection SHALL stay usable without connecting again, also
 
 #### Scenario: An expiring token is renewed
 
-- **WHEN** the stored access token is about to expire
-- **THEN** it is renewed with the refresh token and the new token is stored
+- **WHEN** the connection is about to expire
+- **THEN** the connection is renewed and stays connected
 
 ### Requirement: Mail, tasks and events are shown when all three are connected
 
-The Microsoft page SHALL show the mail list, the open task list and the calendar events once mail, tasks and calendar are all connected. The mail list SHALL show each message's sender, subject, received time and read and focused flags, most recent first.
+The Microsoft page SHALL show the mail list, the open task list and the calendar events once mail, tasks and calendar are all connected. The mail list SHALL show each message's sender, subject, received time and read and focus flags, most recent first.
 
 #### Scenario: Connected account shows all sections
 
@@ -46,7 +46,7 @@ The Microsoft page SHALL show the mail list, the open task list and the calendar
 #### Scenario: Mail list shows its columns
 
 - **WHEN** the mail section renders
-- **THEN** each message shows its sender, subject, received time and read and focused flags, most recent first
+- **THEN** each message shows its sender, subject, received time and read and focus flags, most recent first
 
 ### Requirement: A partially connected account shows a connecting state
 
@@ -55,7 +55,7 @@ While the Microsoft account is connected but mail, tasks or calendar is not yet 
 #### Scenario: Connecting state polls until ready
 
 - **WHEN** the account is connected but one of mail, tasks and calendar is not ready
-- **THEN** the page shows a connecting state, polls until then and reloads when all three become ready
+- **THEN** the page shows a connecting state, keeps polling and reloads once all three are ready
 
 #### Scenario: Connection error is reported
 
@@ -69,11 +69,11 @@ Selecting a message SHALL load that message's full content and show it in a side
 #### Scenario: Message details open in a sidebar
 
 - **WHEN** the user selects a mail message
-- **THEN** the message's full content is loaded and shown
+- **THEN** the message's full content is loaded and shown in a sidebar
 
 ### Requirement: The user connects and disconnects the Microsoft account
 
-The page SHALL offer to connect the account by sending the browser to the Microsoft sign-in address for this application, completing the connection on return by exchanging the callback in the web application, and to disconnect a connected account.
+The page SHALL offer to connect the account by sending the browser to the Microsoft sign-in address for this application, completing the connection when the browser returns from the sign-in, and to disconnect a connected account.
 
 #### Scenario: Connecting redirects to sign-in
 
@@ -95,20 +95,20 @@ The page SHALL offer to connect the account by sending the browser to the Micros
 - **WHEN** the user activates disconnect
 - **THEN** the connection is removed and the page reloads without the Microsoft data
 
-### Requirement: Calendars without an owner are supported
+### Requirement: The calendar section lists every calendar of the account
 
-The calendar connection SHALL succeed and list every calendar of the account even when Microsoft reports no owner for some calendars. A calendar without an owner SHALL be shown and exposed with an empty owner name and address.
+The calendar connection SHALL list every calendar of the account, including calendars for which Microsoft reports no owner.
 
 #### Scenario: Calendar list contains a calendar without an owner
 
 - **WHEN** Microsoft returns a calendar list in which one or more calendars have no owner
-- **THEN** the calendar connection becomes connected, all calendars are listed, and the calendars without an owner have an empty owner name and address
+- **THEN** the calendar connection becomes connected and all calendars are listed
 
-### Requirement: Microsoft changes appear while the data is in use
+### Requirement: Changes made in Microsoft appear without reconnecting
 
-Changes made in Microsoft SHALL show up in the page and in the assistant's answers while the user keeps using them, without connecting again.
+Changes made in Microsoft SHALL appear in the page and in the assistant's answers without the user reconnecting the account.
 
-#### Scenario: Changes appear while in use
+#### Scenario: Changes appear without reconnecting
 
-- **WHEN** the Microsoft page or the assistant keeps using the user's data and something changes in Microsoft
-- **THEN** the change is shown without a new connection
+- **WHEN** something changes in Microsoft
+- **THEN** the page and the assistant show the change

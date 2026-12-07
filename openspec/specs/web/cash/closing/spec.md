@@ -6,6 +6,20 @@ Defines cash closing: the closings that lock a period, how profit is carried to 
 
 ## Requirements
 
+### Requirement: Closing, reopening and the monthly closing workflow are limited to single periods
+
+Closing or reopening a period SHALL be possible only for a single month or a single year, and the monthly closing workflow SHALL accept only a single month.
+
+#### Scenario: The monthly closing workflow rejects a non-monthly period
+
+- **WHEN** the addressed period of the monthly closing is not a single month
+- **THEN** the monthly closing reports that the period is not a valid monthly period
+
+#### Scenario: A period that cannot be closed fails
+
+- **WHEN** the user closes or reopens all history, an open-ended period or a single day
+- **THEN** the action fails with an error and nothing is changed
+
 ### Requirement: The capital and profit accounts receive the closing
 
 A closing SHALL be booked against the chosen capital and profit accounts; when the same account is chosen for both, the closing's ledger row SHALL carry the amount zero.
@@ -29,26 +43,26 @@ Reopening a period SHALL remove every closing dated on or after the last day of 
 - **WHEN** a period with no closings is reopened
 - **THEN** nothing is changed
 
-### Requirement: The monthly closing page steps through the workflow states
+### Requirement: The monthly closing workflow moves through its states in order
 
-The closing page SHALL drive a monthly closing through the states Neon, Neon check, Credit card check, Shared check, Shared and Finished in that order: confirming moves each check state on and saving the shared categories finishes it. A transition from a state that does not permit it SHALL be rejected.
+The monthly closing workflow SHALL pass through the states Neon, Neon check, Credit card check, Shared check, Shared and Finished in that order: importing the Neon export moves it on from Neon, confirming moves each check state on and saving the shared categories finishes it. A transition from a state that does not permit it SHALL be rejected.
 
 #### Scenario: Workflow advances state by state
 
 - **WHEN** the user confirms a check step
-- **THEN** the monthly closing moves to the next state
+- **THEN** the monthly closing workflow moves to the next state
 
 #### Scenario: Invalid transition is rejected
 
 - **WHEN** a check is confirmed from a state that is not a check state
 - **THEN** the request is rejected
 
-#### Scenario: Closing page reports an already closed period
+#### Scenario: An already closed period is reported
 
 - **WHEN** the period already has a closing that reaches its last day and the monthly closing is not finished
-- **THEN** the page reports that the period is already closed
+- **THEN** the monthly closing reports that the period is already closed
 
-### Requirement: The monthly workflow imports Neon transactions from a CSV file
+### Requirement: The monthly closing imports Neon transactions from a CSV file
 
 The monthly closing SHALL accept a semicolon-separated CSV export with a header row of Date and Amount, plus optional Description and Subject, dated `YYYY-MM-DD` with amounts having at most two decimals, store its rows, and once the user has assigned accounts create the transactions of the assigned rows and one transaction for the total of the unassigned rows.
 
@@ -74,7 +88,7 @@ The monthly closing SHALL accept a semicolon-separated CSV export with a header 
 
 ### Requirement: Shared transactions are categorised before the monthly closing finishes
 
-The monthly closing SHALL let the user assign a category to each shared-account entry of the period before finishing, suggesting the categories "Vormonat", "Ferien", "Steuern" and "Alltag", SHALL require a category on every row before saving, and SHALL treat amounts categorised as "Vormonat" as a repayment of the shared account's prior balance.
+The monthly closing SHALL let the user assign a category to each shared-account entry of the period before finishing, suggesting the categories "Vormonat", "Ferien", "Steuern" and "Alltag" (other values are allowed), SHALL require a category on every row before saving, and SHALL treat amounts categorised as "Vormonat" as a repayment of the shared account's prior balance.
 
 #### Scenario: Categories are stored with the closing
 
@@ -88,7 +102,7 @@ The monthly closing SHALL let the user assign a category to each shared-account 
 
 #### Scenario: Mismatched previous amount is reported
 
-- **WHEN** the shared account's carried balance plus the "Vormonat" amount is not zero within one cent
+- **WHEN** the shared account's carried balance plus the "Vormonat" amount is not below one cent
 - **THEN** the finished view reports that the previous amount does not match the repaid amount
 
 ### Requirement: Closing a period writes a closing for each month
@@ -109,17 +123,3 @@ Closing a period SHALL write one closing per month, from the month after the pro
 
 - **WHEN** a later period is closed after an earlier closing exists
 - **THEN** the closings start with the month after the latest closing
-
-### Requirement: Only a single month or year can be closed or reopened
-
-Closing or reopening a period SHALL be possible only for a single month or a single year; the monthly closing page SHALL accept only a single month.
-
-#### Scenario: Closing page rejects a non-monthly period
-
-- **WHEN** the addressed period of the monthly closing page is not a single month
-- **THEN** the page reports that the period is not a valid monthly period
-
-#### Scenario: A period that cannot be closed fails
-
-- **WHEN** the user closes or reopens all history, an open-ended period or a single day
-- **THEN** the action fails with an error and nothing is changed

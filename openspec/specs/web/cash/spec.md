@@ -8,7 +8,7 @@ Defines the cash capability's shared model: project-scoped double-entry bookkeep
 
 ### Requirement: Cash books are scoped to a project and a period
 
-Cash SHALL present a user's books as a project and a period: the journal, reports and closing pages are addressed by project and period, the accounts page by project only. Opening cash without a project SHALL open the journal of the user's only project, or to the project list when there is none or several. A project the user does not own SHALL be reported as not found.
+Cash SHALL present a user's books as a project and a period: the journal, reports and closing pages are addressed by project and period, the accounts page by project only. Opening cash without a project SHALL open the journal of the user's only project for the current period, or the project list when there is none or several. Every cash query and mutation SHALL be limited to the signed-in user's own data, so a project of another user is reported as not found.
 
 #### Scenario: Opening cash with a single project
 
@@ -37,7 +37,7 @@ Cash SHALL present a user's books as a project and a period: the journal, report
 
 ### Requirement: Account types classify how balances are presented
 
-Every account SHALL have one of the types Cash, Asset, Equity, Liability, Income, Expense or Profit. Equity, Liability and Income SHALL be treated as credit accounts whose displayed balance is sign-inverted. Cash, Asset, Equity and Liability SHALL be summation accounts showing a running balance, while Expense, Income and Profit SHALL show only the change within the selected period, so Income is both a credit and a period-change account.
+Every account SHALL have one of the types Cash, Asset, Equity, Liability, Income, Expense or Profit. Equity, Liability and Income SHALL be treated as credit accounts whose displayed balance is sign-inverted. Cash, Asset, Equity and Liability SHALL be summation accounts showing a running balance, while Expense, Income and Profit SHALL show only the change within the selected period. Income is therefore both a credit account and a period-change account.
 
 #### Scenario: Credit account balance is sign-inverted
 
@@ -56,7 +56,7 @@ Every account SHALL have one of the types Cash, Asset, Equity, Liability, Income
 
 ### Requirement: Periods select the range being viewed
 
-Cash SHALL accept a period of all history, the current period, a year, a month or a day, and SHALL treat a period written with a trailing plus as open-ended so that it runs to the end of the books. The current period SHALL be the previous calendar month, and all history SHALL span from the first to the last representable date.
+Cash SHALL accept a period of all history, the current period, a year, a month or a day, and SHALL treat a period written with a trailing plus as open-ended so that it runs to the end of the books. The current period SHALL be the previous calendar month, and all history SHALL have no start and no end.
 
 #### Scenario: Open-ended period runs on
 
@@ -71,7 +71,7 @@ Cash SHALL accept a period of all history, the current period, a year, a month o
 #### Scenario: All history is unbounded
 
 - **WHEN** the period is all history
-- **THEN** it starts at the earliest representable date and ends at the latest
+- **THEN** it has no start and no end
 
 #### Scenario: Invalid period is rejected
 
@@ -82,12 +82,3 @@ Cash SHALL accept a period of all history, the current period, a year, a month o
 
 - **WHEN** the period names a day or month that does not exist, such as 2026-02-31
 - **THEN** it is clamped to the nearest valid date rather than rejected
-
-### Requirement: Cash data is limited to its owner
-
-Every cash query and mutation SHALL be limited to the signed-in user's own data.
-
-#### Scenario: A user only sees their own data
-
-- **WHEN** a user views or changes cash data
-- **THEN** only records owned by that user are read or written

@@ -2,18 +2,18 @@
 
 ## Purpose
 
-The development container: it gives developers SSH access and browser-based access to this repository through a code server and opencode, and runs Storybook and the application development server.
+The development container: it gives developers SSH access and browser-based access to this repository through a code server and opencode, and hosts Storybook and the application development server while a developer runs them.
 
 ## Requirements
 
-### Requirement: The development machine provides an SSH endpoint
+### Requirement: The development machine accepts key-based SSH connections
 
 The development machine SHALL run an SSH server reachable on port 2222, allowing only the development user `dev` and only public-key authentication, using a host key generated on first start and stored in the development home.
 
-#### Scenario: SSH connection reaches the container
+#### Scenario: Key-based connection opens a session
 
-- **WHEN** a developer connects over SSH to port 2222
-- **THEN** the connection reaches the container's SSH server for the user `dev`
+- **WHEN** a developer connects over SSH to port 2222 as `dev` with an authorized key
+- **THEN** the session opens
 
 #### Scenario: Host key survives a restart
 
@@ -30,7 +30,7 @@ The development machine SHALL run an SSH server reachable on port 2222, allowing
 - **WHEN** a client attempts to log in as `root` or any user other than `dev`
 - **THEN** the attempt is refused
 
-### Requirement: The development machine runs the browser-based development tools
+### Requirement: The development machine serves its development tools on fixed ports
 
 The development machine SHALL run a browser-based code server (port 8080) and the opencode web interface (port 4096), which works on the repository checkout in the development home. It SHALL serve Storybook (port 6006) and the application development server (port 3000) while a developer runs them.
 
@@ -41,8 +41,8 @@ The development machine SHALL run a browser-based code server (port 8080) and th
 
 #### Scenario: Agent web interface works on the checkout
 
-- **WHEN** a developer opens the opencode web interface on port 4096
-- **THEN** it operates on the repository checkout in the development home
+- **WHEN** a developer opens the opencode web interface on port 4096 after the machine has started
+- **THEN** it responds there and operates on the repository checkout in the development home
 
 #### Scenario: Storybook is served while running
 
@@ -65,7 +65,7 @@ The development machine SHALL run the SSH server, the code server and the openco
 
 ### Requirement: The development machine prepares the repository on start
 
-On start the development machine SHALL install the configured git identity, the developer's authorized public keys and a generated key pair for GitHub, and SHALL check out the configured repository into the development home unless the bootstrap is skipped. When the bootstrap cannot authenticate against GitHub it SHALL report the failure together with the public key to add and exit instead of coming up half-configured.
+On start the development machine SHALL install the configured git identity, the developer's authorized public keys and a generated key pair for GitHub and, unless the bootstrap is skipped, SHALL verify access to GitHub and check out the configured repository into the development home. When the bootstrap cannot authenticate against GitHub it SHALL report the failure together with the public key to add and exit instead of coming up half-configured.
 
 #### Scenario: Repository is checked out
 
@@ -87,9 +87,9 @@ On start the development machine SHALL install the configured git identity, the 
 - **WHEN** the development machine restarts with a repository already in the development home
 - **THEN** the checkout and the generated keys are left unchanged
 
-### Requirement: The development machine carries the toolchain and agent tools the repository needs
+### Requirement: The development machine carries the agent tools the repository needs
 
-The development machine SHALL provide the runtime, the package manager, the GitHub CLI, the PostgreSQL client tools and the agent tools (opencode, Claude Code, OpenSpec) the repository's workflow needs, in the versions configured for the image. It SHALL carry the operating-system dependencies of the Playwright browsers but SHALL NOT pre-install the browser binaries.
+The development machine SHALL provide the agent tools (opencode, Claude Code, OpenSpec) the repository's workflow needs, in the versions configured for the image. It SHALL carry the operating-system dependencies of the Playwright browsers; the browser binaries are downloaded on demand.
 
 #### Scenario: Agent tools are installed
 

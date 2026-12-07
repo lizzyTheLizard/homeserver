@@ -6,18 +6,23 @@ Defines the cash journal: how transactions are booked, changed and deleted betwe
 
 ## Requirements
 
-### Requirement: A transaction records two accounts, an amount, a date and a description
+### Requirement: A transaction needs two accounts, an amount, a date and a description
 
-Every transaction SHALL belong to a cash project of the signed-in user and SHALL record the account credited, the account debited, the amount, the date and a non-empty description; input with a missing or malformed field, including a blank description, SHALL be rejected.
+Every transaction SHALL record the account credited, the account debited, the amount, the date and a non-empty description; input with a missing or malformed field, including a blank description, SHALL be rejected, and an existing transaction SHALL stay in the project it was created in.
 
 #### Scenario: Booking a transaction
 
-- **WHEN** the user saves a transaction with two accounts, an amount, a date and a description
+- **WHEN** the user saves a transaction with a credit and a debit account, an amount, a date and a description
 - **THEN** the transaction appears in the project's journal for that date
 
 #### Scenario: Malformed input is rejected
 
 - **WHEN** a transaction is saved with a missing or malformed account, amount, date or description
+- **THEN** the save is rejected
+
+#### Scenario: Changing the project is refused
+
+- **WHEN** a transaction is saved with a project different from the one it was created in
 - **THEN** the save is rejected
 
 ### Requirement: Transactions in a closed period cannot be changed
@@ -43,15 +48,6 @@ A transaction SHALL NOT be created, changed or deleted when its date lies on or 
 
 - **WHEN** a transaction dated after the latest closing date is created, changed or deleted
 - **THEN** the operation proceeds
-
-### Requirement: An existing transaction keeps its project
-
-A transaction SHALL stay in the project it was created in; saving it with a different project SHALL be rejected.
-
-#### Scenario: Changing the project is refused
-
-- **WHEN** a transaction is saved with a project different from the one it was created in
-- **THEN** the save is rejected
 
 ### Requirement: Saving or deleting a transaction recalculates the affected accounts
 
@@ -102,7 +98,7 @@ The account journal SHALL list the selected account's ledger entries inside the 
 
 ### Requirement: An account journal booking records the selected account's side
 
-Booking from the account journal SHALL take the selected account and one other account, SHALL debit the selected account for an amount that increases its balance as displayed and credit it for an amount that decreases it.
+Booking from the account journal SHALL take the selected account and one other account, SHALL debit the selected account for an amount that increases its displayed balance and SHALL credit it for an amount that decreases it.
 
 #### Scenario: An amount that increases the balance debits the account
 
@@ -130,7 +126,7 @@ Cash SHALL derive an account's opening balance for a period from the account's m
 
 ### Requirement: Derived ledger rows are not editable
 
-The account journal SHALL show the Opening Balance row (derived above) and the closing rows without offering to edit or delete them; a closing row's description names the closing's month. Rows that describe a real transaction, including the monthly closing's remaining-amount transaction, remain editable.
+The account journal SHALL show the derived Opening Balance row and the closing rows without offering to edit or delete them; a closing row's description names the closing's month. Rows that describe a real transaction, including the monthly closing's remaining-amount transaction, remain editable.
 
 #### Scenario: Closing row is read-only
 
@@ -149,12 +145,12 @@ The account journal SHALL show the Opening Balance row (derived above) and the c
 
 ### Requirement: The account journal shows a balance chart for the selected account
 
-When an account is selected on the account journal page and the period contains ledger entries, the page SHALL show a chart of the account's balance directly above the transaction table, a line of the running balance for a summation account and bars of the net change per group for an Expense, Income or Profit account. Points SHALL be grouped by day for a single month, by month for a single year and by year for all history.
+When an account is selected on the account journal page and the period contains ledger entries, the page SHALL show a chart of the account's balance above the transactions, showing a line of the running balance for a summation account and bars of the net change per group for an Expense, Income or Profit account. Values SHALL be grouped by day for a single month, by month for a single year and by year for all history.
 
 #### Scenario: Chart shown when an account is selected
 
 - **WHEN** a user opens the journal for a single account that has transactions in the selected period
-- **THEN** a chart appears above the transaction table
+- **THEN** a chart appears above the transactions
 
 #### Scenario: Empty period hides the chart
 

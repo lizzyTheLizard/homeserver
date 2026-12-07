@@ -13,7 +13,7 @@ The dashboard SHALL show a configuration card (database name, application URL an
 #### Scenario: Configuration summary is shown
 
 - **WHEN** the dashboard opens
-- **THEN** the database name, application URL and sign-in client are shown, and the card links to the configuration page
+- **THEN** the database name, application URL and sign-in client are shown, linked to their external consoles, and the card links to the configuration page
 
 ### Requirement: Metrics report CoEditor and cash usage counts
 The metrics page SHALL show, across all users, the totals of CoEditor users with templates, discussions and commands and of cash users, projects, accounts and transactions, together with the recent activity of both applications.
@@ -38,12 +38,12 @@ The config page SHALL list the running instance's environment entries grouped in
 
 #### Scenario: Secrets can be revealed
 
-- **WHEN** the user activates the show-secrets control
+- **WHEN** the user activates the reveal control
 - **THEN** the secret values become visible
 
 #### Scenario: Long values are shortened
 
-- **WHEN** an entry's value is longer than eighty characters
+- **WHEN** an entry's value is long
 - **THEN** it is shown shortened with a control to reveal the full value
 
 #### Scenario: Filtering narrows the list

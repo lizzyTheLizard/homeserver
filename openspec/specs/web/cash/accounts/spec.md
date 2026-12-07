@@ -27,12 +27,12 @@ Every account SHALL belong to exactly one cash project and SHALL have a non-empt
 
 ### Requirement: The accounts page lists, edits and deletes accounts
 
-The accounts page SHALL list the project's accounts ordered by name, including archived ones, and SHALL let the user edit an account's name, type and archived flag or delete the account.
+The accounts page SHALL list the project's accounts ordered by name, including archived ones marked as archived, and SHALL let the user edit an account's name, type and archived flag or delete the account. An account SHALL only be edited through the project it belongs to.
 
 #### Scenario: Accounts are listed alphabetically
 
 - **WHEN** the accounts page opens
-- **THEN** the project's accounts are listed in name order, archived accounts included
+- **THEN** the project's accounts are listed in name order, archived accounts included and marked as archived
 
 #### Scenario: Editing an account of the user's project succeeds
 
@@ -58,9 +58,9 @@ Deleting an account SHALL also remove the transactions, closings, ledger entries
 - **WHEN** an account that a monthly closing references is deleted
 - **THEN** those monthly closings are gone
 
-### Requirement: Archived accounts are not offered for booking
+### Requirement: Archived accounts are not offered as choices
 
-An archived account SHALL NOT be offered among the account choices when booking a transaction, importing a monthly closing and choosing the capital and profit accounts of a closing.
+Archived accounts SHALL be left out of the account choices when booking a transaction, setting up a monthly closing and choosing the capital and profit accounts of a closing.
 
 #### Scenario: Archived account is not offered
 

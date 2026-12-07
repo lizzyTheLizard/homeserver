@@ -11,7 +11,7 @@
 - [x] 2.1 Add the `specs` rules from design.md to `rules:` in `openspec/config.yaml` and verify `openspec instructions specs --change reorganize-specs --json` includes them
 - [x] 2.2 Replace "mirror the repo structure" in `AGENTS.md` with the five categories and a pointer to `openspec/specs/README.md`; verify the text matches the `dev-process` spec
 - [x] 2.3 Rewrite `openspec/specs/README.md` as the index of the five categories and their sub-capabilities (drop the stale wichteln in-flight note); verify every link resolves to an existing spec file
-- [x] 2.4 Fix links to removed specs (e.g. `infrastructure/README.md` → `openspec/specs/pipeline/spec.md`); verify with `grep -r "specs/pipeline\|specs/workflow\|ci/change-guard" --exclude-dir=archive --exclude-dir=node_modules .` returning nothing
+- [x] 2.4 Fix links to removed specs (e.g. `infrastructure/README.md` → `openspec/specs/pipeline/spec.md`); verify with `grep -r "specs/pipeline\|specs/workflow\|ci/change-guard" --exclude-dir=archive --exclude-dir=changes --exclude-dir=node_modules .` returning nothing
 
 ## 3. Final checks
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the web application as a whole: the Next.js application that serves every page, how it authenticates users and grants access to its applications, how data changes and errors are handled, how notable changes and failures are recorded in the event log, how amounts are shown, and how the application behaves as an installable app.
+Defines the web application as a whole: the Next.js application that serves every page, how it authenticates users and grants access to its applications, how users sign in and out, how each application's pages are shown as header links, how data changes and errors are handled, how failing pages are shown, how notable changes and failures are recorded in the event log, how amounts are shown, how it serves an offline fallback, and the shared data tables and chat input.
 
 ## Requirements
 
@@ -25,9 +25,9 @@ Every request SHALL be authenticated before it is served, except for the paths u
 - **WHEN** a path under the authentication path, the health endpoint or a static asset is requested without a session
 - **THEN** the request is served
 
-### Requirement: Features are gated by the applications in the session
+### Requirement: Features are gated by the applications granted to the session
 
-The application SHALL record the applications a user may access in their session at sign-in and SHALL reject a request for a feature the session does not carry. The start page and CoEditor SHALL be granted to every user, the admin application only to the configured administrator's e-mail address, and the cash application only to a user who owns at least one cash project.
+The application SHALL record the applications a user may access in their session at sign-in and SHALL reject a request for a feature the session does not carry. The StartPage and CoEditor applications SHALL be granted to every user, the admin application only to the configured administrator's e-mail address, and the cash application only to a user who owns at least one cash project.
 
 #### Scenario: Granted feature is served
 
@@ -39,10 +39,10 @@ The application SHALL record the applications a user may access in their session
 - **WHEN** a session does not carry the application for the requested feature
 - **THEN** the request is refused
 
-#### Scenario: Every user gets the start page and CoEditor
+#### Scenario: Every user gets the StartPage and CoEditor
 
 - **WHEN** any user signs in
-- **THEN** their session carries the start page and CoEditor applications
+- **THEN** their session carries the StartPage and CoEditor applications
 
 #### Scenario: Cash follows project ownership
 
@@ -61,11 +61,11 @@ The application SHALL record the applications a user may access in their session
 
 ### Requirement: Each application offers its pages as header links
 
-The header SHALL show the signed-in user's applications and, for the current application, links to its pages: the start page offers Favorites, WhatsApp and Microsoft, CoEditor offers Editor, Settings and History, the admin application offers Dashboard, Metrics, Config and Cash, and a cash project period offers Journal, Accounts, Reports and Closing.
+The header SHALL show the signed-in user's applications and, for the current application, links to its pages: the StartPage offers Favorites, WhatsApp and Microsoft, CoEditor offers Editor, Settings and History, the admin application offers Dashboard, Metrics, Config and Cash, and a cash project period offers Journal, Accounts, Reports and Closing.
 
-#### Scenario: Start page links
+#### Scenario: StartPage links
 
-- **WHEN** a user is on a start page area
+- **WHEN** a user is on a StartPage page
 - **THEN** the header links to Favorites, WhatsApp and Microsoft
 
 #### Scenario: CoEditor links
@@ -99,7 +99,7 @@ Mutating an entity SHALL go through the page's server action, which SHALL authen
 
 ### Requirement: Failures carry a status the caller can act on
 
-A failing operation SHALL be reported as an error carrying a status and a message the caller may display: bad request for invalid input, unauthorized for a missing session or application, not found for a missing record and internal error for a database failure.
+A failing operation SHALL be reported as an error carrying a status and a message the caller may display: bad request for invalid input, unauthorized for a missing session or application, not found for a missing record and internal error for an unexpected failure.
 
 #### Scenario: Invalid input is a bad request
 
@@ -111,9 +111,33 @@ A failing operation SHALL be reported as an error carrying a status and a messag
 - **WHEN** an operation targets a record that does not exist
 - **THEN** the error carries the not-found status
 
+#### Scenario: An unexpected failure is an internal error
+
+- **WHEN** an operation fails unexpectedly
+- **THEN** the error carries the internal-error status
+
+### Requirement: A failing, forbidden or unknown page shows an error page
+
+A page that fails to render, is forbidden or does not exist SHALL show an error page with the error's name and message and links back to the main page and to the last page. The not-found page SHALL read "404 Not Found" and the forbidden page "403 Forbidden".
+
+#### Scenario: An unknown page shows 404
+
+- **WHEN** a user opens a page that does not exist
+- **THEN** the page "404 Not Found" is shown with links back to the main page and the last page
+
+#### Scenario: A forbidden page shows 403
+
+- **WHEN** a user opens a page they have no permission for
+- **THEN** the page "403 Forbidden" is shown with a permission message and links back to the main page and the last page
+
+#### Scenario: A failing page shows its error
+
+- **WHEN** rendering a page fails unexpectedly
+- **THEN** an error page shows the error's name and message
+
 ### Requirement: Notable changes and failures are recorded in the event log
 
-The application SHALL record notable changes and failures as events carrying a time, a level (INFO, WARN or ERROR) and a message, and SHALL expose the events of the last 24 hours to the admin application. Creating, changing or deleting a record, signing in and signing out SHALL be recorded as INFO events naming the record or user.
+The application SHALL record notable changes and failures as events carrying a time, a level (INFO, WARN or ERROR) and a message, and SHALL make the recorded events available to the admin application. Creating, changing or deleting a record, signing in and signing out SHALL be recorded as INFO events naming the record or user.
 
 #### Scenario: A change is recorded
 
@@ -175,7 +199,7 @@ Monetary amounts SHALL be formatted with the configured locale and currency (def
 
 ### Requirement: The web application serves an offline fallback and keeps the server awake
 
-The application SHALL register a service worker that serves a cached response first when one exists, and otherwise the offline page when a page request fails or does not answer in time. While the app is visible it SHALL regularly ping the health endpoint, which answers without a session, so the server stays awake.
+The application SHALL register a service worker that serves a cached response first when one exists, and otherwise the offline page when a page request fails or does not answer in time. While the app is visible it SHALL regularly ping the health endpoint so the server stays awake.
 
 #### Scenario: Offline fallback
 
@@ -189,7 +213,7 @@ The application SHALL register a service worker that serves a cached response fi
 
 ### Requirement: Data tables can be searched and sorted
 
-Every shared data table SHALL offer a search field that keeps the rows where at least one column matches the trimmed search text, and SHALL sort by a column when its header is activated: first ascending, then descending, then not sorted by that column. Sorting by several columns SHALL apply the most recently chosen column last. Columns can opt out of sorting; the match rule depends on the column type, and a boolean column never matches a search.
+Every shared data table SHALL offer a search field that keeps the rows where at least one column matches the trimmed search text, and SHALL sort by a column when its header is activated: first ascending, then descending, then not sorted by that column. Sorting by several columns SHALL apply the most recently chosen column last. Columns can opt out of sorting, and a boolean column never matches a search.
 
 #### Scenario: Search keeps matching rows
 
@@ -200,6 +224,11 @@ Every shared data table SHALL offer a search field that keeps the rows where at 
 
 - **WHEN** the search text occurs anywhere in a plain text column, regardless of case
 - **THEN** that row matches
+
+#### Scenario: A boolean column never matches
+
+- **WHEN** the user types search text and a row matches only through a boolean column
+- **THEN** that row does not remain
 
 #### Scenario: Header click cycles the sort direction
 
@@ -284,7 +313,7 @@ The send button SHALL submit the composed message and SHALL be disabled while th
 
 ### Requirement: Arrow keys navigate the sent-message history
 
-In the chat input, Arrow Up SHALL recall the previously sent messages, most recent first, when the caret is at the start of the input, and Arrow Down SHALL walk forward again when the caret is at the end. Once history navigation has begun, further presses SHALL keep navigating regardless of the caret, and leaving the history SHALL restore the text that was being composed. Outside history navigation the arrow keys SHALL move the caret within the multi-line text.
+In the chat input, Arrow Up SHALL recall the previously sent messages, most recent first, when the caret is at the start of the input, and Arrow Down SHALL walk forward again when the caret is at the end. Once history navigation has begun, further presses SHALL keep navigating regardless of the caret, and leaving the history SHALL restore the text that was being composed.
 
 #### Scenario: Arrow Up recalls the previous message
 
