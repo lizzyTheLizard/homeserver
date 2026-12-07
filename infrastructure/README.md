@@ -52,7 +52,7 @@ workflows and pulled onto the server at deploy time (see [§6.8](#68-deploying--
   | `auth.gutschi.site:443`     | —          | `auth:8000`                  | Casdoor (login / SSO)  |
   | `dev.gutschi.site:443`      | —          | `dev-machine:3000`           | Dev app (when running) |
   | `dev.gutschi.site:8443`     | dev        | `caddy` → `dev-machine:8080` | VS Code (code-server)  |
-  | `dev.gutschi.site:8444`     | dev        | `caddy` → `dev-machine:4096` | opencode web           |
+  | `dev.gutschi.site:8444`     | dev        | `dev-machine:4096` (direct)  | opencode web           |
   | `dev.gutschi.site:8445`     | dev        | `caddy` → `dev-machine:6006` | Storybook              |
   | `logs.gutschi.site:443`     | admin      | `caddy` → `dozzle:8080`      | Container logs         |
   | `www.gutschi.site:8443`     | admin      | `caddy` → `pgwebprod:8081`   | Prod DB web UI         |
@@ -70,7 +70,7 @@ workflows and pulled onto the server at deploy time (see [§6.8](#68-deploying--
   **code-server** and **opencode**, managed by `supervisord`. Access:
   - VS Code Remote SSH → `ssh dev@<host> -p 2222`
   - Browser VS Code → `https://dev.gutschi.site:8443`
-  - opencode web interface → `https://dev.gutschi.site:8444` (dev auth; port 8444
+  - opencode web interface → `https://dev.gutschi.site:8444` (user `opencode`, dev password; port 8444
     must be open on the home server)
 
 In development Wichteln is not a separate container: `pnpm dev` inside `dev-machine` starts
@@ -375,7 +375,8 @@ On first start the `dev-machine` entrypoint (`../dev-machine/entrypoint.sh`):
 5. Authenticate opencode with a model provider once:
    `docker compose exec -it dev-machine opencode auth login`. The credentials
    persist in the `dev_home` volume; the `opencode-web` supervisord program
-   serves the interface at `https://dev.gutschi.site:8444`.
+   serves the interface at `https://dev.gutschi.site:8444` (login: user `opencode`, the
+   `DEV_PASSWORD`; opencode's own login, not caddy's).
 
 For containers that only need the SSH server without the source checkout, set
 `SKIP_GITHUB_BOOTSTRAP=1` in the service
@@ -403,11 +404,12 @@ The `dev_home` volume persists `authorized_keys`, so changes survive restarts.
 
 ### 5.9 Change passwords
 
-**Admin / dev basic-auth (caddy):** edit `ADMIN_PASSWORD` / `DEV_PASSWORD` in
-`.env`, then recreate caddy so it re-hashes them at startup:
+**Admin / dev basic-auth (caddy, opencode):** edit `ADMIN_PASSWORD` / `DEV_PASSWORD` in
+`.env`, then recreate caddy so it re-hashes them at startup (and `dev-machine`, which
+receives `DEV_PASSWORD` as the opencode password):
 
 ```bash
-docker compose up -d --force-recreate caddy
+docker compose up -d --force-recreate caddy dev-machine
 ```
 
 **Prod database password:** changing `PROD_DB_PASSWORD` in `.env` updates the
