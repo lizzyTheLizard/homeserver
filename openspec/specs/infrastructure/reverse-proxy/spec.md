@@ -43,6 +43,17 @@ nginx SHALL allow a read and send timeout of 600 seconds on the web application 
 - **WHEN** a WebSocket to the opencode port or code-server port is idle for several minutes
 - **THEN** nginx does not drop it
 
+### Requirement: The opencode web interface is proxied on its own port without the auth proxy
+nginx SHALL publish the opencode web interface on port 8444 of the development hostname over TLS and forward it directly to the development machine, bypassing the auth proxy, which has no route for it. The development machine SHALL itself require basic auth with the user `opencode` and the development password.
+
+#### Scenario: Opencode is reached on its port
+- **WHEN** a developer opens the development hostname on port 8444 with the user `opencode` and the development password
+- **THEN** the opencode web interface is served
+
+#### Scenario: Auth proxy is not in the path
+- **WHEN** a request for port 8444 is forwarded
+- **THEN** it reaches the development machine directly
+
 ### Requirement: Internal tools are gated by basic auth behind the auth proxy
 
 The log viewer (`logs.gutschi.site:443`) and the database viewer (`www.gutschi.site:8443`) SHALL require the administrative credential; the code server (`dev.gutschi.site:8443`) and Storybook (`dev.gutschi.site:8445`) SHALL require the development credential. The auth proxy SHALL derive password hashes from the configured passwords at start and SHALL NOT have a credential in its configuration file.
@@ -97,7 +108,7 @@ The stack SHALL run an authoritative, non-recursive name server for `gutschi.sit
 
 ### Requirement: The zone authorises Brevo and Outlook
 
-The zone SHALL publish a single SPF record that includes Outlook and Brevo and ends with `-all`, the two Brevo DKIM records, and a Brevo verification record whose value comes from the environment at start-up. The MX and DMARC records SHALL point to Outlook only.
+The zone SHALL publish a single SPF record that includes Outlook and Brevo and ends with `-all`, the two Brevo DKIM records, and a Brevo verification record whose value comes from the environment at start-up. The MX record SHALL point to Outlook, and the DMARC record SHALL quarantine mail that fails the checks and send its reports to addresses of the zone's own domain.
 
 #### Scenario: SPF allows Brevo and Outlook
 

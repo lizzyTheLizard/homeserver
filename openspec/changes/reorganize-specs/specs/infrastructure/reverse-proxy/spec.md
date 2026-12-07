@@ -7,6 +7,7 @@ Defines how the stack is published: nginx as the TLS entrypoint and router for t
 ## ADDED Requirements
 
 ### Requirement: nginx redirects plain HTTP and serves ACME and health
+
 nginx SHALL answer plain HTTP on port 80 for the published hostnames by serving the ACME challenge from the shared webroot, answering `/health` with `ok`, and redirecting every other request to HTTPS with status 301.
 
 #### Scenario: Plain HTTP is redirected
@@ -20,6 +21,7 @@ nginx SHALL answer plain HTTP on port 80 for the published hostnames by serving 
 - **THEN** nginx serves it from the shared webroot
 
 ### Requirement: Public hostnames are routed to their services over TLS
+
 nginx SHALL terminate TLS with a certificate per hostname and route `www.gutschi.site` to the web application, `wichteln.gutschi.site` to Wichteln, `auth.gutschi.site` to Casdoor and `dev.gutschi.site` to the development machine's application, forwarding the original host, client address and protocol and WebSocket upgrades.
 
 #### Scenario: Public hostname reaches its service
@@ -28,6 +30,7 @@ nginx SHALL terminate TLS with a certificate per hostname and route `www.gutschi
 - **THEN** nginx forwards it to that hostname's service with the original host and client address headers
 
 ### Requirement: Streamed answers and long connections are not cut
+
 nginx SHALL allow a read and send timeout of 600 seconds on the web application and development application hostnames so slow streamed chat answers complete, and 86400 seconds without response buffering on the ports for the code server and opencode so idle WebSocket connections stay open.
 
 #### Scenario: A slow chat answer completes
@@ -40,7 +43,22 @@ nginx SHALL allow a read and send timeout of 600 seconds on the web application 
 - **WHEN** a WebSocket to the opencode port or code-server port is idle for several minutes
 - **THEN** nginx does not drop it
 
+### Requirement: The opencode web interface is proxied on its own port without the auth proxy
+
+nginx SHALL publish the opencode web interface on port 8444 of the development hostname over TLS and forward it directly to the development machine, bypassing the auth proxy, which has no route for it. The development machine SHALL itself require basic auth with the user `opencode` and the development password.
+
+#### Scenario: Opencode is reached on its port
+
+- **WHEN** a developer opens the development hostname on port 8444 with the user `opencode` and the development password
+- **THEN** the opencode web interface is served
+
+#### Scenario: Auth proxy is not in the path
+
+- **WHEN** a request for port 8444 is forwarded
+- **THEN** it reaches the development machine directly
+
 ### Requirement: Internal tools are gated by basic auth behind the auth proxy
+
 The log viewer (`logs.gutschi.site:443`) and the database viewer (`www.gutschi.site:8443`) SHALL require the administrative credential; the code server (`dev.gutschi.site:8443`) and Storybook (`dev.gutschi.site:8445`) SHALL require the development credential. The auth proxy SHALL derive password hashes from the configured passwords at start and SHALL NOT have a credential in its configuration file.
 
 #### Scenario: Admin tools require the administrative credential
@@ -59,6 +77,7 @@ The log viewer (`logs.gutschi.site:443`) and the database viewer (`www.gutschi.s
 - **THEN** it hashes the configured administrative and development passwords and uses them
 
 ### Requirement: Certificates are issued and renewed automatically
+
 A certificate client SHALL check for renewal every twelve hours and nginx SHALL reload its configuration every six hours so renewed certificates take effect without a manual restart. Certificates SHALL be issued by Let's Encrypt for each published hostname through the webroot challenge.
 
 #### Scenario: Renewed certificate is picked up
@@ -72,6 +91,7 @@ A certificate client SHALL check for renewal every twelve hours and nginx SHALL 
 - **THEN** it is renewed through the webroot challenge like every other hostname
 
 ### Requirement: DNS is served authoritatively and non-recursively for the zone
+
 The stack SHALL run an authoritative, non-recursive name server for `gutschi.site` whose records for `ns`, `dev`, `logs`, `www`, `wichteln` and `auth` point at the host address substituted at start-up. The generated zone file SHALL be world-readable.
 
 #### Scenario: Zone answers authoritatively
@@ -90,7 +110,8 @@ The stack SHALL run an authoritative, non-recursive name server for `gutschi.sit
 - **THEN** it loads the zone without a permission error
 
 ### Requirement: The zone authorises Brevo and Outlook
-The zone SHALL publish a single SPF record that includes Outlook and Brevo and ends with `-all`, the two Brevo DKIM records, and a Brevo verification record whose value comes from the environment at start-up. The MX and DMARC records SHALL point to Outlook only.
+
+The zone SHALL publish a single SPF record that includes Outlook and Brevo and ends with `-all`, the two Brevo DKIM records, and a Brevo verification record whose value comes from the environment at start-up. The MX record SHALL point to Outlook, and the DMARC record SHALL quarantine mail that fails the checks and send its reports to addresses of the zone's own domain.
 
 #### Scenario: SPF allows Brevo and Outlook
 
@@ -103,6 +124,7 @@ The zone SHALL publish a single SPF record that includes Outlook and Brevo and e
 - **THEN** the name server answers with the Brevo records, the verification value being the configured one
 
 ### Requirement: Certificate issuance is restricted to Let's Encrypt
+
 The zone SHALL publish CAA records that allow only Let's Encrypt to issue certificates and wildcard certificates for the domain.
 
 #### Scenario: CAA restricts issuers

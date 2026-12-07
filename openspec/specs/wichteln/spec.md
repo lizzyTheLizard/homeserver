@@ -2,11 +2,42 @@
 
 ## Purpose
 
-Defines the standalone Wichteln app. A small standalone Next.js app for an anonymous Secret Santa.
+A small Next.js app for an anonymous Secret Santa: participants register and sign in with one account, submit wishes and pick a wish to fulfil, and all state is kept in PostgreSQL.
 
 ## Requirements
 
-### Requirement: Administrators reset any account's password from the account list
+### Requirement: Administrators manage all groups
+
+The app SHALL authenticate the administrator with the configured administrator credentials and SHALL let the administrator create a group from a group name alone, copy a group's invite link, remove participants in the wish phase, start the selection phase and delete groups.
+
+#### Scenario: Administrator signs in
+
+- **WHEN** the administrator submits the configured administrator name and password on the start page
+- **THEN** the app opens the administrator area and keeps the administrator signed in
+
+#### Scenario: Group is created with an invite link
+
+- **WHEN** the administrator submits a group name
+- **THEN** the group is created in the wish phase with no participants, and the administrator sees an invite link for the group that can be copied in one action
+
+#### Scenario: Group without a name is rejected
+
+- **WHEN** the administrator submits an empty group name
+- **THEN** the app reports the problem and creates nothing
+
+#### Scenario: Participants are removed only during the wish phase
+
+- **WHEN** the administrator removes a participant in the wish phase
+- **THEN** the participant's membership and their wish in that group are removed, and their account and memberships in other groups stay unchanged
+- **WHEN** the administrator tries the same in the selection phase
+- **THEN** the change is refused
+
+#### Scenario: Deleting a group removes its data
+
+- **WHEN** the administrator deletes a group
+- **THEN** the group, its memberships, their wishes and their selections are removed, its invite link stops working, and the participants' accounts and other groups stay unchanged
+
+### Requirement: Administrators reset the password of any account
 
 The app SHALL show the administrator a list of every account and SHALL let the administrator reset the password of any listed account there.
 
@@ -37,7 +68,7 @@ The app SHALL show the administrator a list of every account and SHALL let the a
 
 ### Requirement: Participants sign in with one account for all their groups
 
-The app SHALL authenticate a participant by account name (ignoring case) and password, both on the start page and on any group's invite page, and SHALL issue a signed session cookie for the account that ends on logout or after 60 days. The session SHALL give access only to groups the account is a member of. The app SHALL show every signed-in participant an overview on the start page, independent of how many groups the account belongs to or owns. The overview SHALL list first the groups the account participates in and then the groups the account owns, and SHALL offer a form to create a new group.
+The app SHALL authenticate a participant by account name (ignoring case) and password, both on the start page and on any group's invite page, and SHALL issue a signed session cookie for the account that ends on logout or after 60 days. The session SHALL give access only to groups the account is a member of. After sign-in the start page SHALL show an overview of the participating groups, then the owned groups, and a form to create a group.
 
 #### Scenario: Sign-in on the start page
 
@@ -111,7 +142,7 @@ The app SHALL authenticate a participant by account name (ignoring case) and pas
 
 ### Requirement: An invite link adds an account to its group
 
-The app SHALL add a signed-in account that opens a group's invite link, or signs in on its invite page, to that group during the wish phase and open the group page. An account that is already a member SHALL go straight to the group page. The app SHALL also let a visitor of the invite link register an account with a name and a self-chosen password during the wish phase, SHALL add that account to the group, sign them in and open the group page. Account names SHALL be unique across the app, ignoring case, and SHALL NOT equal the administrator user name.
+The app SHALL add a signed-in account that opens a group's invite link, or signs in on its invite page, to that group during the wish phase and open the group page. An account that is already a member SHALL go straight to the group page. The app SHALL also let a visitor of the invite link register an account with a name and a self-chosen password during the wish phase, SHALL add that account to the group, sign them in and open the group page.
 
 #### Scenario: Already a member
 
@@ -245,11 +276,11 @@ The app SHALL let a participant submit and change a wish consisting of a title (
 
 ### Requirement: A group manager starts the selection phase
 
-The app SHALL let a group manager or administator start the selection phase of their group. It SHALL start the phase only when the group has at least two participants and every participant has submitted a wish, and SHALL keep the phase unchanged otherwise.
+The app SHALL let a group manager or administrator start the selection phase of their group. It SHALL start the phase only when the group has at least two participants and every participant has submitted a wish, and SHALL keep the phase unchanged otherwise.
 
 #### Scenario: Selection starts when every wish exists
 
-- **WHEN** a group manager (the administrator or the group's owner) starts the selection phase and every participant of a group with at least two participants has a wish
+- **WHEN** a group manager starts the selection phase and every participant of a group with at least two participants has a wish
 - **THEN** the group moves to the selection phase and wishes become read-only
 
 #### Scenario: Selection cannot start early
@@ -338,19 +369,19 @@ The app SHALL let every signed-in participant create a group from a group name a
 - **WHEN** a participant who must change their password submits a group name
 - **THEN** the app creates nothing and sends them to the change-password page
 
-### Requirement: Owners manage their groups
+### Requirement: Owners manage their own groups
 
-The app SHALL let the owner of a group open its management page and, for that group only, copy the invite link, remove participants during the wish phase, start the selection phase and delete the group, with the same rules and effects as for the administrator. Resetting passwords stays reserved to the administrator.
+The app SHALL let the owner of a group open its management page and, for that group only, copy the invite link, remove participants during the wish phase, start the selection phase and delete the group. The owner SHALL NOT be offered a password reset.
 
 #### Scenario: Owner opens the management page
 
 - **WHEN** the owner opens the management page of a group they own
 - **THEN** the app shows the group name, phase, invite link, each participant with whether their wish or selection is done, and the actions to remove participants, start the selection phase and delete the group
 
-#### Scenario: Owner manages the group like the administrator
+#### Scenario: Owner manages the group
 
 - **WHEN** the owner removes a participant in the wish phase, starts the selection phase, or deletes the group
-- **THEN** the app applies the same rules and results as for the administrator, including refusing removal in the selection phase and refusing to start without at least two participants who all have a wish
+- **THEN** the app refuses removal in the selection phase, refuses to start without at least two participants who all have a wish, and otherwise applies the action
 
 #### Scenario: Owner cannot reset passwords
 
@@ -388,11 +419,11 @@ The app SHALL let the owner of a group add their own account to the group as a p
 
 ### Requirement: The management page explains how a group works
 
-The management page of a group SHALL show a short explanation of the two phases, how to add participants and how to remove them, for owners and for the administrator.
+The management page of a group SHALL show a short explanation of the two phases, how to add participants and how to remove them, for the people who manage it.
 
 #### Scenario: Explanation is shown
 
-- **WHEN** an owner or the administrator opens a group's management page
+- **WHEN** a group manager opens a group's management page
 - **THEN** the page explains that phase 1 collects wishes and phase 2 lets participants choose a wish, that participants are added by sending them the invite link (registering or signing in there during phase 1), that they can be removed individually during phase 1 only, and that starting phase 2 closes registration and wishes
 
 ### Requirement: The administrator assigns group owners

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A container that gives developers an SSH and browser-based environment for this repository, and that runs the development server the when a developer starts it.
+A container that gives developers an SSH and browser-based environment for this repository, and that runs the development server the deployment's development hostname points at when a developer starts it.
 
 ## Requirements
 

@@ -46,7 +46,7 @@ A new commit on a pull request SHALL cancel that pull request's running pipeline
 
 ### Requirement: The pull request pipeline detects what changed
 
-The "Pull request" pipeline SHALL determine, by comparing the pull request against its base branch, which of the web application, Wichteln, backup and development machine services and whether the infrastructure changed. Its service test jobs and the stack start SHALL act only on what is reported as changed. A change to the root `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.nvmrc`, `.oxlintrc.json` or `.oxfmtrc.json` SHALL report every service as changed. A change to either pipeline workflow, to `.github/actions/` or to `.github/scripts/` SHALL report every service and the infrastructure as changed. The "CI" pipeline SHALL NOT detect changes.
+The "Pull request" pipeline SHALL determine, by comparing the pull request against its base branch, which services (web application, Wichteln, backup, development machine) and whether the infrastructure changed. Its test jobs and the stack start SHALL act only on what changed. A change to a shared workspace or lint file SHALL report every service; a change to the pipeline itself SHALL report every service and the infrastructure.
 
 #### Scenario: A change inside a service folder
 
@@ -65,12 +65,12 @@ The "Pull request" pipeline SHALL determine, by comparing the pull request again
 
 #### Scenario: A shared workspace file changes
 
-- **WHEN** the pull request changes `pnpm-lock.yaml` or the shared lint configuration
+- **WHEN** the pull request changes the root `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.nvmrc`, `.oxlintrc.json` or `.oxfmtrc.json`
 - **THEN** every service is reported as changed
 
 #### Scenario: The pipeline definition changes
 
-- **WHEN** the pull request changes `.github/workflows/ci.yml`, a script under `.github/scripts/` or an action under `.github/actions/`
+- **WHEN** the pull request changes a workflow under `.github/workflows/`, a script under `.github/scripts/` or an action under `.github/actions/`
 - **THEN** every service and the infrastructure are reported as changed
 
 ### Requirement: The pull request pipeline lints the whole repository without changing files
@@ -141,7 +141,7 @@ The web test job SHALL run the unit project, the integration project and the Sto
 
 ### Requirement: The pull request pipeline starts the stack with the changed images
 
-When any service or the infrastructure is reported as changed, the "Pull request" pipeline SHALL start the whole docker-compose stack on a runner with placeholder configuration (the example environment file and throw-away TLS certificates). It SHALL build the image of every changed service from the pull request's sources, use the published `latest` image for every other service, and publish nothing. The stack start SHALL pass only when `docker compose up --wait` reports every container running and, where a health check is defined, healthy within 300 seconds. It SHALL start after change detection in parallel to the tests, SHALL stop and remove the stack and its volumes at the end, and SHALL perform no other check.
+When a service or the infrastructure changed, the "Pull request" pipeline SHALL start the whole docker-compose stack with placeholder configuration, building changed services from the pull request, using the published `latest` image for the rest and publishing nothing. The start SHALL pass only when `docker compose up --wait` reports every container running and, where defined, healthy within 300 seconds. It SHALL remove the stack and its volumes at the end.
 
 #### Scenario: A changed service runs with its own image
 

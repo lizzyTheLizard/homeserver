@@ -108,7 +108,7 @@ When a check fails after archive, the agent SHALL read the failing log and fix t
 - **WHEN** a failure has no clear cause in the code
 - **THEN** the agent re-runs it once and reports it if it fails again
 
-### Requirement: Development happens in the dev machine and specs mirror the repository
+### Requirement: Development happens in the dev machine
 
 Development SHALL take place inside the `dev-machine` container with the repository at `/home/dev/workspace` and the development database running. The generated `openspec-*` skills SHALL NOT be edited by hand.
 

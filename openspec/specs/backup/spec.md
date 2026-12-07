@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A nightly full dump of the production database, upload to a personal OneDrive.
+A nightly full dump of the production database and its upload to a personal OneDrive.
 
 ## Requirements
 
@@ -71,7 +71,7 @@ The backup service SHALL upload each dump to a personal OneDrive through the Mic
 
 ### Requirement: The outcome of every backup is reported by email
 
-The backup service SHALL send an email through Brevo to the recipient (default `matthias.graf@gutschi.site`) when a run fails, naming the error, and when a run succeeds, naming the dump and its size, unless the success mail is switched off. API key, sender, recipient and switch come from the environment. A mail that cannot be sent SHALL NOT change the backup's outcome.
+The backup service SHALL send an email through Brevo to the configured recipient when a run fails, naming the error, and when a run succeeds, naming the dump and its size, unless the success mail is switched off. API key, sender, recipient and switch come from the environment. A mail that cannot be sent SHALL NOT change the backup's outcome.
 
 #### Scenario: A failed backup sends a failure mail
 
