@@ -22,7 +22,7 @@ See proposal.md for motivation. Observed state on the dev machine (opencode 2.4.
 
 ## Decisions
 
-**Install both packages with `@latest`, unpinned.** `npm install -g pnpm@… @opencode/cli@latest @anthropic-ai/claude-code@latest @fission-ai/openspec@…` with `--allow-scripts=@opencode/cli,@anthropic-ai/claude-code`. The user asked for the latest version, so the `OPENCODE_VERSION` ARG and its Renovate comment are removed rather than moved to the new package. Alternative: keep pinned ARGs for both and let Renovate bump them. Rejected because it contradicts "latest" and adds ARGs the user did not ask for. Consequence: builds are not reproducible, and Docker layer caching can keep an old version until the layer is invalidated (a change to the line or a `--no-cache` build, which CI does for a changed service).
+**Install both packages from version build args that Renovate updates.** `npm install -g pnpm@… @opencode/cli@${OPENCODE_VERSION} @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} @fission-ai/openspec@…` with `--allow-scripts=@opencode/cli,@anthropic-ai/claude-code`. `OPENCODE_VERSION` is set to 2.4.5 and its comment becomes `# renovate: datasource=npm depName=@opencode/cli`; a new `CLAUDE_CODE_VERSION` (2.1.337) carries `# renovate: datasource=npm depName=@anthropic-ai/claude-code`. This matches how the other tools in the Dockerfile are pinned. Alternative: `@latest`; rejected by the user because builds would not be reproducible and layer caching could keep an old version.
 
 **Allow scripts only for the two packages.** An explicit list instead of `--dangerously-allow-all-scripts` keeps the other globals (`pnpm`, `@fission-ai/openspec`) from running scripts.
 
@@ -38,7 +38,7 @@ See proposal.md for motivation. Observed state on the dev machine (opencode 2.4.
 
 - [The opencode 2 CLI also starts a shared background service (`serve --service`) on demand, which may already hold port 4096 in the container] → Verify after deploy that `supervisorctl status opencode-web` is RUNNING; if the port is taken, the shared service is configured with `opencode service set` or stopped (see Open Questions).
 - [The web UI loads without credentials; only the API is gated, and the traffic reaches opencode without Caddy's gate] → The API requires the password, nginx terminates TLS, and port 4096 is not published by compose.
-- [Latest packages can break a build or the machine unexpectedly] → The image is built per change by CI and its start-up check runs before merge; a bad build is fixed by pinning in a follow-up.
+- [A Renovate bump of either package can break the machine] → Renovate PRs run the dev-machine image build and the stack start-up check before merge.
 - [Removing the Caddy gate lowers defence in depth for the opencode route] → Accepted by the request; the credential is the same strength as before.
 
 ## Migration Plan

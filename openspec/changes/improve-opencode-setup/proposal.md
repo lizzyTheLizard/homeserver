@@ -6,8 +6,8 @@ The dev machine still installs the opencode 1.x package `opencode-ai` and starts
 
 ## What Changes
 
-- Install `@opencode/cli@latest` instead of `opencode-ai@<pinned>`, allowing its install scripts (`npm install -g --allow-scripts=…`). The pinned `OPENCODE_VERSION` build arg and its Renovate comment are removed.
-- Install `@anthropic-ai/claude-code@latest` as well, with its install scripts allowed, so opencode can use the Claude Code subscription.
+- Install `@opencode/cli` instead of `opencode-ai`, allowing its install scripts (`npm install -g --allow-scripts=…`). The `OPENCODE_VERSION` build arg keeps its role but is set to the current 2.x version (2.4.5) and its Renovate comment tracks `@opencode/cli`.
+- Install `@anthropic-ai/claude-code` as well, with its install scripts allowed, so opencode can use the Claude Code subscription. Its version comes from a new `CLAUDE_CODE_VERSION` build arg (currently 2.1.337) with a Renovate comment, like the other tools.
 - Replace `opencode web --hostname 0.0.0.0 --port 4096` in `supervisord.conf` by `opencode serve --hostname 0.0.0.0 --port 4096`, the opencode 2 command for the API and web server.
 - opencode 2 has no passwordless mode. `serve` always requires basic auth and prints a random password if none is set. The server therefore gets the development password from the container environment as `OPENCODE_SERVER_PASSWORD`, so it has a fixed, known credential. opencode's basic-auth username is fixed to `opencode` and cannot be set to `DEV_USERNAME`.
 - Caddy no longer gates the opencode route: the `:8444` block is removed from the `Caddyfile` and nginx forwards port 8444 directly to `dev-machine:4096`. opencode's own login replaces the Caddy login.
@@ -20,7 +20,7 @@ The dev machine still installs the opencode 1.x package `opencode-ai` and starts
 ### New Capabilities
 
 ### Modified Capabilities
-- `dev-machine`: the opencode web server is started with the opencode 2 `serve` command, authenticates itself with the development password, and the image carries the Claude Code CLI next to opencode (replacing the rule that the machine does not run Claude Code).
+- `dev-machine`: the opencode web server is started with the opencode 2 `serve` command, authenticates itself with the development password, and the image carries the Claude Code CLI next to opencode, both in versions configured as build arguments (replacing the rule that the machine does not run Claude Code).
 - `infrastructure`: the opencode web interface is no longer gated by the auth proxy (it gates itself with the development password) and nginx forwards port 8444 directly to the development machine.
 
 ## Impact
@@ -29,5 +29,5 @@ The dev machine still installs the opencode 1.x package `opencode-ai` and starts
 - `infrastructure/docker-compose.yml`, `infrastructure/caddy/Caddyfile`, `infrastructure/nginx/nginx.conf`
 - `README.md`, `infrastructure/README.md`
 - Specs `openspec/specs/dev-machine/spec.md` and `openspec/specs/infrastructure/spec.md`
-- Image builds install the newest published packages, so they are no longer reproducible by version and Renovate no longer tracks them.
+- Renovate keeps `OPENCODE_VERSION` and `CLAUDE_CODE_VERSION` current through the `# renovate:` comments.
 - Requires a recreate of the `dev-machine` and `nginx` / `caddy` containers after deploy.

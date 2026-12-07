@@ -24,11 +24,11 @@ The development machine SHALL serve a browser-based code server on port 8080 and
 
 ### Requirement: The development machine carries the current agent command-line tools
 
-The development machine SHALL provide the opencode command-line tool and the Claude Code command-line tool, each installed in its latest published version with its install-time scripts allowed, so that opencode can use a Claude Code subscription.
+The development machine SHALL provide the opencode command-line tool and the Claude Code command-line tool, each installed in the version configured as a build argument, which the dependency updater keeps current, with its install-time scripts allowed, so that opencode can use a Claude Code subscription.
 
 #### Scenario: Both tools are installed
 - **WHEN** a developer runs `opencode --version` and `claude --version` in a freshly built machine
-- **THEN** both report the latest published version at build time
+- **THEN** both report the versions configured as build arguments
 
 #### Scenario: Install scripts have run
 - **WHEN** the image is built

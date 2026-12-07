@@ -2,7 +2,7 @@
 
 ## 1. Dev machine image and process
 
-- [ ] 1.1 In `services/dev-machine/Dockerfile` remove the `OPENCODE_VERSION` ARG with its Renovate comment, and install `@opencode/cli@latest` and `@anthropic-ai/claude-code@latest` in step 6 with `--allow-scripts=@opencode/cli,@anthropic-ai/claude-code`; update the step comment. Verify with `grep -n "opencode\|claude\|allow-scripts" services/dev-machine/Dockerfile` that no `opencode-ai` or `OPENCODE_VERSION` remains, and that the global install command runs successfully for these packages in a scratch prefix (`npm install -g --prefix <tmp> --allow-scripts=…`).
+- [ ] 1.1 In `services/dev-machine/Dockerfile` set `OPENCODE_VERSION=2.4.5` with the Renovate comment `datasource=npm depName=@opencode/cli`, add `CLAUDE_CODE_VERSION=2.1.337` with the comment `datasource=npm depName=@anthropic-ai/claude-code`, and install `@opencode/cli@${OPENCODE_VERSION}` and `@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}` in step 6 with `--allow-scripts=@opencode/cli,@anthropic-ai/claude-code`; update the step comment. Verify with `grep -n "opencode\|claude\|allow-scripts\|latest" services/dev-machine/Dockerfile` that no `opencode-ai` or `@latest` remains, and that the global install command runs successfully for these packages in a scratch prefix (`npm install -g --prefix <tmp> --allow-scripts=…`).
 - [ ] 1.2 In `services/dev-machine/supervisord.conf` change the `opencode-web` command to `opencode serve --hostname 0.0.0.0 --port 4096`. Verify with `grep -n "opencode" services/dev-machine/supervisord.conf` and by running that command with `OPENCODE_SERVER_PASSWORD=x` locally, then `curl -u opencode:x /api/info` returns 200 and a call without credentials returns 401.
 
 ## 2. Infrastructure routing and credential
