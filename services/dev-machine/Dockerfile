@@ -6,8 +6,8 @@ ENV LANG=C.UTF-8
 ARG GH_VERSION=2.106.1
 # renovate: datasource=github-releases depName=coder/code-server extractVersion=^v(?<version>.+)$
 ARG CODE_SERVER_VERSION=4.146.0
-# renovate: datasource=npm depName=@anthropic-ai/claude-code
-ARG CLAUDE_CODE_VERSION=2.1.337
+# renovate: datasource=npm depName=opencode-ai
+ARG OPENCODE_VERSION=1.19.6
 # renovate: datasource=npm depName=@fission-ai/openspec
 ARG OPENSPEC_VERSION=2.3.0
 
@@ -43,10 +43,10 @@ RUN curl -fsSL https://code-server.dev/install.sh | sh -s -- --method=standalone
 # 5. Playwright browser OS dependencies.
 RUN npx -y playwright install-deps chromium
 
-# 6. pnpm in the version range of package.json, Claude Code and OpenSpec
+# 6. pnpm in the version range of package.json, opencode and OpenSpec
 COPY package.json /tmp/package.json
 RUN PNPM_VERSION="$(node -p "require('/tmp/package.json').devEngines.packageManager.version")" \
-    && npm install -g "pnpm@${PNPM_VERSION}" "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "@fission-ai/openspec@${OPENSPEC_VERSION}"
+    && npm install -g "pnpm@${PNPM_VERSION}" "opencode-ai@${OPENCODE_VERSION}" "@fission-ai/openspec@${OPENSPEC_VERSION}"
 
 # 7. Copy configuration files & entrypoint script
 COPY services/dev-machine/supervisord.conf /etc/supervisor/supervisord.conf
