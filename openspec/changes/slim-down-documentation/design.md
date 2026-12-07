@@ -7,10 +7,12 @@ See proposal.md. Today the same facts live in several places: the root README, `
 ## Goals / Non-Goals
 
 **Goals:**
+
 - Every fact lives in exactly one file; the other files link to it.
 - Each file has one audience: README for humans arriving at the repo, service READMEs for people working on that service, `AGENTS.md` for agents, `config.yaml` for the OpenSpec workflows.
 
 **Non-Goals:**
+
 - Changing `openspec/specs/**` or any infrastructure behavior (compose, nginx, caddy, certbot).
 - Changing any workflow rule, command, script or code.
 
@@ -18,20 +20,20 @@ See proposal.md. Today the same facts live in several places: the root README, `
 
 **One owner per topic.**
 
-| Topic | Single place |
-| --- | --- |
-| What the project is, service list, quick start, key commands, license | root `README.md` |
-| Web apps, auth, assistant and WAHA client, web env vars, tests and Storybook | `services/web/README.md` |
-| Wichteln flow, its login, env vars | `services/wichteln/README.md` |
-| Backup behaviour, config, local run | `services/backup/README.md` |
-| Dev machine contents and access | `services/dev-machine/README.md` |
-| How the infrastructure works: components, reachability, persistent state, deployment | `infrastructure/README.md` (shortened) |
-| How to operate it: start/stop, certificates, backup/restore, tokens, passwords, dev machine bootstrap, quirks, disk space | `infrastructure/manual.md` (new) |
-| Pipeline details | `openspec/specs/pipeline/spec.md`, `.github/workflows`; Renovate policy in `.github/renovate.json5` |
-| Complete environment variable list | `infrastructure/env.example` (no table in any README) |
-| Migration rules | `services/web/README.md` (the `db/README.md` is removed) |
-| Agent rules and conventions | `AGENTS.md` |
-| Workflow rules injected into OpenSpec | `openspec/config.yaml` |
+| Topic                                                                                                                     | Single place                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| What the project is, service list, quick start, key commands, license                                                     | root `README.md`                                                                                    |
+| Web apps, auth, assistant and WAHA client, web env vars, tests and Storybook                                              | `services/web/README.md`                                                                            |
+| Wichteln flow, its login, env vars                                                                                        | `services/wichteln/README.md`                                                                       |
+| Backup behaviour, config, local run                                                                                       | `services/backup/README.md`                                                                         |
+| Dev machine contents and access                                                                                           | `services/dev-machine/README.md`                                                                    |
+| How the infrastructure works: components, reachability, persistent state, deployment                                      | `infrastructure/README.md` (shortened)                                                              |
+| How to operate it: start/stop, certificates, backup/restore, tokens, passwords, dev machine bootstrap, quirks, disk space | `infrastructure/manual.md` (new)                                                                    |
+| Pipeline details                                                                                                          | `openspec/specs/pipeline/spec.md`, `.github/workflows`; Renovate policy in `.github/renovate.json5` |
+| Complete environment variable list                                                                                        | `infrastructure/env.example` (no table in any README)                                               |
+| Migration rules                                                                                                           | `services/web/README.md` (the `db/README.md` is removed)                                            |
+| Agent rules and conventions                                                                                               | `AGENTS.md`                                                                                         |
+| Workflow rules injected into OpenSpec                                                                                     | `openspec/config.yaml`                                                                              |
 
 Alternative considered: one big root README with sections per service. Rejected: it is what we have today and is why it duplicates and grows.
 
