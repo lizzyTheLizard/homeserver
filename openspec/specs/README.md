@@ -1,12 +1,6 @@
 # Gutschi.site capabilities
 
-This folder holds the OpenSpec capabilities for Gutschi.site. There are exactly five top-level
-categories and no others: the four services (`web`, `wichteln`, `backup`, `dev-machine`) and
-`infrastructure` for everything else. New capabilities must go into one of them (and one of the
-sub-categories below, where the category has any); do not add categories.
-
-The OpenSpec CLI lists capabilities alphabetically, so this file records the order they should be
-read in.
+This folder holds the OpenSpec capabilities for Gutschi.site. This file records all the categories and sub-categories. New capabilities must go into one of them; do not add categories.
 
 1. **[web](web/spec.md)** — the web application as a whole: the authenticated shell, access by
    application, sign-in, errors and events, server actions and migrations.
