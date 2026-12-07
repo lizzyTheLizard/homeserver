@@ -2,23 +2,13 @@
 
 How to operate the stack described in [README.md](README.md). All commands run on the home server in the installation directory (`/opt/homeserver`, where `docker-compose.yml` and `.env` live) and need Docker with `docker compose` v2. Read [Quirks](#quirks) once before you touch anything.
 
-- [Setup](#setup)
-- [Start and stop](#start-and-stop)
-- [Certificates](#certificates)
-- [Backups](#backups)
-- [Dev machine](#dev-machine)
-- [Passwords](#passwords)
-- [Disk space](#disk-space)
-- [Quirks](#quirks)
-
 ## Setup
 
 ```bash
-cp infrastructure/env.example infrastructure/.env   # on a fresh checkout; the server already has its .env
-$EDITOR infrastructure/.env
+cp infrastructure/env.example infrastructure/.env   # on a fresh checkout; the server already has its .env. then fill in the values
 ```
 
-`env.example` documents every variable. Before the first start you need:
+Before the first start you need:
 
 1. **DNS.** `bind9` must resolve `*.gutschi.site` to this host: set `HOST_IP` and point the zone of your registrar or router at the server.
 2. **Certificates.** nginx does not start without them, see [Certificates](#certificates).
@@ -174,13 +164,6 @@ du -xh --max-depth=1 /opt/homeserver | sort -h                 # backups, certif
 sudo ncdu -x /                           # interactive browser, if installed
 ```
 
-**In the dev machine**, whose home is a Docker volume (`dev_home`):
-
-```bash
-docker compose exec dev-machine df -h /home/dev
-docker compose exec dev-machine du -xh --max-depth=2 /home/dev | sort -h | tail -20   # worktrees, node_modules, .pnpm-store, caches
-```
-
 **What Docker uses:**
 
 ```bash
@@ -208,11 +191,9 @@ Run `docker compose up -d` afterwards so the stack is complete, because `-a` rem
 - **`.env` holds every secret**: back it up securely; it is not in the database backup.
 - **Postgres reads the password only at first initialization**, changing `PROD_DB_PASSWORD` alone breaks the connection (see [Passwords](#passwords)).
 - **Casdoor starts with `built-in/admin` / `123`.** Change it immediately.
-- **The Wichteln container needs its three `WICHTELN_*` secrets**, or it reports unhealthy with `503`.
-- **Not backed up:** the WAHA sessions (a lost one is re-paired by scanning the QR code). The `auth_*` and `wichteln_*` tables are in the production database and part of the nightly backup.
+- **Not backed up:** the WAHA sessions (a lost one is re-paired by scanning the QR code) are not backed up.
 - **Keys removed from `DEV_SSH_KEY_PUB` are not removed from `authorized_keys`**, prune the file by hand.
 - **The dev database password is fixed** in `docker-compose.yml`.
-- **Port 8444 (opencode) must be open on the home server.**
 - **`SKIP_GITHUB_BOOTSTRAP=1`** skips both the GitHub check and the clone of the dev machine.
 - **Restoring replaces data:** the restore drops the `public` schema first; double-check the target and the file.
 - **Renovate branches:** nothing but Renovate may push to `renovate/*`, or it stops rebasing them. Do not install the hosted Renovate GitHub App on this repository, two instances fight over the same branches. The token `RENOVATE_TOKEN` (fine-grained PAT, repository only) expires: renew it with `gh secret set RENOVATE_TOKEN`.

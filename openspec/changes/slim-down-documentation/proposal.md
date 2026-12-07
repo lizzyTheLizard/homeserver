@@ -8,6 +8,7 @@ The documentation has grown into duplicates that drift apart. The root `README.m
 
 - Slim the root `README.md` down to a short entry point: what the project is, a table of the services linking to their READMEs, how to start developing, the most used commands, the documentation map and the license. Everything else moves out or is dropped.
 - Add a `README.md` to each service (`services/web`, `services/wichteln`, `services/backup`, `services/dev-machine`) that documents only what is specific to it and not obvious from the code. Most of it is moved from the root README, not newly written.
+- Describe in the root README how developers work with opencode and the OpenSpec lifecycle (moved out of `AGENTS.md`, which keeps only the agent rules).
 - Slim `AGENTS.md` to what an agent needs in every session: commands it cannot guess, the workflow in a few lines, the non-obvious architecture rules and the conventions. Service descriptions are replaced by links to the service READMEs.
 - Shorten `openspec/config.yaml` to the rules the OpenSpec workflows really need injected (worktree and branch invariant, commit trailers, pull request format, archive and follow-up rules). Duplicated prose is removed; nothing that is only explanatory stays.
 - Shorten `infrastructure/README.md` to an explanation of how the infrastructure works, in the style of the service READMEs (components, how they are reached, persistent state, deployment in a few sentences).

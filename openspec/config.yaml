@@ -12,7 +12,7 @@ context: |
   `pnpm install` in the worktree.
 rules:
   proposal:
-    - Derive the change name from the user request as a kebab-case slug (lowercase, non-alphanumerics collapsed to `-`, no `#`) and create the worktree first if it does not exist.
+    - Derive the change name from the user request as a kebab-case slug (lowercase, non-alphanumerics collapsed to `-`) and create the worktree first if it does not exist.
     - Stay consistent with the request; do not widen scope silently. If it is too thin to propose from, say so instead of inventing scope.
 operations:
   apply:
@@ -21,13 +21,12 @@ operations:
       - 'After the last task run lint and tests for the affected packages and fix failures.'
       - 'Then commit and push once, without a local review, so the user reviews the full diff on GitHub. The commit message is `<short imperative message>` with the trailers `OpenSpec-Change: <change>` and `Agent: <agent>`. No issue number.'
       - 'Open a draft pull request with `gh pr create --draft --body-file`: a `## Summary` heading, 2-4 bullets and an `OpenSpec-Change: <change>` line. No `Closes` line, no issue number. Report the PR URL.'
-      - 'Do not archive yourself: tell the user the branch is pushed and to run the openspec-archive-change workflow after their review.'
   archive:
     guidance:
       - 'Always sync the delta specs into `openspec/specs/` before archiving, without asking.'
       - 'If `git status --porcelain` shows changes made after the apply commit (for example from the review), commit them first as their own commit (same format and trailers, no `openspec/` changes) and push.'
       - 'Commit the archive isolated to `openspec/` (`git add -A openspec`, nothing else staged) as `Archive <change>` with the same trailers, and push.'
-      - 'Do not open a new pull request: use the draft PR from apply (`gh pr view --json number,url,isDraft`; if none exists, stop and tell the user). Update its body with `gh pr edit --body-file`: keep the summary and trailer line and add a link to `openspec/changes/archive/<date>-<change>/proposal.md`.'
+      - 'Use the draft PR from apply (`gh pr view --json number,url,isDraft`; if none exists, stop and tell the user). Update its body with `gh pr edit --body-file`: keep the summary and trailer line and add a link to `openspec/changes/archive/<date>-<change>/proposal.md`.'
       - 'Run `gh pr ready`, then `gh pr merge --auto --squash`, report the PR URL and follow the PR (`gh pr checks --watch`, `gh pr view --json state,mergeStateStatus`) until its state is `MERGED`.'
       - 'If a check fails, read the log (`gh run view --log-failed`) and fix the cause in the working tree. Never commit or push such a fix on your own: show the user the diff and commit (same trailers) and push only after they approve, then keep following the PR.'
       - 'If a failure has no clear cause in the code (flaky or infrastructure), re-run it once with `gh run rerun --failed`; if it fails again, report it instead of guessing a fix.'
