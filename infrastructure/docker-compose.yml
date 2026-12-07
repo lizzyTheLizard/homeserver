@@ -245,6 +245,8 @@ services:
       GIT_USER_NAME: '${GIT_NAME}'
       GIT_USER_EMAIL: '${GIT_MAIL}'
       DEV_SSH_KEY_PUB: '${DEV_SSH_KEY_PUB}'
+      # basic-auth password of the opencode web server (user: opencode)
+      OPENCODE_SERVER_PASSWORD: '${DEV_PASSWORD}'
       DEV: 'true'
       # 1 skips the GitHub SSH check and repository clone (used by the pipeline start-up check)
       SKIP_GITHUB_BOOTSTRAP: '${SKIP_GITHUB_BOOTSTRAP:-0}'
