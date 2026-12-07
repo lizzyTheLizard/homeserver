@@ -7,7 +7,7 @@ Defines the backup service: the nightly full dump of the production database, it
 
 ### Requirement: The production database is backed up nightly
 
-A backup service SHALL take a full custom-format dump of the production database on the schedule in `BACKUP_SCHEDULE` (default `0 3 * * *`), SHALL store it in the local backup directory, and SHALL delete local dumps older than the number of days in `RETENTION_DAYS` (31 in the stack's configuration) after a successful upload. It SHALL fail loudly at start-up when a required setting is missing.
+The backup service SHALL take a full custom-format dump of the production database on the schedule given by its required schedule setting (3:00 every night in the stack), SHALL store it in the local backup directory, and SHALL delete local dumps older than the configured retention in days (31 in the stack) after a successful upload. It SHALL fail at start-up when a required setting is missing.
 
 #### Scenario: Nightly dump is written
 - **WHEN** the configured backup schedule fires
@@ -34,16 +34,20 @@ A backup service SHALL take a full custom-format dump of the production database
 - **THEN** it fails at start-up and names the directory
 
 #### Scenario: An invalid schedule stops the service
-- **WHEN** `BACKUP_SCHEDULE` is not a valid five-field cron expression
-- **THEN** the service fails at start-up and names the invalid field
+- **WHEN** the schedule is not a valid cron expression
+- **THEN** the service fails at start-up
 
 #### Scenario: A failed run does not stop the schedule
 - **WHEN** a scheduled backup fails
 - **THEN** the failure is reported and the service waits for the next scheduled time
 
+#### Scenario: An overlapping run is skipped
+- **WHEN** a backup is still running when the next scheduled time arrives
+- **THEN** the new run is skipped and the running one continues
+
 ### Requirement: Backups are uploaded to OneDrive
 
-The backup service SHALL upload each dump to a personal OneDrive through the Microsoft Graph API using a delegated refresh token, SHALL target the configured folder (default `Homeserver`) and replace an existing file of the same name, and SHALL keep the local copy when the upload fails.
+The backup service SHALL upload each dump to a personal OneDrive through the Microsoft Graph API using a delegated refresh token, SHALL target the configured folder and replace an existing file of the same name, and SHALL keep the local copy when the upload fails.
 
 #### Scenario: Dump is uploaded
 - **WHEN** a dump completes and OneDrive is reachable
@@ -51,23 +55,11 @@ The backup service SHALL upload each dump to a personal OneDrive through the Mic
 
 #### Scenario: Upload failure keeps the local copy
 - **WHEN** the upload fails
-- **THEN** the local dump is kept and the failure is reported
-
-### Requirement: The backup is built, checked and published like the other services
-
-The backup SHALL be its own package in the workspace under `services/backup`, SHALL be type-checked and linted with the shared configuration, and its image SHALL be published to GitHub Container Registry as `ghcr.io/<owner>/homeserver-backup:latest` from the service's own folder.
-
-#### Scenario: The backup is linted with the other packages
-- **WHEN** the repository is linted
-- **THEN** the backup's scripts and tests are checked with the shared lint and format configuration
-
-#### Scenario: The image is published
-- **WHEN** the "CI" pipeline runs on main
-- **THEN** the backup image is built from the backup's folder and published with the other images
+- **THEN** the local dump is kept, the old dumps are not deleted and the failure is reported
 
 ### Requirement: The outcome of every backup is reported by email
 
-The backup service SHALL send an email through Brevo to the configured recipient when a backup run fails, naming the failing step and the error, and SHALL send an email when a run succeeds, naming the dump and its size, unless the success mail is switched off by configuration. The recipient defaults to `matthias.graf@gutschi.site` and is configurable, as are the Brevo API key, the sender address and the success-mail switch (on by default), all through environment variables. A run that fails because of the OneDrive upload SHALL also be reported as a failure.
+The backup service SHALL send an email through Brevo to the recipient (default `matthias.graf@gutschi.site`) when a run fails, naming the error, and when a run succeeds, naming the dump and its size, unless the success mail is switched off. API key, sender, recipient and switch come from the environment. A mail that cannot be sent SHALL NOT change the backup's outcome.
 
 #### Scenario: A failed backup sends a failure mail
 - **WHEN** a backup run fails (dump or upload)
@@ -92,3 +84,15 @@ The backup service SHALL send an email through Brevo to the configured recipient
 #### Scenario: Development never sends mail
 - **WHEN** the service runs in development
 - **THEN** no mail is sent to Brevo
+
+### Requirement: A rotated OneDrive refresh token is logged
+
+When Microsoft issues a new refresh token during an upload, the backup service SHALL log it so the operator can replace the configured token, and SHALL otherwise continue with the upload.
+
+#### Scenario: New token is logged
+- **WHEN** the token response contains a new refresh token
+- **THEN** the service logs a message with the new token and continues the upload
+
+#### Scenario: Token request fails
+- **WHEN** Microsoft refuses the token request
+- **THEN** the run fails with the response status and the failure is reported

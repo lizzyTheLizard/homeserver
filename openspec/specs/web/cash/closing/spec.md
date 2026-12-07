@@ -6,26 +6,6 @@ Defines cash closing: the monthly closings that lock a period, how profit is car
 
 ## Requirements
 
-### Requirement: Closing a period writes one closing per month
-
-Closing a period SHALL write one closing per month, from the month after the project's latest closing — or the month of the oldest transaction, or the period's first month when neither exists — through the period's last month, and SHALL write nothing at all when that range is empty. Each closing SHALL be dated the last day of its month and SHALL carry the month's profit, computed as income minus expense, against the chosen capital and profit accounts.
-
-#### Scenario: Closing a year writes twelve closings
-- **WHEN** a year period is closed and no earlier closing exists
-- **THEN** one closing per month of that year is written, each dated the last day of its month
-
-#### Scenario: Profit is income minus expense
-- **WHEN** a closing is written for a month
-- **THEN** its profit equals that month's income minus that month's expense
-
-#### Scenario: Closing continues after the latest closing
-- **WHEN** a later period is closed after an earlier closing exists
-- **THEN** the closings start with the month after the latest closing
-
-#### Scenario: Closing a period that ends before the latest closing writes nothing
-- **WHEN** the period's last month is before or at the latest closing
-- **THEN** no closing is written, because the months to close are already closed
-
 ### Requirement: The capital and profit accounts receive the closing
 
 A closing SHALL be booked against the chosen capital and profit accounts; when the same account is chosen for both, the closing's ledger row SHALL carry the amount zero.
@@ -33,18 +13,6 @@ A closing SHALL be booked against the chosen capital and profit accounts; when t
 #### Scenario: Both roles on one account
 - **WHEN** a closing is written with the same account as capital and as profit account
 - **THEN** the ledger row for that account carries the amount zero instead of a doubled amount
-
-### Requirement: A closing locks the transactions up to its date
-
-Once a project has a closing, transactions dated on or before the latest closing date SHALL be locked against creation, change and deletion.
-
-#### Scenario: Locked period rejects a change
-- **WHEN** a transaction dated on or before the latest closing date is created, changed or deleted
-- **THEN** the operation is rejected
-
-#### Scenario: Open period accepts a change
-- **WHEN** a transaction dated after the latest closing date is created, changed or deleted
-- **THEN** the operation proceeds
 
 ### Requirement: Reopening a period removes its closings
 
@@ -88,11 +56,11 @@ The closing page SHALL drive a monthly closing through the states Neon, Neon che
 
 ### Requirement: The monthly workflow imports Neon transactions from a CSV
 
-The monthly closing SHALL accept a semicolon-separated CSV export with a header row of Date and Amount, plus optional Description and Subject, dated `YYYY-MM-DD` with amounts having at most two decimals, and SHALL create the transactions of its rows and of their unassigned total.
+The monthly closing SHALL accept a semicolon-separated CSV export with a header row of Date and Amount, plus optional Description and Subject, dated `YYYY-MM-DD` with amounts having at most two decimals, store its rows, and once the user has assigned accounts create the transactions of the assigned rows and one transaction for the total of the unassigned rows.
 
 #### Scenario: Confirmed rows become transactions
 - **WHEN** the user imports the Neon export and assigns accounts to its rows
-- **THEN** one transaction per row is created between the Neon account and the assigned account
+- **THEN** one transaction per assigned row is created between the Neon account and the assigned account
 
 #### Scenario: Unassigned rows become a remaining transaction
 - **WHEN** some imported rows are not assigned to an account
@@ -112,7 +80,7 @@ The monthly closing SHALL accept a semicolon-separated CSV export with a header 
 
 ### Requirement: Shared transactions are categorised before the monthly closing finishes
 
-The monthly closing SHALL let the user assign a category to each shared-account entry of the period before finishing, offering the categories Vormonat, Ferien, Steuern and Alltag, SHALL require a category on every row before saving, and SHALL treat amounts categorised as Vormonat as a repayment of the shared account's prior balance.
+The monthly closing SHALL let the user assign a category to each shared-account entry of the period before finishing, suggesting the categories Vormonat, Ferien, Steuern and Alltag, SHALL require a category on every row before saving, and SHALL treat amounts categorised as Vormonat as a repayment of the shared account's prior balance.
 
 #### Scenario: Categories are stored with the closing
 - **WHEN** the user finishes the monthly closing with categories assigned
@@ -123,7 +91,7 @@ The monthly closing SHALL let the user assign a category to each shared-account 
 - **THEN** the categories cannot be saved
 
 #### Scenario: Mismatched previous amount is reported
-- **WHEN** the shared account's carried balance plus the Vormonat amount is not within one cent of zero, in either direction
+- **WHEN** the shared account's carried balance plus the Vormonat amount is not below one cent
 - **THEN** the finished view reports that the previous amount does not match the repaid amount
 
 ### Requirement: Finishing the monthly workflow does not itself write a closing
@@ -133,3 +101,19 @@ Marking the monthly closing finished SHALL store the shared categories and the f
 #### Scenario: Finished monthly closing writes no closing
 - **WHEN** the monthly closing reaches the finished state
 - **THEN** no closing is written by that step
+
+### Requirement: Closing a period writes a closing for each month
+
+Closing a period SHALL write one closing per month, from the month after the project's latest closing, or the month of the oldest transaction, or the period's first month when neither exists, through the period's last month. Each closing SHALL be dated the last day of its month and SHALL carry the month's profit, computed as income minus expense, against the chosen capital and profit accounts.
+
+#### Scenario: Closing a year writes twelve closings
+- **WHEN** a year period is closed and no earlier closing exists
+- **THEN** one closing per month of that year is written, each dated the last day of its month
+
+#### Scenario: Profit is income minus expense
+- **WHEN** a closing is written for a month
+- **THEN** its profit equals that month's income minus that month's expense
+
+#### Scenario: Closing continues after the latest closing
+- **WHEN** a later period is closed after an earlier closing exists
+- **THEN** the closings start with the month after the latest closing

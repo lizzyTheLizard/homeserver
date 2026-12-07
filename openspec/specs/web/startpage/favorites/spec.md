@@ -16,7 +16,7 @@ A favorite SHALL belong to one user and SHALL consist of an identifier, a positi
 
 ### Requirement: Favorites are listed by position and name
 
-The favorites page SHALL list the signed-in user's favorites ordered by position and then by name, showing the position, name, URL and description, and SHALL offer a search that keeps the favorites whose text matches the entered value case-insensitively.
+The favorites page SHALL list the signed-in user's favorites ordered by position and then by name, showing the position, name, URL and description, and SHALL offer a search that keeps a favorite when a text column contains the entered value, ignoring case, or the position starts with it.
 
 #### Scenario: Favorites are ordered
 - **WHEN** the user has several favorites
@@ -24,7 +24,7 @@ The favorites page SHALL list the signed-in user's favorites ordered by position
 
 #### Scenario: Search filters the list
 - **WHEN** the user enters text into the search
-- **THEN** only favorites whose values contain that text, ignoring case, remain listed
+- **THEN** only favorites whose name, URL or description contain that text, ignoring case, or whose position starts with it, remain listed
 
 ### Requirement: Favorite input is validated
 
@@ -60,7 +60,7 @@ The favorites page SHALL let the user create a favorite with a newly generated i
 
 ### Requirement: A new favorite takes the next free position
 
-A newly created favorite SHALL default to one position past the highest position in the user's list, and to the first position when the list is empty.
+A newly created favorite SHALL default to one position past the highest position in the user's list, and to position 1 when the list is empty.
 
 #### Scenario: New favorite is appended
 - **WHEN** the user opens the form for a new favorite and the user already has favorites
@@ -68,7 +68,7 @@ A newly created favorite SHALL default to one position past the highest position
 
 #### Scenario: The first favorite starts at the first position
 - **WHEN** the user opens the form for a new favorite and the user has no favorites
-- **THEN** the position defaults to the first position
+- **THEN** the position defaults to 1
 
 ### Requirement: Only the user's own favorites are accessible
 

@@ -77,7 +77,7 @@ The app SHALL show the administrator a list of every account, including accounts
 
 ### Requirement: Participants sign in with one account for all their groups
 
-The app SHALL authenticate a participant by account name and password, both on the start page and on any group's invite page, and SHALL issue a signed session cookie for the account that ends on logout or expiry. The session SHALL give access only to groups the account is a member of.
+The app SHALL authenticate a participant by account name (ignoring case) and password, both on the start page and on any group's invite page, and SHALL issue a signed session cookie for the account that ends on logout or after 60 days. The session SHALL give access only to groups the account is a member of.
 
 #### Scenario: Sign-in on the start page
 
@@ -89,10 +89,25 @@ The app SHALL authenticate a participant by account name and password, both on t
 - **WHEN** a visitor submits on a group's invite page a name and password that match an account
 - **THEN** the app signs them in and continues as described for joining through an invite link
 
+#### Scenario: Name is matched ignoring case
+
+- **WHEN** a visitor signs in with the name of an account in a different letter case and the correct password
+- **THEN** the app signs them in to that account
+
 #### Scenario: Invalid credentials
 
 - **WHEN** a visitor submits a name or password that matches no account and is not the administrator's
 - **THEN** the app reports a failed sign-in and issues no session
+
+#### Scenario: Altered session cookie
+
+- **WHEN** a request carries a session cookie that was changed or not signed with the app's session secret
+- **THEN** the app treats the visitor as signed out
+
+#### Scenario: Logout ends the session
+
+- **WHEN** a signed-in participant or the administrator logs out
+- **THEN** the session cookie is removed and the start page asks for a sign-in again
 
 #### Scenario: Group outside the account is not reachable
 
@@ -243,18 +258,18 @@ The app SHALL store account passwords only as salted one-way hashes, SHALL verif
 - **WHEN** the administrator reloads the account list after a password reset
 - **THEN** the generated password is no longer shown
 
-### Requirement: The administrator sees progress, never wish contents
+### Requirement: Group managers see progress, never wish contents
 
-The app SHALL show the administrator, per group, only the participant names and whether each participant has submitted a wish or made a selection, and SHALL NOT show wish titles, wish descriptions or participant passwords.
+The app SHALL show the administrator and the owner of a group, per group, only the participant names and whether each participant has submitted a wish or made a selection, and SHALL NOT show wish titles, wish descriptions or participant passwords.
 
 #### Scenario: Progress is shown without wishes
 
-- **WHEN** the administrator opens a group
+- **WHEN** the administrator or the owner opens a group's management page
 - **THEN** the app shows each participant and whether their wish or selection is done, and shows no wish text and no password
 
 ### Requirement: Wishes are collected during the wish phase
 
-The app SHALL let a participant submit and change a wish consisting of a title and a description until the selection phase starts, and SHALL reject empty wishes or text over the configured limits.
+The app SHALL let a participant submit and change a wish consisting of a title (up to 120 characters) and a description (up to 2000 characters) until the selection phase starts, and SHALL reject empty wishes or text over these limits.
 
 #### Scenario: Wish is saved
 
@@ -330,7 +345,7 @@ The selection page SHALL show only wish titles and descriptions and SHALL NOT re
 
 ### Requirement: State is persisted in PostgreSQL
 
-The app SHALL store every account, group, membership, wish and selection in its PostgreSQL database, SHALL apply its schema migrations at startup, and SHALL require no filesystem writes for application state or secrets.
+The app SHALL store every account, group, membership, wish and selection in its PostgreSQL database, SHALL apply its pending schema migrations before it serves the first request that needs the database, and SHALL require no filesystem writes for application state or secrets.
 
 #### Scenario: State survives a redeploy
 
@@ -339,8 +354,8 @@ The app SHALL store every account, group, membership, wish and selection in its 
 
 #### Scenario: Schema is up to date at startup
 
-- **WHEN** the service starts against an empty or older database
-- **THEN** it applies the pending migrations before serving requests
+- **WHEN** the service first accesses an empty or older database, which the health check at start-up already does
+- **THEN** it applies the pending migrations before answering
 
 #### Scenario: Concurrent writes stay consistent
 
@@ -349,12 +364,17 @@ The app SHALL store every account, group, membership, wish and selection in its 
 
 ### Requirement: The app fails closed on missing configuration
 
-The app SHALL require an administrator password, a session secret and a database connection from the environment and SHALL NOT start serving with a default or missing value.
+The app SHALL require an administrator user name, an administrator password, a session secret and a database connection from the environment and SHALL NOT start serving with a default or missing value. Its health check SHALL report the failure.
 
 #### Scenario: Missing configuration blocks the service
 
-- **WHEN** the administrator password, session secret or database connection is missing or empty
-- **THEN** the service reports unhealthy and does not serve application pages
+- **WHEN** the administrator user name or password, the session secret or the database connection is missing or empty
+- **THEN** every page and action answers 503 "Service unavailable", and the health check answers 503
+
+#### Scenario: Health check reports a working app
+
+- **WHEN** the configuration is complete and the database answers
+- **THEN** the health check answers 200 with status ok
 
 #### Scenario: Configuration comes from the environment
 
@@ -387,12 +407,12 @@ The app SHALL let every signed-in participant create a group from a group name a
 
 ### Requirement: Owners manage their groups
 
-The app SHALL let the owner of a group open its management page and, for that group only, copy the invite link, remove participants during the wish phase, start the selection phase and delete the group, with the same rules and effects as for the administrator. Owners SHALL see progress only, never wish contents. Resetting passwords SHALL remain reserved to the administrator and be offered only on the account list.
+The app SHALL let the owner of a group open its management page and, for that group only, copy the invite link, remove participants during the wish phase, start the selection phase and delete the group, with the same rules and effects as for the administrator. Resetting passwords stays reserved to the administrator.
 
 #### Scenario: Owner opens the management page
 
 - **WHEN** the owner opens the management page of a group they own
-- **THEN** the app shows the group name, phase, invite link, each participant with whether their wish or selection is done, and the actions to remove participants, start the selection phase and delete the group, and shows no wish text and no password
+- **THEN** the app shows the group name, phase, invite link, each participant with whether their wish or selection is done, and the actions to remove participants, start the selection phase and delete the group
 
 #### Scenario: Owner manages the group like the administrator
 
@@ -466,16 +486,54 @@ The app SHALL let the administrator assign any existing account as the owner of 
 - **WHEN** a visitor who is not signed in as administrator, including the group's owner, triggers the assignment of an owner
 - **THEN** the app changes no owner
 
-### Requirement: Existing groups are preserved without an owner
+### Requirement: Invite links are readable and hard to guess
 
-The app SHALL keep every group, account, membership, wish and selection that existed before group ownership was introduced, SHALL give those groups no owner, and SHALL let only the administrator manage them until an owner is assigned.
+The app SHALL give every group an invite link made of a readable lowercase ASCII form of the group name and a random suffix, so that the link cannot be guessed from the name and stays unchanged for the life of the group.
 
-#### Scenario: Upgrade keeps all data
+#### Scenario: Link contains the group name
 
-- **WHEN** the service starts with the ownership migration against a database that contains groups, accounts, memberships, wishes and selections
-- **THEN** all of them are still present afterwards, unchanged, and every existing group has no owner
+- **WHEN** a group named "Team Weihnachten 2026" is created
+- **THEN** its invite link starts with "team-weihnachten-2026-" followed by a random suffix
 
-#### Scenario: Group without an owner is managed by the administrator
+#### Scenario: Name without usable characters
 
-- **WHEN** the administrator opens a group without an owner
-- **THEN** the app offers the same management as for any group, and the group appears in no participant's list of owned groups
+- **WHEN** a group name contains no letters or digits
+- **THEN** the invite link starts with "gruppe-" followed by a random suffix
+
+#### Scenario: Same name, different links
+
+- **WHEN** two groups are created with the same name
+- **THEN** their invite links differ
+
+### Requirement: Sign-in continuation never leaves the app
+
+The app SHALL, after a forced password change, continue only to the start page, an invite page, a group page or a group management page, and SHALL send the participant to the start page for any other target.
+
+#### Scenario: Continue to an allowed page
+
+- **WHEN** a participant completes a forced password change that was triggered from a group page, a management page or an invite page
+- **THEN** the app continues to that page
+
+#### Scenario: Foreign target is ignored
+
+- **WHEN** the continuation target is an external address or any path other than the allowed pages
+- **THEN** the app continues to the start page
+
+### Requirement: Schema migrations are applied once, in order and unchanged
+
+The app SHALL apply each migration of its own migration folder exactly once and in file order, even when several instances start at the same time, and SHALL refuse to serve if an applied migration has been edited or an earlier migration is missing from the history.
+
+#### Scenario: Pending migrations run once
+
+- **WHEN** the service starts against a database where some migrations have run
+- **THEN** only the missing migrations are applied, once each, in file order
+
+#### Scenario: Edited migration is refused
+
+- **WHEN** a migration that has already been applied differs from the recorded version
+- **THEN** the app fails to initialise the database and reports the changed migration
+
+#### Scenario: Parallel instances
+
+- **WHEN** two instances start against the same database at the same time
+- **THEN** the migrations are applied by one at a time and none runs twice

@@ -8,7 +8,7 @@ Defines the cash journal: how transactions are booked, changed and deleted betwe
 
 ### Requirement: Transactions move an amount between two accounts
 
-Every transaction SHALL belong to one cash project and SHALL record the account credited, the account debited, the amount, the date and a non-blank description.
+Every transaction SHALL belong to one cash project and SHALL record the account credited, the account debited, the amount, the date and a non-empty description.
 
 #### Scenario: Booking a transaction
 - **WHEN** the user saves a transaction with two accounts, an amount, a date and a description
@@ -18,29 +18,13 @@ Every transaction SHALL belong to one cash project and SHALL record the account 
 - **WHEN** a transaction is saved without a description
 - **THEN** the save is rejected
 
-### Requirement: Transaction input is validated
-
-Transaction input SHALL be validated as identifiers for the project and both accounts, an amount that is a number, a date in the `YYYY-MM-DD` form that names a real calendar day, and a non-blank description, and creating a transaction SHALL require the project to belong to the signed-in user.
-
-#### Scenario: Malformed input is rejected
-- **WHEN** a transaction is saved with a missing or malformed field
-- **THEN** the save is rejected
-
-#### Scenario: An impossible date is rejected
-- **WHEN** a transaction is saved with a date that is not a real calendar day
-- **THEN** the save is rejected instead of failing later in the database
-
-#### Scenario: Booking into a foreign project is rejected
-- **WHEN** a user creates a transaction for a project they do not own
-- **THEN** the save is rejected
-
 ### Requirement: Transactions in a closed period cannot be changed
 
-A transaction SHALL NOT be created, changed or deleted when its date lies on or before the project's latest closing date, and a change SHALL also be refused when the transaction's existing date is closed. The refusal SHALL name the closed period.
+A transaction SHALL NOT be created, changed or deleted when its date lies on or before the project's latest closing date, and a change SHALL also be refused when the transaction's existing date is closed. Transactions dated after the latest closing date remain editable.
 
 #### Scenario: New transaction in a closed period is refused
 - **WHEN** a transaction is saved with a date on or before the latest closing date
-- **THEN** the save is rejected with an error naming the closed period
+- **THEN** the save is rejected with a closed-period error
 
 #### Scenario: Deleting from a closed period is refused
 - **WHEN** a closed transaction is deleted
@@ -49,6 +33,10 @@ A transaction SHALL NOT be created, changed or deleted when its date lies on or 
 #### Scenario: Transaction moved out of a closed period is refused
 - **WHEN** an existing closed transaction is saved with a different date
 - **THEN** the save is rejected
+
+#### Scenario: Open period accepts a change
+- **WHEN** a transaction dated after the latest closing date is created, changed or deleted
+- **THEN** the operation proceeds
 
 ### Requirement: An existing transaction keeps its project
 
@@ -166,14 +154,14 @@ The chart SHALL show at most one point or bar per group, with the grouping match
 - **WHEN** multiple transactions of the selected period fall within the same group
 - **THEN** the chart shows a single point for that group (the last transaction's running balance) or a single bar (the group's net change)
 
-### Requirement: Responsive chart layout
+### Requirement: Transaction input is checked on save
 
-The chart SHALL fit the page layout at desktop and mobile widths.
+Transaction input SHALL be validated as identifiers for the project and both accounts, a numeric amount, a date and a non-empty description, and creating a transaction SHALL require the project to belong to the signed-in user.
 
-#### Scenario: Desktop layout
-- **WHEN** the account journal is viewed at desktop width
-- **THEN** the chart scales to the page width and remains readable
+#### Scenario: Malformed input is rejected
+- **WHEN** a transaction is saved with a missing or malformed field
+- **THEN** the save is rejected
 
-#### Scenario: Mobile layout
-- **WHEN** the account journal is viewed at mobile width
-- **THEN** the chart fits within the viewport width without horizontal overflow
+#### Scenario: Booking into a foreign project is rejected
+- **WHEN** a user creates a transaction for a project they do not own
+- **THEN** the save is rejected

@@ -8,7 +8,7 @@ Defines the cash capability's shared model: project-scoped double-entry bookkeep
 
 ### Requirement: Cash books are scoped to a project and a period
 
-Cash SHALL present a user's books as a project and a period, with the journal, reports and closing pages addressed by that project and period and the accounts page addressed by the project alone. Opening cash without an explicit project SHALL continue to the user's only project, or to the project list when there is none or several, and an unspecified period SHALL mean the current period.
+Cash SHALL present a user's books as a project and a period, with the journal, accounts, reports and closing pages all addressed by project and period; the accounts page ignores the period. Opening cash without an explicit project SHALL continue to the user's only project at the current period, or to the project list when there is none or several, and an unspecified period SHALL mean the current period. A project the user does not own SHALL be reported as not found.
 
 #### Scenario: Opening cash with a single project
 - **WHEN** the user owns exactly one cash project and opens the cash application
@@ -20,11 +20,15 @@ Cash SHALL present a user's books as a project and a period, with the journal, r
 
 #### Scenario: The accounts page is addressed by project only
 - **WHEN** the user opens the accounts page
-- **THEN** the page shows that project's chart of accounts and does not depend on the period
+- **THEN** the page shows that project's chart of accounts; the period in the address does not change it
 
 #### Scenario: A period page is addressed by project and period
 - **WHEN** the user opens the journal, reports or closing page
 - **THEN** the page shows that project for the selected period
+
+#### Scenario: A foreign or unknown project is not found
+- **WHEN** the user opens a page of a project that does not exist or belongs to someone else
+- **THEN** a project-not-found page is shown
 
 ### Requirement: Account types determine how balances are presented
 
@@ -63,8 +67,12 @@ Cash SHALL accept a period of all history, the current period, a year, a month o
 - **THEN** it starts at the earliest representable date and ends at the latest
 
 #### Scenario: Invalid period is rejected
-- **WHEN** the period segment does not name a supported period or names an impossible date
-- **THEN** the request is rejected as an invalid period instead of being silently adjusted
+- **WHEN** the period segment is not numeric or names no supported period
+- **THEN** the page fails with an error instead of showing data
+
+#### Scenario: An impossible date is adjusted
+- **WHEN** the period names a day or month that does not exist, such as 2026-02-31
+- **THEN** it is clamped to the nearest valid date rather than rejected
 
 ### Requirement: Cash requires owning at least one project
 

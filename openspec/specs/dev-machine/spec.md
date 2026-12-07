@@ -8,19 +8,23 @@ Defines the development machine: the container that gives developers an SSH and 
 
 ### Requirement: The development machine provides an SSH endpoint
 
-The development machine SHALL run an SSH server reachable on port 2222, allowing only the development user `ubuntu` and only public-key authentication, using a host key generated on first start and stored in the development home.
+The development machine SHALL run an SSH server reachable on port 2222, allowing only the development user `dev` and only public-key authentication, using a host key generated on first start and stored in the development home.
 
 #### Scenario: SSH connection reaches the container
 - **WHEN** a developer connects over SSH to port 2222
-- **THEN** the connection reaches the container's SSH server for the user `ubuntu`
+- **THEN** the connection reaches the container's SSH server for the user `dev`
 
 #### Scenario: Password authentication is refused
 - **WHEN** a client attempts to authenticate with a password
 - **THEN** the attempt is refused
 
+#### Scenario: Other users are refused
+- **WHEN** a client attempts to log in as `root` or any user other than `dev`
+- **THEN** the attempt is refused
+
 ### Requirement: The development machine serves the browser-based development interfaces
 
-The development machine SHALL serve a browser-based code server on port 8080 and the opencode web interface on port 4096, each reached through the reverse proxy on the deployment's development hostname. The opencode web server SHALL run as an always-on service of the machine, working on the repository checkout in the development home. The Storybook SHALL be reachable on its proxied port while a developer runs it.
+The development machine SHALL serve a browser-based code server on port 8080 and the opencode web interface on port 4096, which are published only through the reverse proxy on the deployment's development hostname. The code server has no login of its own and relies on the proxy's development login. The opencode web server SHALL run as an always-on service on the repository checkout in the development home.
 
 #### Scenario: Code server is served
 - **WHEN** a developer opens the code server through the proxy
@@ -40,7 +44,7 @@ The development machine SHALL serve a browser-based code server on port 8080 and
 
 ### Requirement: The development machine prepares the repository on start
 
-On start the development machine SHALL install the configured git identity, the developer's authorized public keys and a generated SSH key pair, SHALL check out the configured repository into the development home unless the bootstrap is skipped, and SHALL NOT install an agent browser plugin. When the bootstrap cannot authenticate against GitHub it SHALL report the failure together with the public key to add and exit instead of coming up half-configured.
+On start the development machine SHALL install the configured git identity, the developer's authorized public keys and a generated SSH key pair, and SHALL check out the configured repository into the development home unless the bootstrap is skipped. When the bootstrap cannot authenticate against GitHub it SHALL report the failure together with the public key to add and exit instead of coming up half-configured.
 
 #### Scenario: Repository is checked out
 - **WHEN** the development machine starts with an empty development home
@@ -54,32 +58,29 @@ On start the development machine SHALL install the configured git identity, the 
 - **WHEN** the bootstrap is configured to be skipped
 - **THEN** the machine starts without checking out the repository and without the GitHub authentication check
 
+#### Scenario: Existing checkout is kept
+- **WHEN** the development machine restarts with a repository already in the development home
+- **THEN** the checkout and the generated keys are left unchanged
+
 ### Requirement: The development machine carries the toolchain the repository needs
 
-The development machine SHALL provide the runtime, the package manager and the command-line tools the repository's build, tests and tooling need, so the development server and the test suites that do not need a browser can run inside it. It SHALL carry the operating-system dependencies of the Playwright browsers but SHALL NOT pre-install the browser binaries themselves, which a developer installs on demand.
+The development machine SHALL provide the runtime, the package manager, the GitHub CLI, the PostgreSQL client tools and the agent tools (opencode, Claude Code, OpenSpec) the repository's workflow needs, in the versions configured for the image. It SHALL carry the operating-system dependencies of the Playwright browsers but SHALL NOT pre-install the browser binaries.
 
 #### Scenario: Development server runs inside the machine
 - **WHEN** a developer starts the application inside the development machine
 - **THEN** it runs with the installed runtime and package manager
 
+#### Scenario: Agent tools are installed
+- **WHEN** a developer runs `opencode --version`, `claude --version` and `openspec --version` in a freshly built machine
+- **THEN** all three report the versions configured for the image
+
 #### Scenario: Browser binaries are installed on demand
 - **WHEN** a developer runs the browser-dependent test suite for the first time
 - **THEN** its operating-system dependencies are already present and only the browser binaries have to be downloaded
-### Requirement: The development machine carries the current agent command-line tools
-
-The development machine SHALL provide the opencode command-line tool and the Claude Code command-line tool, each installed in the version configured as a build argument, which the dependency updater keeps current, with its install-time scripts allowed, so that opencode can use a Claude Code subscription.
-
-#### Scenario: Both tools are installed
-- **WHEN** a developer runs `opencode --version` and `claude --version` in a freshly built machine
-- **THEN** both report the versions configured as build arguments
-
-#### Scenario: Install scripts have run
-- **WHEN** the image is built
-- **THEN** the install scripts of both tools have run, so their native binaries are in place
 
 ### Requirement: The opencode web server is protected by the development password
 
-The opencode web server SHALL be started with the opencode 2 server command and SHALL require basic auth with the user `opencode` and the configured development password, which it receives from the machine's environment.
+The opencode web server SHALL require basic auth with the user `opencode` and the configured development password, which it receives from the machine's environment.
 
 #### Scenario: Agent web interface requires the development password
 - **WHEN** a client calls the opencode web server without credentials or with a wrong password

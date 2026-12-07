@@ -48,11 +48,15 @@ The dashboard SHALL show an identifier of the running process, the time it start
 
 ### Requirement: The dashboard summarizes configuration and usage
 
-The dashboard SHALL link to the instance's configuration and to its metrics, and SHALL show the memory in use together with the day and last-30-days counts of CoEditor commands and cash transactions.
+The dashboard SHALL show a configuration card (database name, application URL and sign-in client, linked to their external consoles) that links to the configuration page, and a metrics card that links to the metrics page and shows the memory in use together with the day and last-30-days counts of CoEditor commands and cash transactions.
 
 #### Scenario: Metrics summary is shown
 - **WHEN** the dashboard opens
 - **THEN** memory, CoEditor command counts and cash transaction counts for the day and the last 30 days are shown
+
+#### Scenario: Configuration summary is shown
+- **WHEN** the dashboard opens
+- **THEN** the database name, application URL and sign-in client are shown, and the card links to the configuration page
 
 ### Requirement: The dashboard shows the recent events
 
@@ -96,7 +100,7 @@ The metrics and dashboard figures SHALL be computed when the page is requested a
 
 ### Requirement: The config page shows the current environment with secrets masked
 
-The config page SHALL list the running instance's environment entries grouped into categories, SHALL mask the value of every entry whose name matches the secret pattern `PASSWORD`, `SECRET`, `KEY`, `TOKEN`, `CREDENTIAL` or `DB_CONNECTION_STRING`, SHALL shorten values longer than eighty characters behind a control that reveals the full value, and SHALL offer a filter over the entries' names and values together with a toggle to reveal the secrets.
+The config page SHALL list the running instance's environment entries grouped into categories, SHALL mask the value of every entry whose name contains PASSWORD, SECRET, KEY, TOKEN, CREDENTIAL or DB_CONNECTION_STRING (case-insensitive), SHALL shorten values longer than eighty characters behind a control that reveals the full value, and SHALL offer a filter over names and values with a toggle to reveal secrets.
 
 #### Scenario: Secret values are masked by default
 - **WHEN** the config page opens

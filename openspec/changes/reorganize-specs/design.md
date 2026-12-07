@@ -19,14 +19,14 @@ OpenSpec has no "move" operation. A delta change can only add, modify, remove or
   - Every capability lives in exactly one of five top-level categories: `web`, `wichteln`, `backup`, `dev-machine`, `infrastructure`; the first four are the services, everything else is `infrastructure`; never introduce another category.
   - `wichteln`, `backup`, `dev-machine` have no sub-categories; `web` has `admin`, `cash`, `coeditor`, `startpage` (may nest further); `infrastructure` has `pipeline`, `deployment`, `reverse-proxy`, `app`, `dev-process`. If nothing fits, use the closest and ask the user.
   - Specs describe observable behaviour, remove requirements that no longer hold, and `openspec/specs/README.md` is updated whenever capabilities are added, moved or removed.
-- **Old `infrastructure/spec.md`.** The path becomes a pure category folder. After sync its requirements are all removed; the apply step checks the result and deletes the empty spec file/folders (`pipeline`, `ci`, `workflow`) by hand if archive leaves them.
+- **Old `infrastructure/spec.md`.** The path becomes a pure category folder. The change sets `retire_capabilities: true` in `.openspec.yaml`, so syncing deletes the capabilities whose requirements are all removed (`infrastructure` as a spec, `pipeline`, `ci/change-guard`, `workflow`) together with their folders.
 - **Superseded workflow spec.** The old `workflow` spec said no pull request is opened at apply; `openspec/config.yaml` now opens a draft PR. The new `dev-process` spec follows the config.
 
 ## Risks / Trade-offs
 
 - [Large diff, hard to review] → `audit/` tables summarize every decision; review those, not each delta.
 - [A removed requirement was still wanted] → each REMOVED entry carries a reason; reviewers can reject on the PR.
-- [Archive mishandles emptied capabilities] → verify with `openspec validate --specs --strict` after sync, clean up by hand.
+- [Archive mishandles emptied capabilities] → verify with `openspec validate --specs --strict` after sync, the `retire_capabilities` flag handles the emptied capabilities.
 
 ## Follow-ups found by the audit (not fixed here)
 

@@ -46,9 +46,9 @@ A report SHALL hide an account that is archived and has no value, and SHALL show
 - **WHEN** an archived account has a non-zero report value
 - **THEN** it is listed in the report
 
-### Requirement: Reports expose the period's close or reopen action
+### Requirement: Reports offer to close or reopen the period
 
-The reports page SHALL offer to reopen the period when the project's latest closing reaches the end of the selected period, and SHALL otherwise offer to close the period. Both actions SHALL only be offered for a period that can be closed or reopened, that is a single month or a single year, and the chosen capital and profit accounts SHALL be pre-filled from the latest closing.
+The reports page SHALL offer to reopen the period when the project's latest closing reaches the end of the selected period, and SHALL otherwise offer to close it, pre-filling the capital and profit accounts from the latest closing. Only a single month or a single year can be closed or reopened; for any other period the action SHALL fail with an error.
 
 #### Scenario: Closed period offers reopening
 - **WHEN** the latest closing date is on or after the period's last day
@@ -58,6 +58,6 @@ The reports page SHALL offer to reopen the period when the project's latest clos
 - **WHEN** the latest closing date is before the period's last day
 - **THEN** the reports page offers to close the period
 
-#### Scenario: A period that cannot be closed offers no action
-- **WHEN** the selected period is all history, open-ended or a single day
-- **THEN** neither action is offered, because it could never succeed
+#### Scenario: A period that cannot be closed fails
+- **WHEN** the user closes or reopens all history, an open-ended period or a single day
+- **THEN** the action fails with an error and nothing is changed

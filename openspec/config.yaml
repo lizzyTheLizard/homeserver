@@ -14,6 +14,10 @@ rules:
   proposal:
     - Derive the change name from the user request as a kebab-case slug (lowercase, non-alphanumerics collapsed to `-`) and create the worktree first if it does not exist.
     - Stay consistent with the request; do not widen scope silently. If it is too thin to propose from, say so instead of inventing scope.
+  specs:
+    - "Every capability lives in exactly one of five top-level categories: `web`, `wichteln`, `backup`, `dev-machine`, `infrastructure`. The first four are the services; everything else is `infrastructure`. Never introduce another category."
+    - "`wichteln`, `backup` and `dev-machine` have no sub-categories. `web` has `admin`, `cash`, `coeditor` and `startpage` (each may nest further, e.g. `web/cash/accounts`). `infrastructure` has `pipeline`, `deployment`, `reverse-proxy`, `app` and `dev-process`. Do not invent others; if nothing fits, use the closest one and ask the user."
+    - "Specs describe observable behaviour, not implementation or coding conventions. Remove requirements that no longer hold instead of leaving them. Check `openspec/specs/README.md` and update it when capabilities are added, moved or removed."
 operations:
   apply:
     guidance:

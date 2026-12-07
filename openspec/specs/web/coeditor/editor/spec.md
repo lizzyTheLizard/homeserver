@@ -8,7 +8,7 @@ Defines the CoEditor editor page: composing and revising a discussion text with 
 
 ### Requirement: The editor offers its commands and its command input
 
-The editor SHALL show the text area first, then the predefined commands Improve, Reformulate, Summarize and Extend as clickable proposed actions, then the custom-command input bar with a send control. Undo, Redo and New SHALL be available as small icon controls above the text area, right-aligned, with a visible difference between their enabled and disabled states, and SHALL NOT be assistant actions.
+The editor SHALL offer the predefined commands Improve, Reformulate, Summarize and Extend as clickable actions and a custom-command input with a send control. Undo, Redo and New SHALL be separate controls above the text area with a visible difference between their enabled and disabled states, and SHALL NOT be assistant actions.
 
 #### Scenario: Proposed action triggers a command
 - **WHEN** a user clicks a proposed action
@@ -20,23 +20,23 @@ The editor SHALL show the text area first, then the predefined commands Improve,
 
 #### Scenario: Undo/Redo/New as icon controls
 - **WHEN** a user uses the editor
-- **THEN** Undo, Redo and New are available as small icon controls above the text area, right-aligned
+- **THEN** Undo, Redo and New are offered as controls of their own and not among the assistant's proposed actions
 
 ### Requirement: The editor requires a complete context and some text before running commands
 
-The editor SHALL let the user choose a language, one of that language's templates and values for the template's parameters, SHALL keep the command controls disabled until every declared parameter has a non-blank value, and SHALL keep them disabled while the editor's text is empty.
+The editor SHALL let the user choose a language, one of that language's templates and values for the template's parameters. It SHALL disable the text area and the custom-command input while a declared parameter has a missing or blank value, and SHALL disable the predefined command actions while that is the case or while the text is empty.
 
 #### Scenario: Command controls disabled for an incomplete context
 - **WHEN** the selected template declares a parameter whose value is missing or blank
-- **THEN** the editor's command controls are disabled
+- **THEN** the text area, the command input and the predefined actions are disabled
 
 #### Scenario: Command controls disabled for empty text
 - **WHEN** the editor's text is empty
-- **THEN** the editor's command controls are disabled
+- **THEN** the predefined command actions are disabled
 
 #### Scenario: Command controls enabled for a complete context
 - **WHEN** every parameter of the selected template has a non-blank value and the text is not empty
-- **THEN** the editor's command controls are enabled
+- **THEN** the text area, the command input and the predefined actions are enabled
 
 #### Scenario: Changing the template resets the parameter values
 - **WHEN** the user selects a different template
@@ -96,10 +96,10 @@ Every executed command SHALL carry exactly one instruction: a custom command the
 
 ### Requirement: A new discussion is initialized once its context is complete
 
-When the editor holds an empty text and no discussion, the editor SHALL initialize a discussion from the context as soon as the context is complete and at least one parameter is set, sending an initialization command whose draft becomes the editor's text and title.
+When the editor holds no text and no discussion, the editor SHALL initialize a discussion once the user leaves a parameter field with a complete context in which at least one parameter is set, sending an initialization command whose draft becomes the editor's text and title.
 
 #### Scenario: Empty editor initializes from the context
-- **WHEN** the editor holds no discussion and no text and the user completes the context
+- **WHEN** the editor holds no discussion and no text and the user completes the context and leaves the parameter field
 - **THEN** an initialization command runs and its draft appears in the editor
 
 #### Scenario: Initialization does not overwrite existing text
@@ -120,7 +120,7 @@ The New control SHALL start a fresh discussion from the current context instead 
 
 ### Requirement: Undo and redo are client-side and reset with a new discussion
 
-Undo and Redo SHALL step through the text versions recorded when the text changes, SHALL be available only while a respective version exists, and SHALL be reset when the user starts a new discussion.
+Undo and Redo SHALL step through the text versions the editor records when the text area loses focus after an edit and when a command replaces the text, SHALL be available only while a respective version exists, and SHALL be reset when the user starts a new discussion.
 
 #### Scenario: Undo steps back through text versions
 - **WHEN** the user activates Undo after the text has changed
@@ -145,3 +145,11 @@ The editor SHALL load the discussion named by the page's discussion id and SHALL
 #### Scenario: Unknown discussion is reported
 - **WHEN** the editor is opened with an id that does not belong to the user
 - **THEN** the editor reports that the discussion could not be found
+
+### Requirement: A new discussion with a blank context starts empty
+
+When a new discussion is started with the initialization command and the rendered context is blank, the editor SHALL create the discussion with an empty text and an empty title without asking the AI.
+
+#### Scenario: New with a template that has no context
+- **WHEN** the user activates New while the selected template renders to a blank context
+- **THEN** a fresh discussion with empty text and title is saved and the AI is not called
