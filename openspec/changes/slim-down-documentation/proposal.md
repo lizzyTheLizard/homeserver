@@ -29,5 +29,5 @@ No spec-level behavior changes (documentation only), so the change sets `skip_sp
 - `README.md`, `AGENTS.md`, `openspec/config.yaml`
 - New: `services/web/README.md`, `services/wichteln/README.md`, `services/backup/README.md`, `services/dev-machine/README.md`
 - `infrastructure/README.md` (shortened), new `infrastructure/manual.md`, removed `services/web/db/README.md`
-- `infrastructure/env.example` (comment pointing to the token section) and every link to a moved section
+- `infrastructure/env.example` (comments shortened, variables unchanged) and every link to a moved section
 - The rules in `openspec/config.yaml` stay equivalent, so existing specs (`workflow`, `ci/change-guard`) remain true.
