@@ -23,7 +23,7 @@ A _credit account_ increases on the credit side of a transaction; a _summation a
 URLs use `[period]` segments parsed by [app/cash/_helper/Period.ts](app/cash/_helper/Period.ts):
 
 - `ALL` — all-time
-- `CURRENT` — the current calendar month (resolved server-side)
+- `CURRENT` — the previous calendar month (resolved server-side)
 - `2026` — full year
 - `2026-04` — single month
 - `2026-04-15` — single day

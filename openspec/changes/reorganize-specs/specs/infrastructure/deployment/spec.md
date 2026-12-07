@@ -76,18 +76,13 @@ The production database, the development database, the development machine's hom
 - **WHEN** the backup service writes a dump
 - **THEN** it appears in the `backup` folder of the stack's project directory on the host
 
-### Requirement: Own images come from GHCR and are never built on the host
+### Requirement: Own images are pulled from GHCR and never built on the host
 The web application, Wichteln, backup and development machine services SHALL use `ghcr.io/lizzythelizard/homeserver-<name>:latest`, pulled from GitHub Container Registry; the compose file SHALL contain no build instruction and the other services SHALL use published upstream images.
 
 #### Scenario: Stack pulls the application images from GHCR
 
 - **WHEN** the stack is deployed
 - **THEN** each own service runs the `latest` image of its `homeserver-<name>` package from GHCR
-
-#### Scenario: An unchanged service reuses its latest image
-
-- **WHEN** a service's folder has not changed since its last publish
-- **THEN** the stack runs that service's existing `latest` image
 
 ### Requirement: Third-party images are pinned to exact versions
 Every image of the compose stack not built from this repository SHALL be referenced with an exact version tag, never `latest` or a bare major tag. The one exception is the name server image, which MAY follow a `major.minor` release line. Every `FROM` of a repository Dockerfile that loads an external image SHALL use an exact version tag; stages built on an earlier stage are exempt.
@@ -105,7 +100,7 @@ Every image of the compose stack not built from this repository SHALL be referen
 ### Requirement: Secrets and settings come from the stack's environment file
 Passwords, keys and per-host settings SHALL be read from an untracked `.env` file next to the compose file, for which the repository provides only a placeholder template. Credentials SHALL NOT be written into the compose file, except the fixed, unpublished development database and development WAHA key.
 
-#### Scenario: Missing environment file entries
+#### Scenario: The placeholder template starts the stack
 
 - **WHEN** the stack is started with placeholder values from the template
 - **THEN** every service that needs them starts with those values and none contains a real secret
@@ -116,27 +111,22 @@ Passwords, keys and per-host settings SHALL be read from an untracked `.env` fil
 - **THEN** `infrastructure/.env` and the `certbot` folder are not committed
 
 ### Requirement: The development services run beside production
-The stack SHALL run the development machine with its SSH port 2222, its home in a named volume and its opencode web interface password taken from the development password. It SHALL also run a separate development database and a development WAHA with a fixed local credential, neither published, so development never uses production data.
+The stack SHALL run the development machine with its SSH port 2222 and its home in a named volume. It SHALL also run a separate development database and a development WAHA with a fixed local credential, neither published, so development never uses production data.
 
 #### Scenario: Development data is separate
 
 - **WHEN** the development machine runs the application
 - **THEN** it uses the development database and development WAHA, not the production ones
 
-#### Scenario: The opencode password follows the development password
-
-- **WHEN** the development machine starts
-- **THEN** its opencode web server requires the user `opencode` and the configured development password
-
 ### Requirement: The backup service dumps the production database
-The stack SHALL run the backup service against the production database with a daily schedule of `0 3 * * *`, a retention of 31 days and its mail and OneDrive settings from the environment file, starting only after the production database is healthy.
+The stack SHALL run the backup service against the production database with its mail and OneDrive settings from the environment file, starting only after the production database is healthy. Schedule and retention are defined by the backup service.
 
 #### Scenario: Backup waits for the database
 
 - **WHEN** the stack starts
 - **THEN** the backup service starts only after the production database is healthy
 
-#### Scenario: Backup configuration is applied
+#### Scenario: Backup settings come from the environment file
 
 - **WHEN** the backup service starts
-- **THEN** it uses the schedule `0 3 * * *` and keeps dumps for 31 days
+- **THEN** its mail and OneDrive settings are taken from the stack's environment file

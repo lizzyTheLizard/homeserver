@@ -2,13 +2,13 @@
 
 ## Purpose
 
-A nightly full dump of the production database and its upload to a personal OneDrive.
+A nightly full dump of the production database its upload to a personal OneDrive, and an email report of every run.
 
 ## Requirements
 
 ### Requirement: The production database is backed up nightly
 
-The backup service SHALL take a full custom-format dump of the production database on the schedule given by its required schedule setting (3:00 every night in the stack), SHALL store it in the local backup directory, and SHALL delete local dumps older than the configured retention in days (31 in the stack) after a successful upload. It SHALL fail at start-up when a required setting is missing.
+The backup service SHALL take a full custom-format dump of the production database on the configured cron schedule, SHALL store it in the local backup directory, and SHALL delete its own local dump files older than the configured retention in days after a successful upload. It SHALL fail at start-up when its configuration is missing or invalid.
 
 #### Scenario: Nightly dump is written
 
@@ -22,8 +22,8 @@ The backup service SHALL take a full custom-format dump of the production databa
 
 #### Scenario: Old dumps are deleted
 
-- **WHEN** a dump was uploaded successfully and a local dump is older than the configured retention
-- **THEN** that local dump is deleted
+- **WHEN** a dump was uploaded successfully and a local dump file of this service is older than the configured retention
+- **THEN** that dump file is deleted and other files in the directory are left alone
 
 #### Scenario: A failed dump keeps nothing partial
 
@@ -67,11 +67,11 @@ The backup service SHALL upload each dump to a personal OneDrive through the Mic
 #### Scenario: Upload failure keeps the local copy
 
 - **WHEN** the upload fails
-- **THEN** the local dump is kept, the old dumps are not deleted and the failure is reported
+- **THEN** the local dump is kept, no old dumps are deleted and the failure is reported
 
-### Requirement: The outcome of every backup is reported by email
+### Requirement: Every backup run is reported by email
 
-The backup service SHALL send an email through Brevo to the configured recipient when a run fails, naming the error, and when a run succeeds, naming the dump and its size, unless the success mail is switched off. API key, sender, recipient and switch come from the environment. A mail that cannot be sent SHALL NOT change the backup's outcome.
+The backup service SHALL send an email through Brevo to the configured recipient when a run fails, naming the error, and when a run succeeds, naming the dump and its size, unless the success mail is switched off. A mail that cannot be sent SHALL NOT change the backup's outcome.
 
 #### Scenario: A failed backup sends a failure mail
 
@@ -92,11 +92,6 @@ The backup service SHALL send an email through Brevo to the configured recipient
 
 - **WHEN** Brevo rejects a mail or is unreachable
 - **THEN** the problem is logged, the backup keeps its own outcome and the schedule continues
-
-#### Scenario: Missing mail configuration stops the service
-
-- **WHEN** the Brevo API key or the sender address is missing outside development
-- **THEN** the service fails at start-up and names the missing setting
 
 #### Scenario: Development never sends mail
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how the stack is published: nginx as the TLS entrypoint and router for the public hostnames and ports, the basic-auth proxy in front of internal tools, the automatic certificates, and the authoritative DNS zone.
+Defines how the stack is published: nginx as the TLS entrypoint and router for the public hostnames and ports, the auth proxy (Caddy) with basic auth in front of internal tools, the automatic certificate renewal, and the authoritative DNS zone served by a name server (bind9).
 
 ## Requirements
 
@@ -44,19 +44,22 @@ nginx SHALL allow a read and send timeout of 600 seconds on the web application 
 - **THEN** nginx does not drop it
 
 ### Requirement: The opencode web interface is proxied on its own port without the auth proxy
-nginx SHALL publish the opencode web interface on port 8444 of the development hostname over TLS and forward it directly to the development machine, bypassing the auth proxy, which has no route for it. The development machine SHALL itself require basic auth with the user `opencode` and the development password.
+
+nginx SHALL publish the opencode web interface on port 8444 of the development hostname over TLS and forward it directly to the development machine, bypassing the auth proxy.
 
 #### Scenario: Opencode is reached on its port
-- **WHEN** a developer opens the development hostname on port 8444 with the user `opencode` and the development password
-- **THEN** the opencode web interface is served
+
+- **WHEN** a developer opens the development hostname on port 8444
+- **THEN** the opencode web interface of the development machine is served over TLS
 
 #### Scenario: Auth proxy is not in the path
+
 - **WHEN** a request for port 8444 is forwarded
 - **THEN** it reaches the development machine directly
 
 ### Requirement: Internal tools are gated by basic auth behind the auth proxy
 
-The log viewer (`logs.gutschi.site:443`) and the database viewer (`www.gutschi.site:8443`) SHALL require the administrative credential; the code server (`dev.gutschi.site:8443`) and Storybook (`dev.gutschi.site:8445`) SHALL require the development credential. The auth proxy SHALL derive password hashes from the configured passwords at start and SHALL NOT have a credential in its configuration file.
+The log viewer (`logs.gutschi.site:443`) and the database viewer (`www.gutschi.site:8443`) SHALL require the administrative credential; the code server (`dev.gutschi.site:8443`) and Storybook (`dev.gutschi.site:8445`) SHALL require the development credential.
 
 #### Scenario: Admin tools require the administrative credential
 
@@ -73,19 +76,19 @@ The log viewer (`logs.gutschi.site:443`) and the database viewer (`www.gutschi.s
 - **WHEN** the auth proxy starts
 - **THEN** it hashes the configured administrative and development passwords and uses them
 
-### Requirement: Certificates are issued and renewed automatically
+### Requirement: Certificates are renewed automatically
 
-A certificate client SHALL check for renewal every twelve hours and nginx SHALL reload its configuration every six hours so renewed certificates take effect without a manual restart. Certificates SHALL be issued by Let's Encrypt for each published hostname through the webroot challenge.
+A certificate client SHALL check for renewal every twelve hours through the webroot challenge and nginx SHALL reload its configuration every six hours so renewed certificates take effect without a manual restart. The first issuance of a certificate for a hostname is manual.
 
 #### Scenario: Renewed certificate is picked up
 
 - **WHEN** the certificate client renews a certificate
 - **THEN** nginx serves the renewed certificate within six hours without a manual restart
 
-#### Scenario: Auth hostname certificate is renewed
+#### Scenario: A new hostname needs a manual issuance
 
-- **WHEN** the certificate for `auth.gutschi.site` approaches expiry
-- **THEN** it is renewed through the webroot challenge like every other hostname
+- **WHEN** a new published hostname has no certificate yet
+- **THEN** its certificate has to be issued manually once before nginx can serve it
 
 ### Requirement: DNS is served authoritatively and non-recursively for the zone
 
@@ -108,12 +111,17 @@ The stack SHALL run an authoritative, non-recursive name server for `gutschi.sit
 
 ### Requirement: The zone authorises Brevo and Outlook
 
-The zone SHALL publish a single SPF record that includes Outlook and Brevo and ends with `-all`, the two Brevo DKIM records, and a Brevo verification record whose value comes from the environment at start-up. The MX record SHALL point to Outlook, and the DMARC record SHALL quarantine mail that fails the checks and send its reports to addresses of the zone's own domain.
+The zone SHALL publish a single SPF record that includes Outlook and Brevo and ends with `-all`, the two Brevo DKIM records, and a Brevo verification record whose value comes from the environment at start-up. The MX record and the `autodiscover` CNAME SHALL point to Outlook, and the DMARC record SHALL quarantine mail that fails the checks and send its reports to addresses of the zone's own domain.
 
 #### Scenario: SPF allows Brevo and Outlook
 
 - **WHEN** a receiver queries the TXT records of the apex
 - **THEN** one SPF record includes both providers and ends with `-all`
+
+#### Scenario: Mail routing points to Outlook
+
+- **WHEN** a client queries the MX record or `autodiscover` of the zone
+- **THEN** both point to Outlook
 
 #### Scenario: DKIM and verification are published
 

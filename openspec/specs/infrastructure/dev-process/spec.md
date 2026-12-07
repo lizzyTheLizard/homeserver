@@ -45,12 +45,17 @@ The proposal SHALL derive the change name from the user request and SHALL stay c
 
 ### Requirement: Apply implements all tasks and ends with one commit and a draft pull request
 
-The apply step SHALL implement all tasks in order in one go without per-task commits or review stops (pausing only for a real blocker), run lint and tests of the affected packages and fix failures, then commit once and push so the user reviews the full diff on GitHub. It SHALL open a draft pull request with a `## Summary` heading, 2-4 bullets and an `OpenSpec-Change: <change>` line, and report its URL. It MUST NOT archive the change before the user asks.
+The apply step SHALL implement all tasks in order in one go without per-task commits or review stops (pausing only for a real blocker), run lint and tests of the affected packages and fix failures, then commit once and push so the user reviews the full diff on GitHub. It MUST NOT archive the change before the user asks.
 
 #### Scenario: Apply ends with a pushed branch and a draft pull request
 
 - **WHEN** the last task is done and lint and tests pass
 - **THEN** the agent commits once, pushes, opens a draft pull request and reports its URL
+
+#### Scenario: Pull request format
+
+- **WHEN** the draft pull request is opened
+- **THEN** its body has a `## Summary` heading, 2-4 bullets and an `OpenSpec-Change: <change>` line
 
 #### Scenario: No archive without request
 
@@ -82,7 +87,7 @@ The archive step SHALL sync the delta specs into `openspec/specs/` without askin
 
 ### Requirement: Archive marks the draft pull request ready and follows it to merge
 
-The archive step SHALL use the draft pull request from apply (stopping and telling the user if none exists), add a link to the archived `proposal.md` to its body, mark it ready, enable auto-merge with squash and follow the checks until the pull request is merged.
+The archive step SHALL use the draft pull request from apply (stopping and telling the user if none exists), add a link to the archived `proposal.md` to its body while keeping its summary and trailer line, mark it ready, enable auto-merge with squash and follow the checks until the pull request is merged.
 
 #### Scenario: Pull request is merged
 
@@ -108,9 +113,9 @@ When a check fails after archive, the agent SHALL read the failing log and fix t
 - **WHEN** a failure has no clear cause in the code
 - **THEN** the agent re-runs it once and reports it if it fails again
 
-### Requirement: Development happens in the dev machine
+### Requirement: Generated OpenSpec skills are not edited by hand
 
-Development SHALL take place inside the `dev-machine` container with the repository at `/home/dev/workspace` and the development database running. The generated `openspec-*` skills SHALL NOT be edited by hand.
+The generated `openspec-*` skills SHALL NOT be edited by hand.
 
 #### Scenario: Generated skills stay untouched
 
@@ -119,32 +124,14 @@ Development SHALL take place inside the `dev-machine` container with the reposit
 
 ### Requirement: Specs use only the defined capability categories
 
-Every capability under `openspec/specs/` SHALL live in exactly one of five top-level categories: `web`, `wichteln`, `backup`, `dev-machine` and `infrastructure`. The first four are the services, everything else is `infrastructure`. `wichteln`, `backup` and `dev-machine` have no sub-categories. `web` has `admin`, `cash`, `coeditor` and `startpage`, and `infrastructure` has `pipeline`, `deployment`, `reverse-proxy`, `app` and `dev-process`. New categories SHALL NOT be introduced.
+Every capability under `openspec/specs/` SHALL live in a category listed in `openspec/specs/README.md`. New categories SHALL NOT be introduced without the user's explicit decision.
 
 #### Scenario: A new capability is proposed
 
 - **WHEN** a change adds a capability
-- **THEN** its path starts with one of the five categories and, where the category has sub-categories, continues with one of the listed ones
+- **THEN** its path lies within a category listed in `openspec/specs/README.md`
 
 #### Scenario: A needed category does not exist
 
 - **WHEN** a behaviour fits none of the defined categories
 - **THEN** it is placed in the closest existing one and no new category is created without the user's explicit decision
-
-### Requirement: Web code follows the repository's structure conventions
-
-In `services/web` non-route folders under `app/` SHALL be prefixed with `_`, CSS SHALL live only in `*.module.css` files beside the component with no inline styles, each file SHALL hold one React component, client-only rendering SHALL be guarded with `useIsClient()`, each `import` SHALL stay on one line and exported functions SHALL come before internal helpers.
-
-#### Scenario: A new component is added
-
-- **WHEN** a component with styling is added
-- **THEN** it is in its own file with its styles in a `*.module.css` file beside it
-
-### Requirement: Server actions and the database are tested together
-
-Every `server.ts` in `services/web` SHALL have a `server.tests.ts` that runs against an in-memory database seeded with all migrations. Unit tests SHALL be named `*.tests.ts` and Storybook interaction tests SHALL run in headless Chromium.
-
-#### Scenario: A server action is added
-
-- **WHEN** a `server.ts` is added or changed
-- **THEN** its `server.tests.ts` exercises it against the migrated in-memory database

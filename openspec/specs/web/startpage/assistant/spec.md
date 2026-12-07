@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Defines the assistant chat as part of the web application: the HTTP endpoint that runs a conversation for the signed-in user, how answers stream back, the greeting and context it opens with, its skills and tools, and the limits on the model.
+Defines the assistant chat as part of the web application: the HTTP endpoint that runs a conversation for the signed-in user, how answers stream back, the greeting and context it opens with, its skills and tools, and the limits on its answers.
 
 ## Requirements
 
-### Requirement: The chat runs over authenticated HTTP requests
+### Requirement: The chat runs over HTTP requests
 
-The web application SHALL run the chat through a start-page chat endpoint that requires the signed-in session to carry the start page application. A request starting a conversation SHALL carry the user's location and a request continuing it SHALL carry the conversation's identifier and the user's message. Each request SHALL be answered by the streamed events of that request itself; no separate connection SHALL be needed.
+The web application SHALL run the chat through a start-page chat endpoint. A request starting a conversation SHALL carry the user's location and a request continuing it SHALL carry the conversation's identifier and the user's message. Each request SHALL be answered with the streamed events of that request.
 
 #### Scenario: A new conversation is started
 - **WHEN** a signed-in user's request starts a conversation with their location
@@ -18,17 +18,13 @@ The web application SHALL run the chat through a start-page chat endpoint that r
 - **WHEN** a request carries a known conversation identifier and a message
 - **THEN** the response streams the answer to that message
 
-#### Scenario: A request without a session is refused
-- **WHEN** the endpoint is called without a valid session or without the start page application
-- **THEN** it answers with an unauthorized or forbidden status and runs no conversation
-
 #### Scenario: An invalid request is refused
 - **WHEN** the request body is not a valid start or message request
 - **THEN** the endpoint answers with a bad-request status
 
 ### Requirement: Conversations live in memory for a limited time
 
-A conversation SHALL be kept by the web application for a limited idle lifetime that is renewed by each request, SHALL belong to the user who started it, and SHALL be discarded afterwards or when the web application restarts. A request for a conversation that is unknown, expired or belongs to another user SHALL be answered as gone, and a second message while an answer is still being produced SHALL be refused as a conflict.
+A conversation SHALL be kept by the web application for an idle lifetime of five minutes that is renewed by each request and does not run out while an answer is being produced, SHALL belong to the user who started it, and SHALL be discarded afterwards or when the web application restarts. A request for a conversation that is unknown, expired or belongs to another user SHALL be answered as gone, and a second message while an answer is still being produced SHALL be refused as a conflict.
 
 #### Scenario: An expired conversation is gone
 - **WHEN** a message arrives for a conversation idle beyond its lifetime
@@ -88,11 +84,11 @@ The assistant's first message of a conversation SHALL greet the user according t
 
 #### Scenario: Context gathering fails
 - **WHEN** gathering the opening context fails
-- **THEN** the response carries an error event instead of an opening message
+- **THEN** the response carries an error event instead of an opening message and the conversation is discarded
 
 ### Requirement: The assistant offers next actions after an answer
 
-After an answer, the assistant SHALL derive the next actions the user can take from the conversation and the loaded skill, SHALL offer only actions that are executable with the available tools, and SHALL offer none when no action applies.
+After an answer, the assistant SHALL derive the next actions the user can take from the conversation, SHALL offer only actions that are executable with the available tools, and SHALL offer none when no action applies.
 
 #### Scenario: Next actions follow the answer
 - **WHEN** an answer has finished
@@ -102,134 +98,87 @@ After an answer, the assistant SHALL derive the next actions the user can take f
 - **WHEN** no next action follows from the conversation
 - **THEN** the assistant offers no actions
 
-### Requirement: The assistant loads a skill before acting on its topic
+### Requirement: The assistant offers skills and loads them on demand
 
-The assistant SHALL expose one skill-loading tool per skill that carries a skill definition, SHALL describe each skill by that definition's metadata, and SHALL be instructed to load the matching skill before calling any other tool or answering directly.
+The assistant SHALL offer each available skill by its name and description and, before acting on a skill's topic, SHALL load that skill's instructions.
 
 #### Scenario: Skills are discovered
-- **WHEN** a conversation starts
-- **THEN** every skill with a valid definition is a skill-loading tool described by the definition's metadata
 
-#### Scenario: A malformed skill is skipped
-- **WHEN** a skill has no definition or no name and description
-- **THEN** it is skipped and the web application logs it
+- **WHEN** a conversation starts
+- **THEN** every skill that has a name and a description is offered to the assistant with them
+
+#### Scenario: An incomplete skill is not offered
+
+- **WHEN** a skill has no name or no description
+- **THEN** it is not offered to the assistant
 
 #### Scenario: Loading a skill returns its instructions
+
 - **WHEN** the assistant loads a skill
-- **THEN** it receives the skill's instructions and reference files
+- **THEN** it receives the skill's instructions
 
-### Requirement: The assistant uses the user's services through tools
+### Requirement: The assistant answers from the user's services through tools
 
-The assistant SHALL answer questions about the user's Microsoft mail, tasks and calendar, the weather and the user's WhatsApp chats through tools that read the real data, SHALL use the tool result as the source of truth, and SHALL be instructed to say so instead of inventing information a tool cannot provide. These rules are instructions to the model, not checks the application performs.
+The assistant SHALL answer questions about the user's Microsoft mail, tasks and calendar, the weather and the user's WhatsApp chats from tools that read the real data.
 
 #### Scenario: Microsoft tools answer a question
+
 - **WHEN** the user asks about their mail, tasks or calendar
 - **THEN** the assistant reads the user's Microsoft data through its tools and answers from it
 
 #### Scenario: Weather tools answer a question
+
 - **WHEN** the user asks about the weather
 - **THEN** the assistant answers for the user's location
 
 #### Scenario: WhatsApp tools answer a question
+
 - **WHEN** the user asks about their WhatsApp chats
 - **THEN** the assistant answers from the user's chats and messages
 
-#### Scenario: A failing tool is reported
-- **WHEN** a tool call fails or returns nothing
-- **THEN** the assistant says so instead of substituting a guess
+### Requirement: The assistant reads only recent WhatsApp messages
 
-### Requirement: The assistant only sends plain text and never rewrites WhatsApp messages
+The tool that returns a chat's messages and the WhatsApp overview SHALL return only the messages from the last 24 hours, or from the last 7 days, or from the last 30 days, whichever window first contains messages.
 
-When working with WhatsApp, the assistant SHALL only send plain-text messages and SHALL have no tool that modifies or deletes existing messages or marks a chat as read.
+#### Scenario: The narrowest window with messages is used
 
-#### Scenario: Only plain text is sent
-- **WHEN** the assistant sends a WhatsApp message
-- **THEN** the message is sent as text
+- **WHEN** a chat has messages from the last 24 hours and older ones
+- **THEN** only the messages from the last 24 hours are returned
 
-#### Scenario: No tool changes existing messages
-- **WHEN** the assistant needs to change a chat
-- **THEN** no tool exists to modify or delete its messages or to mark it read, so the assistant cannot do it
+#### Scenario: A wider window is used when the narrower ones are empty
 
-### Requirement: WhatsApp reply drafts are grounded in the chat's recent messages
+- **WHEN** a chat's newest message is two days old
+- **THEN** the messages from the last 7 days are returned
 
-The assistant's WhatsApp skill SHALL instruct it, when asked to reply to a chat, to read that chat's recent messages before drafting and to base the draft on them instead of returning a generic reply. The message tool SHALL return only messages from the last 24 hours, or the last 7 days, or the last 30 days, whichever window first contains messages.
+#### Scenario: An old chat yields no messages
 
-#### Scenario: The draft references the chat's recent messages
-- **WHEN** the user asks the assistant to reply to a chat whose recent messages contain open questions or concrete points
-- **THEN** the assistant loads those messages and the draft answers the open questions and references the concrete points
-
-#### Scenario: An old chat yields no recent messages
-- **WHEN** the chat's newest message is older than the widest message window
-- **THEN** the assistant has no messages to ground the draft in and asks the user for the missing context
-
-### Requirement: A WhatsApp message is sent only after the user approves the final draft
-
-The assistant's WhatsApp skill SHALL instruct it to present a draft as an editable block, to wait for the user's explicit approval of the final unchanged draft, to treat a request to change the text as a request for a new draft, and to send exactly the approved text. This is an instruction to the model: the send tool itself does not require a prior draft or approval.
-
-#### Scenario: No send without approval
-- **WHEN** the user has not explicitly approved a presented draft
-- **THEN** the assistant does not send a WhatsApp message
-
-#### Scenario: A change request does not send
-- **WHEN** the user requests a change to a presented draft
-- **THEN** no message is sent and the assistant presents a revised draft
-
-#### Scenario: The approved draft is sent
-- **WHEN** the user explicitly approves the final, unchanged draft
-- **THEN** the assistant sends that exact text to the chat
-
-### Requirement: Drafts mirror the chat's language and omit greetings and farewells
-
-The assistant's WhatsApp skill SHALL instruct it to write a draft in the same language and style as the chat's messages, to ask which language to use when it cannot be determined, and to leave out greetings and farewells unless the chat's messages consistently use them.
-
-#### Scenario: The draft is written in the chat's language
-- **WHEN** the chat's messages are written in a particular language
-- **THEN** the draft is written in that language
-
-#### Scenario: Undeterminable language is asked, not guessed
-- **WHEN** the language of the chat's messages cannot be determined
-- **THEN** the assistant asks the user which language to use instead of drafting in an assumed language
-
-#### Scenario: No greeting or farewell by default
-- **WHEN** the chat's messages do not consistently use greetings or farewells
-- **THEN** the draft contains no greeting and no farewell
-
-#### Scenario: Greeting and farewell mirror a chat that uses them
-- **WHEN** the chat's messages consistently use greetings and farewells
-- **THEN** the draft may include a greeting and a farewell matching that style
-
-#### Scenario: No invented facts
-- **WHEN** a draft would require a fact, event or commitment that is not present in the chat
-- **THEN** the assistant does not invent it and instead asks for the missing information or omits it
+- **WHEN** the chat's newest message is older than 30 days
+- **THEN** no messages are returned
 
 ### Requirement: The model runs within bounded limits
 
-The assistant SHALL run a fixed, configured language model and SHALL bound each answer by a maximum number of tool iterations and a maximum output length, so a single answer cannot run unbounded.
+The assistant SHALL bound each answer to at most 10 tool steps and 2048 output tokens, so a single answer cannot run unbounded.
 
 #### Scenario: Tool iterations are bounded
+
 - **WHEN** the model keeps requesting tool calls
-- **THEN** the answer stops at the configured maximum number of steps
+- **THEN** the answer stops after 10 steps
 
 #### Scenario: Output length is bounded
+
 - **WHEN** the model produces a long answer
-- **THEN** the answer is truncated at the configured maximum output length
+- **THEN** the answer is truncated at 2048 output tokens
 
 ### Requirement: The assistant can change the user's data through tools
 
-The assistant SHALL have tools to send and archive Outlook mail, to create calendar events, to create, update and complete tasks, and to send WhatsApp messages and archive chats, each acting on the signed-in user's own accounts. The skills instruct the model to get the user's confirmation first for sending; the tools do not enforce it.
+The assistant SHALL have tools to send and archive Outlook mail, including archiving all mail from a sender, to create calendar events, to create, update and complete tasks, and to send plain-text WhatsApp messages and archive chats, each acting on the signed-in user's own accounts.
 
 #### Scenario: A task is created on request
+
 - **WHEN** the user asks the assistant to create a task
 - **THEN** the assistant creates it in the user's Microsoft To Do through its tool
 
-#### Scenario: Confirmation is a model instruction
-- **WHEN** the assistant is about to send an email or a WhatsApp message
-- **THEN** its skill instructs it to present a draft and wait for approval, while the send tool itself performs no such check
+#### Scenario: A WhatsApp message is sent as text
 
-### Requirement: The assistant formats its answers consistently
-
-The assistant SHALL be instructed to answer in Markdown without tables, to write times as HH:MM, dates as DD.MM.YYYY and temperatures in Celsius, and to return drafts in an editable block that the chat shows as editable text. These are instructions to the model, not checks the application performs.
-
-#### Scenario: Drafts are editable
-- **WHEN** the assistant presents a draft message
-- **THEN** it is shown in an editable block the user can change and send back
+- **WHEN** the assistant sends a WhatsApp message
+- **THEN** the message is sent as plain text to the chat of the user's own account

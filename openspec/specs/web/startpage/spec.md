@@ -2,21 +2,17 @@
 
 ## Purpose
 
-Defines the start page: the application's landing page that shows the current time and date and opens the assistant chat, including the chat input, and that gives access to its favorites, Microsoft and WhatsApp areas.
+Defines the start page: the application's landing page that shows the current time and date, hosts the assistant chat and links to the favorites, Microsoft and WhatsApp areas.
 
 ## Requirements
 
-### Requirement: The start page is the application's landing page
+### Requirement: The root route shows the start page
 
-The application's root route SHALL be the start page, which a signed-in user reaches after signing in, and the start page navigation SHALL offer one entry per application the session carries.
+The application's root route SHALL be the start page, which a signed-in user reaches after signing in.
 
 #### Scenario: Root route shows the start page
 - **WHEN** a signed-in user opens the application's root route
 - **THEN** the start page is shown
-
-#### Scenario: Navigation offers the granted applications
-- **WHEN** the user opens the start page navigation
-- **THEN** one entry is offered per application the session carries and none for other applications
 
 ### Requirement: The start page shows the current time and date
 
@@ -32,7 +28,7 @@ The start page SHALL show the current time with seconds and the current date wit
 
 ### Requirement: The start page opens the assistant chat
 
-The start page SHALL open a chat conversation through the web application's own chat endpoint over HTTP, sending the user's location as the initial context, and SHALL show the assistant's streamed messages and the actions it offers, so the user can talk to the assistant without leaving the page.
+The start page SHALL open a chat conversation with the assistant, sending the user's location as the initial context, and SHALL show the assistant's streamed messages and the actions it offers, so the user can talk to the assistant without leaving the page.
 
 #### Scenario: Chat session opens with the page
 - **WHEN** the start page renders for a signed-in user
@@ -48,115 +44,19 @@ The start page SHALL open a chat conversation through the web application's own 
 
 ### Requirement: The chat accepts an edited text block
 
-When the user edits an assistant-provided text block and sends it back, the chat SHALL send the edited text to the assistant as a normal message carrying the edited block.
+The chat SHALL show a draft the assistant presents as an editable text block. When the user edits the block and sends it back, the edited text SHALL be shown as the user's message and sent to the assistant.
 
 #### Scenario: Edited text is sent back
 - **WHEN** the user edits a text block the assistant provided and sends it
-- **THEN** the assistant receives a message containing the edited text
+- **THEN** the edited text is shown as the user's message and the assistant receives it
 
-### Requirement: The start page offers favorites, Microsoft and WhatsApp
+### Requirement: The start page links to favorites, Microsoft and WhatsApp
 
-The start page SHALL provide the favorites, Microsoft and WhatsApp areas as tabs in the start page navigation, and SHALL show only the applications granted to the signed-in user.
+The start page SHALL provide the favorites, Microsoft and WhatsApp areas as tabs in the start page navigation.
 
 #### Scenario: Start page areas are reachable
 - **WHEN** the user opens a start page area
 - **THEN** Favorites, Microsoft and WhatsApp are offered as tabs and open their pages
-
-#### Scenario: Navigation follows the granted applications
-- **WHEN** the session does not carry an application
-- **THEN** tabs leading to that application are not shown
-
-### Requirement: Start page access requires the start page application
-
-Every start page server action SHALL require the signed-in session to carry the start page application.
-
-#### Scenario: Granted user is admitted
-- **WHEN** a session carrying the start page application invokes a start page action
-- **THEN** the action runs
-
-#### Scenario: Ungranted session is rejected
-- **WHEN** a session without the start page application invokes a start page action
-- **THEN** the request is rejected
-
-### Requirement: The input accepts multiple lines
-
-The assistant chat input SHALL accept and display multiple lines of text so users can compose multi-line messages such as pasted code or multi-paragraph text.
-
-#### Scenario: Pasting multi-line text
-- **WHEN** the user pastes text containing line breaks into the chat input
-- **THEN** the input accepts it and displays all lines
-
-#### Scenario: Inserting a line break
-- **WHEN** the user inserts a line break while composing a message
-- **THEN** the input keeps the line break in the composed message
-
-### Requirement: Enter sends a non-empty message when ready
-
-Pressing Enter SHALL send the composed message when the input is non-empty after trimming and the assistant is ready, and SHALL NOT send otherwise. Pressing Enter with the Ctrl, Cmd or Shift modifier SHALL insert a line break instead, and a composition in progress SHALL not send.
-
-#### Scenario: Enter sends a non-empty message
-- **WHEN** the user presses Enter with non-empty input while the assistant is ready
-- **THEN** the message is sent and the input is cleared
-
-#### Scenario: Enter does not send empty or whitespace-only input
-- **WHEN** the user presses Enter with empty or whitespace-only input
-- **THEN** no message is sent
-
-#### Scenario: Enter does not send while the assistant is not ready
-- **WHEN** the user presses Enter while the assistant is not ready
-- **THEN** no message is sent
-
-#### Scenario: Modifier+Enter inserts a line break
-- **WHEN** the user presses Ctrl+Enter, Cmd+Enter or Shift+Enter while composing a message
-- **THEN** a line break is inserted at the caret and the message is not sent
-
-### Requirement: The input auto-grows and scrolls internally
-
-The input SHALL grow to fit its content up to a maximum height of twelve rem, then scroll internally and keep the caret in view.
-
-#### Scenario: Input grows with content
-- **WHEN** the composed content exceeds the input's initial height
-- **THEN** the input grows to fit the content up to the maximum height
-
-#### Scenario: Input scrolls beyond maximum height
-- **WHEN** the composed content exceeds the maximum height
-- **THEN** the input stops growing, scrolls internally and keeps the caret visible
-
-### Requirement: The send button submits the message
-
-The send button SHALL submit the composed message and SHALL be disabled while the input is empty or whitespace-only or the assistant is not ready. The whole input SHALL be disabled while the assistant is not ready.
-
-#### Scenario: Send button submits the message
-- **WHEN** the user clicks the send button with non-empty input
-- **THEN** the composed message is sent
-
-#### Scenario: Send button disabled for empty input
-- **WHEN** the input is empty or whitespace-only
-- **THEN** the send button is disabled
-
-#### Scenario: Input disabled while not ready
-- **WHEN** the assistant is not ready
-- **THEN** the chat input is disabled
-
-### Requirement: Arrow keys navigate the sent-message history
-
-Arrow Up SHALL recall the previously sent messages, most recent first, when the caret is at the start of the input, and Arrow Down SHALL walk forward again when the caret is at the end. Once history navigation has begun, further presses SHALL keep navigating regardless of the caret, and leaving the history SHALL restore the text that was being composed. Outside history navigation the arrow keys SHALL move the caret within the multi-line text.
-
-#### Scenario: Arrow Up recalls the previous message
-- **WHEN** the user presses Arrow Up with the caret at the start of the input and sent messages exist in history
-- **THEN** the input shows the most recent sent message
-
-#### Scenario: Arrow Down moves forward through history
-- **WHEN** the user presses Arrow Down with the caret at the end of the input after navigating back in the sent-message history
-- **THEN** the input shows the next (more recent) sent message
-
-#### Scenario: Leaving the history restores the draft
-- **WHEN** the user walks forward past the most recent recalled message
-- **THEN** the text that was being composed before navigating returns
-
-#### Scenario: Arrow keys move the caret within the text
-- **WHEN** the user presses Arrow Up or Arrow Down outside history navigation and the caret is not at the corresponding start or end of the input
-- **THEN** the caret moves within the multi-line text and no history navigation occurs
 
 ### Requirement: A failed chat request is reported and can be resent
 
@@ -184,7 +84,7 @@ When the conversation no longer exists or could not be started, the client SHALL
 
 #### Scenario: Failed start offers a restart
 - **WHEN** starting the conversation fails
-- **THEN** an error message is shown and the user is told to restart the session
+- **THEN** an error message is shown and the user is told that the conversation has ended and must be restarted
 
 #### Scenario: Restart on demand
 - **WHEN** the user activates the restart control

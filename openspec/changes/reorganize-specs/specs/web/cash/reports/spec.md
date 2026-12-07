@@ -1,23 +1,62 @@
+# Spec Delta
+
 ## ADDED Requirements
 
-### Requirement: Reports offer to close or reopen the period
+### Requirement: Negligible report values show as zero
+A report SHALL present a value whose magnitude is below 0.005 as zero.
 
-The reports page SHALL offer to reopen the period when the project's latest closing reaches the end of the selected period, and SHALL otherwise offer to close it, pre-filling the capital and profit accounts from the latest closing. Only a single month or a single year can be closed or reopened; for any other period the action SHALL fail with an error.
+#### Scenario: Negligible values show as zero
+
+- **WHEN** an account's report value is below 0.005 in magnitude
+- **THEN** the report shows zero
+
+### Requirement: Reports offer closing or reopening of the period
+The reports page SHALL offer to reopen the period when the project's latest closing reaches the end of the selected period, and SHALL otherwise offer to close it, pre-filling the capital and profit accounts from the latest closing.
 
 #### Scenario: Closed period offers reopening
+
 - **WHEN** the latest closing date is on or after the period's last day
 - **THEN** the reports page offers to reopen the period
 
 #### Scenario: Open period offers closing
+
 - **WHEN** the latest closing date is before the period's last day
 - **THEN** the reports page offers to close the period
 
-#### Scenario: A period that cannot be closed fails
-- **WHEN** the user closes or reopens all history, an open-ended period or a single day
-- **THEN** the action fails with an error and nothing is changed
+## MODIFIED Requirements
+
+### Requirement: Reports summarize the project's balances by account type
+The reports page SHALL present the project's accounts grouped into the five summaries Incomes, Expenses, Profits, Actives (Cash and Asset) and Passives (Equity and Liability), each listing its member accounts and a total for the group, with each account's value presented according to its type classification.
+
+#### Scenario: Accounts appear in their summary
+
+- **WHEN** the reports page opens for a project
+- **THEN** each account is listed under the summary of its type and each summary shows a total
+
+#### Scenario: Report account opens its account journal
+
+- **WHEN** the user selects an account in a report
+- **THEN** the account journal of that account opens for the selected period
+
+### Requirement: Archived accounts without a value are hidden
+A report SHALL hide an account that is archived and whose report value is zero, and SHALL show every other account.
+
+#### Scenario: Empty archived account is hidden
+
+- **WHEN** an archived account has a zero report value
+- **THEN** it is not listed in the report
+
+#### Scenario: Archived account with a value is shown
+
+- **WHEN** an archived account has a non-zero report value
+- **THEN** it is listed in the report
 
 ## REMOVED Requirements
 
+### Requirement: Report values follow the account's classification
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
 ### Requirement: Reports expose the period's close or reopen action
-**Reason**: Replaced by "Reports offer to close or reopen the period"; the page offers the action for every period and the action fails for periods that are not a single month or year, instead of hiding it.
-**Migration**: See "Reports offer to close or reopen the period".
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.

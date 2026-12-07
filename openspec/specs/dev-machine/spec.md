@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A container that gives developers an SSH and browser-based environment for this repository, and that runs the development server the deployment's development hostname points at when a developer starts it.
+The development container: SSH and browser-based access (code server, opencode) to this repository, plus the application development server and Storybook, which the reverse proxy publishes on the development hostname.
 
 ## Requirements
 
@@ -25,9 +25,9 @@ The development machine SHALL run an SSH server reachable on port 2222, allowing
 - **WHEN** a client attempts to log in as `root` or any user other than `dev`
 - **THEN** the attempt is refused
 
-### Requirement: The development machine serves the browser-based development interfaces
+### Requirement: The development machine serves its development interfaces through the reverse proxy
 
-The development machine SHALL serve a browser-based code server on port 8080 and the opencode web interface on port 4096, which are published only through the reverse proxy on the deployment's development hostname. The code server has no login of its own and relies on the proxy's development login. The opencode web server SHALL run as an always-on service on the repository checkout in the development home.
+The development machine SHALL serve a browser-based code server (port 8080), the opencode web interface (port 4096), Storybook (port 6006) and the application development server (port 3000), which are published through the reverse proxy on the development hostname. The code server and opencode run as supervised services; opencode works on the repository checkout in the development home.
 
 #### Scenario: Code server is served
 
@@ -39,15 +39,20 @@ The development machine SHALL serve a browser-based code server on port 8080 and
 - **WHEN** a developer opens the opencode web interface through the proxy
 - **THEN** it is served from the development machine and operates on the repository checkout in the development home
 
-#### Scenario: Agent web interface survives a crash
+#### Scenario: Supervised services restart after a crash
 
-- **WHEN** the opencode web server process exits
+- **WHEN** the SSH server, the code server or the opencode web server process exits
 - **THEN** the machine restarts it
 
 #### Scenario: Storybook is reachable while running
 
-- **WHEN** a developer starts the Storybook in the machine
+- **WHEN** a developer starts Storybook in the machine
 - **THEN** the proxy publishes it on the Storybook port
+
+#### Scenario: Development server is reachable on the development hostname
+
+- **WHEN** a developer starts the application development server in the machine
+- **THEN** the reverse proxy serves it on the development hostname
 
 ### Requirement: The development machine prepares the repository on start
 
@@ -94,7 +99,7 @@ The development machine SHALL provide the runtime, the package manager, the GitH
 
 ### Requirement: The opencode web server is protected by the development password
 
-The opencode web server SHALL require basic auth with the user `opencode` and the configured development password, which it receives from the machine's environment.
+The opencode web server SHALL require basic auth with the user `opencode` and the development password. The code server has no login of its own and relies on the proxy's development login.
 
 #### Scenario: Agent web interface requires the development password
 

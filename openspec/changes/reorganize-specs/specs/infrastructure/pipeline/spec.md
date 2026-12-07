@@ -7,7 +7,6 @@ Defines the GitHub Actions pipelines of the repository: the pull request checks 
 ## ADDED Requirements
 
 ### Requirement: Pull requests and merges to main run separate pipelines
-
 The repository SHALL have two pipelines: "Pull request", which runs when a pull request is opened, updated or reopened, and "CI", which runs when a commit is pushed to the main branch and when dispatched by hand. Neither SHALL run for a push to any other branch.
 
 #### Scenario: A pull request runs the pull request pipeline
@@ -31,7 +30,6 @@ The repository SHALL have two pipelines: "Pull request", which runs when a pull 
 - **THEN** it runs like a merge to main
 
 ### Requirement: Superseded pull request runs are cancelled but main runs queue
-
 A new commit on a pull request SHALL cancel that pull request's running pipeline, while "CI" runs on main SHALL queue and never be interrupted, so that a deploy is not cut off.
 
 #### Scenario: A superseded pull request run is cancelled
@@ -45,8 +43,7 @@ A new commit on a pull request SHALL cancel that pull request's running pipeline
 - **THEN** the second run waits until the first has finished
 
 ### Requirement: The pull request pipeline detects what changed
-
-The "Pull request" pipeline SHALL determine, by comparing the pull request against its base branch, which services (web application, Wichteln, backup, development machine) and whether the infrastructure changed. Its test jobs and the stack start SHALL act only on what changed. A change to a shared workspace or lint file SHALL report every service; a change to the pipeline itself SHALL report every service and the infrastructure.
+The "Pull request" pipeline SHALL determine, by comparing the pull request against its base branch, which services (web application, Wichteln, backup, development machine) and whether the infrastructure changed. Its test jobs and the stack start SHALL act only on what changed.
 
 #### Scenario: A change inside a service folder
 
@@ -56,7 +53,7 @@ The "Pull request" pipeline SHALL determine, by comparing the pull request again
 #### Scenario: A change to the stack definition
 
 - **WHEN** files under `infrastructure/` change
-- **THEN** the infrastructure is reported as changed, and a service only when its own files changed
+- **THEN** the infrastructure is reported as changed, and no service unless one of its own files or a shared workspace file changed
 
 #### Scenario: Nothing relevant changed
 
@@ -74,7 +71,6 @@ The "Pull request" pipeline SHALL determine, by comparing the pull request again
 - **THEN** every service and the infrastructure are reported as changed
 
 ### Requirement: The pull request pipeline lints the whole repository without changing files
-
 The "Pull request" pipeline SHALL run the check-only lint of every package from the repository root, covering lint rules and formatting, regardless of which services changed, and SHALL fail on a violation without modifying files. The job SHALL run in parallel to change detection and the change guard.
 
 #### Scenario: Lint always covers every package
@@ -92,17 +88,7 @@ The "Pull request" pipeline SHALL run the check-only lint of every package from 
 - **WHEN** the "Pull request" pipeline starts
 - **THEN** the lint job, change detection and the change guard start at the same time
 
-### Requirement: All packages share one lint and format configuration
-
-The web application, Wichteln and the backup service SHALL be linted and formatted against the single configuration at the repository root, and no package SHALL carry its own lint or format configuration file.
-
-#### Scenario: Every package uses the same rules
-
-- **WHEN** any package is linted
-- **THEN** the root lint and format configuration applies
-
 ### Requirement: The pull request pipeline tests only changed services
-
 For each of the web application, Wichteln and backup reported as changed, the "Pull request" pipeline SHALL run that service's tests once change detection has finished; a service not reported as changed SHALL have its test job skipped. The development machine has no tests.
 
 #### Scenario: A changed service is tested
@@ -121,7 +107,6 @@ For each of the web application, Wichteln and backup reported as changed, the "P
 - **THEN** the "Quality Gate" fails
 
 ### Requirement: The web application's tests run unit, integration and Storybook projects
-
 The web test job SHALL run the unit project, the integration project and the Storybook interaction project, and SHALL install the Chromium browser (cached by Playwright version) before they run. The integration project SHALL run every server action's tests against an in-memory database seeded with all migrations of the web application.
 
 #### Scenario: All three projects run
@@ -140,8 +125,7 @@ The web test job SHALL run the unit project, the integration project and the Sto
 - **THEN** it runs against an in-memory database carrying all migrations from `services/web/db`
 
 ### Requirement: The pull request pipeline starts the stack with the changed images
-
-When a service or the infrastructure changed, the "Pull request" pipeline SHALL start the whole docker-compose stack with placeholder configuration, building changed services from the pull request, using the published `latest` image for the rest and publishing nothing. The start SHALL pass only when `docker compose up --wait` reports every container running and, where defined, healthy within 300 seconds. It SHALL remove the stack and its volumes at the end.
+When a service or the infrastructure changed, the "Pull request" pipeline SHALL start the whole docker-compose stack with placeholder configuration, building changed services from the pull request and using the published `latest` image for the rest. The start SHALL pass only when every container is running and, where defined, healthy in time.
 
 #### Scenario: A changed service runs with its own image
 
@@ -160,8 +144,13 @@ When a service or the infrastructure changed, the "Pull request" pipeline SHALL 
 
 #### Scenario: A healthy stack passes
 
-- **WHEN** every container reaches the running and healthy state in time
+- **WHEN** every container reaches the running and healthy state within 300 seconds
 - **THEN** the stack start passes
+
+#### Scenario: Nothing is published and the stack is removed
+
+- **WHEN** the stack start has finished, passed or failed
+- **THEN** no image has been published and the stack and its volumes are removed
 
 #### Scenario: A failing container fails the stage
 
@@ -174,7 +163,6 @@ When a service or the infrastructure changed, the "Pull request" pipeline SHALL 
 - **THEN** the stack start begins without waiting for the test jobs
 
 ### Requirement: A pull request carries only an archived, synced change
-
 The pull request pipeline SHALL fail a pull request that adds or modifies an in-flight change folder `openspec/changes/<name>/`. A pull request touching `openspec/changes/` MUST contain exactly one archived change `openspec/changes/archive/<date>-<name>/` whose `<name>` equals the head branch name, and for each delta spec `specs/<path>/spec.md` of it MUST change `openspec/specs/<path>/spec.md`. A pull request touching no change folder is out of scope.
 
 #### Scenario: Unarchived change fails
@@ -213,8 +201,7 @@ The pull request pipeline SHALL fail a pull request that adds or modifies an in-
 - **THEN** the pipeline reports the check as out of scope and does not fail
 
 ### Requirement: The pipeline scripts are tested on every pull request
-
-The "Pull request" pipeline SHALL run the unit tests of the pipeline scripts under `.github/scripts/` before it checks the pull request's change, so a broken change detection or change check fails the pull request.
+The "Pull request" pipeline SHALL run the unit tests of the pipeline scripts under `.github/scripts/` as a step of the change guard job, before the change check, so a broken change detection or change check fails the pull request.
 
 #### Scenario: A broken pipeline script fails the pull request
 
@@ -222,7 +209,6 @@ The "Pull request" pipeline SHALL run the unit tests of the pipeline scripts und
 - **THEN** the pipeline fails and the "Quality Gate" fails
 
 ### Requirement: One quality gate decides the pull request run
-
 The "Pull request" pipeline SHALL end with one job "Quality Gate" that depends on every other job and runs even when they failed, were cancelled or were skipped. It SHALL fail when any job failed or was cancelled and pass when every job succeeded or was skipped. It SHALL be the only status check required to merge into main. The "CI" pipeline SHALL have no quality gate.
 
 #### Scenario: Everything passes
@@ -246,7 +232,6 @@ The "Pull request" pipeline SHALL end with one job "Quality Gate" that depends o
 - **THEN** "Quality Gate" fails and the pull request cannot merge
 
 ### Requirement: The CI pipeline publishes every image
-
 The "CI" pipeline SHALL build the web application, Wichteln, backup and development machine as `linux/amd64` images from their service's Dockerfile and publish all four as `ghcr.io/lizzythelizard/homeserver-<name>:latest`, whether or not their service changed. The web image SHALL record commit, branch, pipeline run and build time as build arguments. "CI" SHALL NOT lint, test or start the stack.
 
 #### Scenario: Every image is published on a merge
@@ -265,7 +250,6 @@ The "CI" pipeline SHALL build the web application, Wichteln, backup and developm
 - **THEN** no lint, test, change guard or stack start job runs
 
 ### Requirement: The CI pipeline deploys the whole stack once all images are published
-
 After all four images were published, "CI" SHALL synchronise `infrastructure/` to `/opt/homeserver` on the server over SSH, pull the images, recreate every service with `docker compose up -d --force-recreate --remove-orphans` and prune unused images. It SHALL NOT deploy when any image build or publish failed, SHALL serialise concurrent deploys on the server, and SHALL have no per-service deploy.
 
 #### Scenario: A merge deploys the stack
@@ -289,7 +273,6 @@ After all four images were published, "CI" SHALL synchronise `infrastructure/` t
 - **THEN** it waits (up to 15 minutes) for the first to finish
 
 ### Requirement: Renovate runs as a workflow of this repository
-
 Renovate SHALL run only as a workflow of this repository, every second hour, after every push to main and when started by hand (optionally with debug logging), with runs queued and never overlapping. It SHALL authenticate with the secret `RENOVATE_TOKEN` so that its pushes and merges start the pipeline, SHALL NOT open an onboarding pull request and SHALL author commits with the owner's GitHub noreply identity.
 
 #### Scenario: Scheduled run
@@ -318,8 +301,7 @@ Renovate SHALL run only as a workflow of this repository, every second hour, aft
 - **THEN** the pipeline starts, because the push was made with `RENOVATE_TOKEN`
 
 ### Requirement: Renovate opens one pull request per outdated dependency
-
-Renovate SHALL check the npm/pnpm packages, GitHub Actions, Docker images in every Dockerfile and in the compose file, and tool versions pinned with a Renovate marker in Dockerfiles, and open one pull request per update, including major versions, only for releases at least one day old and without a limit per hour (at most 30 open at once). Dependabot SHALL NOT open version-update pull requests.
+Renovate SHALL check npm/pnpm packages, GitHub Actions, Docker images in Dockerfiles and the compose file, and tool versions pinned with a Renovate marker, and open one pull request per update, including major versions, only for releases at least one day old (at most 30 open at once).
 
 #### Scenario: Compose images are covered
 
@@ -342,8 +324,7 @@ Renovate SHALL check the npm/pnpm packages, GitHub Actions, Docker images in eve
 - **THEN** one run opens a pull request for each of them
 
 ### Requirement: Patch and minor updates merge automatically, major updates do not
-
-Renovate pull requests for patch and minor updates SHALL be merged automatically once "Quality Gate" passed; a failing one SHALL stay open. Major updates SHALL NOT be merged automatically. The main branch SHALL NOT require pull requests to be up to date, so a merge does not re-run the other pull requests, and Renovate SHALL rebase a pull request that conflicts with main.
+Renovate pull requests for patch and minor updates SHALL be merged automatically once "Quality Gate" passed; a failing one SHALL stay open. Major updates SHALL NOT be merged automatically. As a repository setting, the main branch does not require pull requests to be up to date, so a merge does not re-run the other pull requests; Renovate SHALL rebase a pull request that conflicts with main.
 
 #### Scenario: Several updates are open
 
@@ -361,7 +342,6 @@ Renovate pull requests for patch and minor updates SHALL be merged automatically
 - **THEN** it is not merged and stays open
 
 ### Requirement: Major update pull requests carry a warning
-
 The pull request of a major update SHALL have a title starting with "⚠️ MAJOR UPDATE:" and a description starting with a warning that it needs a manual merge. A major version of `postgres` SHALL instead carry "⚠️ DB MIGRATION REQUIRED:" and a warning not to merge before the data migration and the upgrade of the backup image's PostgreSQL client are done.
 
 #### Scenario: A major update is marked

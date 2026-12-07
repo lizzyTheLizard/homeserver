@@ -1,12 +1,54 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: The web application calls WAHA for the user
+The start page's WhatsApp actions SHALL call the WAHA service from the web application for the signed-in user, so that the browser never reaches WAHA and never receives its API key.
+
+#### Scenario: The web application calls WAHA for the user
+
+- **WHEN** the start page loads chats, messages or performs a WhatsApp action
+- **THEN** the web application calls WAHA for the signed-in user
+
+#### Scenario: Browser never sees the key
+
+- **WHEN** the start page is served to a browser
+- **THEN** neither the WAHA API key nor the WAHA address is part of the response
+
+### Requirement: Chats and text messages are read live from WAHA
+The web application SHALL read the user's chats, including archived ones, with their archived flag, group flag and last-message time, and a chat's text messages from WAHA at the time of the request, without keeping its own copy.
+
+#### Scenario: Archived chats are listed as archived
+- **WHEN** the chats of a user with archived chats are requested
+- **THEN** every archived chat is listed with the archived flag set and all other chats with it unset
+
+#### Scenario: Messages are read per chat
+- **WHEN** a chat's messages are requested
+- **THEN** its text messages are returned oldest first with sender name, own-message flag and time
+
 ## MODIFIED Requirements
 
-### Requirement: The page follows the connection status
+### Requirement: The page lists the account's chats
+The page SHALL list the account's chats with their name, whether they are a group, whether they are archived and the time of their last message, and SHALL offer a search that keeps the chats whose values match the entered text case-insensitively, and a control to disconnect the account.
 
-While the account is not connected, the page SHALL poll the connection status every second until it changes and then reload the data, and it SHALL report a closed connection and a failed action to the user.
+#### Scenario: Chats are listed with their state
+- **WHEN** the account is connected
+- **THEN** the chats are listed with name, group flag, archived flag and last-message time
+
+#### Scenario: Search filters the chats
+- **WHEN** the user enters text into the search
+- **THEN** only chats whose values contain that text, ignoring case, remain listed
+
+### Requirement: The page follows the connection status
+While the account is not connected, the page SHALL poll the connection status every second until it changes and then reload the data, SHALL show that WhatsApp is starting while the session starts, and SHALL report a closed connection and a failed action to the user.
 
 #### Scenario: Status changes refresh the page
 - **WHEN** the connection status changes while the page is open
 - **THEN** the page reloads the current data
+
+#### Scenario: Starting is shown
+- **WHEN** the WAHA session is starting
+- **THEN** the page shows that WhatsApp is starting
 
 #### Scenario: Closed connection is reported
 - **WHEN** the WhatsApp connection is closed
@@ -16,25 +58,8 @@ While the account is not connected, the page SHALL poll the connection status ev
 - **WHEN** a send, archive or disconnect action fails
 - **THEN** the page shows the error
 
-### Requirement: The page reaches WhatsApp from the web application
-
-The start page's WhatsApp server actions SHALL call the WAHA service directly from inside the web application for the signed-in user, so that WAHA and its API key are never reached by the browser and no companion service sits in between.
-
-#### Scenario: WhatsApp calls are proxied
-- **WHEN** the start page loads chats, messages or performs a WhatsApp action
-- **THEN** the web application calls WAHA for the signed-in user
-
-#### Scenario: A request without a session is refused
-- **WHEN** a WhatsApp action is invoked without a valid session carrying the start page application
-- **THEN** it is rejected and WAHA is not called
-
-#### Scenario: Browser never sees the key
-- **WHEN** the start page is served to a browser
-- **THEN** neither the WAHA API key nor the WAHA address is part of the response
-
 ### Requirement: Each user has their own WAHA session
-
-The web application SHALL use one WAHA session per signed-in user, named deterministically from a hash of the user's email, SHALL create and start it on first use, SHALL start or restart it when it is stopped or failed, and SHALL never read or act on another user's session.
+The web application SHALL use one WAHA session per signed-in user, separate from every other user's, SHALL create and start it on first use, SHALL start or restart it when it is stopped or failed, and SHALL never read or act on another user's session.
 
 #### Scenario: First use creates the user's session
 - **WHEN** a user opens the WhatsApp area for the first time
@@ -48,24 +73,22 @@ The web application SHALL use one WAHA session per signed-in user, named determi
 - **WHEN** two users use WhatsApp
 - **THEN** each sees only the chats and messages of their own session
 
-### Requirement: Chats and messages are read live from WAHA
+### Requirement: WAHA's session state maps to the connection status
+The web application SHALL report WAHA's session state as needing authentication with the current QR code while it waits for a scan, as connected while it works, as starting while the session is starting, and as closed in every other case, such as a stopped, missing or failed session.
 
-The web application SHALL list the user's chats, including archived and old chats, with their archived flag, group flag and last-message time, and a chat's text messages from WAHA at the time of the request, without keeping its own copy. Status broadcasts and messages without text SHALL be left out.
+#### Scenario: Waiting for a scan
+- **WHEN** the user's WAHA session is waiting for a QR scan
+- **THEN** the status is "needs authentication" with the current QR code
 
-#### Scenario: Archived chats are listed as archived
-- **WHEN** the chats of a user with archived chats are requested
-- **THEN** every archived chat is listed with the archived flag set and all other chats with it unset
+#### Scenario: Working session is connected
+- **WHEN** the user's WAHA session is working
+- **THEN** the status is connected
 
-#### Scenario: Old chats are listed
-- **WHEN** the user has a chat whose last message is months old
-- **THEN** that chat is listed with its last-message time
-
-#### Scenario: Messages are read per chat
-- **WHEN** a chat's messages are requested
-- **THEN** its text messages are returned oldest first with sender name, own-message flag and time
+#### Scenario: Missing or failed session is closed
+- **WHEN** the user has no WAHA session, or it is stopped or has failed
+- **THEN** the status is closed
 
 ### Requirement: Send, archive and disconnect act through WAHA
-
 The web application SHALL send a text message, archive or unarchive a chat, and disconnect by logging the session out and deleting it, each through WAHA's API for the user's own session, and SHALL surface a failed WAHA call as an error.
 
 #### Scenario: Message is sent through WAHA
@@ -82,10 +105,18 @@ The web application SHALL send a text message, archive or unarchive a chat, and 
 
 ## REMOVED Requirements
 
+### Requirement: The page reaches WhatsApp from the web application
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: Chats and messages are read live from WAHA
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
 ### Requirement: WAHA is only reachable with its API key
-**Reason**: Describes the WAHA container and its network exposure, which belong to infrastructure; the browser-never-sees-the-key part stays in "The page reaches WhatsApp from the web application".
-**Migration**: Moves to infrastructure/app (WAHA runtime and API key); no change needed here.
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
 
 ### Requirement: The page offers a disconnect
-**Reason**: Duplicate of the disconnect behaviour in "Send, archive and disconnect act through WAHA"; the "no full sync" clause is trivia since no sync exists any more.
-**Migration**: Covered by "Send, archive and disconnect act through WAHA".
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.

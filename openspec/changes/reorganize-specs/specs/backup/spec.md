@@ -2,6 +2,34 @@
 
 ## ADDED Requirements
 
+### Requirement: Every backup run is reported by email
+The backup service SHALL send an email through Brevo to the configured recipient when a run fails, naming the error, and when a run succeeds, naming the dump and its size, unless the success mail is switched off. A mail that cannot be sent SHALL NOT change the backup's outcome.
+
+#### Scenario: A failed backup sends a failure mail
+
+- **WHEN** a backup run fails (dump or upload)
+- **THEN** a failure mail with the error is sent to the configured recipient
+
+#### Scenario: A successful backup sends a success mail
+
+- **WHEN** a backup run succeeds and the success mail is not switched off
+- **THEN** a success mail naming the dump and its size is sent to the configured recipient
+
+#### Scenario: The success mail can be switched off
+
+- **WHEN** the success mail is switched off by configuration and a backup run succeeds
+- **THEN** no mail is sent, while a failing run still sends its failure mail
+
+#### Scenario: A mail that cannot be sent does not affect the backup
+
+- **WHEN** Brevo rejects a mail or is unreachable
+- **THEN** the problem is logged, the backup keeps its own outcome and the schedule continues
+
+#### Scenario: Development never sends mail
+
+- **WHEN** the service runs in development
+- **THEN** no mail is sent to Brevo
+
 ### Requirement: A rotated OneDrive refresh token is logged
 When Microsoft issues a new refresh token during an upload, the backup service SHALL log it so the operator can replace the configured token, and SHALL otherwise continue with the upload.
 
@@ -18,7 +46,7 @@ When Microsoft issues a new refresh token during an upload, the backup service S
 ## MODIFIED Requirements
 
 ### Requirement: The production database is backed up nightly
-The backup service SHALL take a full custom-format dump of the production database on the schedule given by its required schedule setting (3:00 every night in the stack), SHALL store it in the local backup directory, and SHALL delete local dumps older than the configured retention in days (31 in the stack) after a successful upload. It SHALL fail at start-up when a required setting is missing.
+The backup service SHALL take a full custom-format dump of the production database on the configured cron schedule, SHALL store it in the local backup directory, and SHALL delete its own local dump files older than the configured retention in days after a successful upload. It SHALL fail at start-up when its configuration is missing or invalid.
 
 #### Scenario: Nightly dump is written
 
@@ -32,8 +60,8 @@ The backup service SHALL take a full custom-format dump of the production databa
 
 #### Scenario: Old dumps are deleted
 
-- **WHEN** a dump was uploaded successfully and a local dump is older than the configured retention
-- **THEN** that local dump is deleted
+- **WHEN** a dump was uploaded successfully and a local dump file of this service is older than the configured retention
+- **THEN** that dump file is deleted and other files in the directory are left alone
 
 #### Scenario: A failed dump keeps nothing partial
 
@@ -76,43 +104,14 @@ The backup service SHALL upload each dump to a personal OneDrive through the Mic
 #### Scenario: Upload failure keeps the local copy
 
 - **WHEN** the upload fails
-- **THEN** the local dump is kept, the old dumps are not deleted and the failure is reported
-
-### Requirement: The outcome of every backup is reported by email
-The backup service SHALL send an email through Brevo to the configured recipient when a run fails, naming the error, and when a run succeeds, naming the dump and its size, unless the success mail is switched off. API key, sender, recipient and switch come from the environment. A mail that cannot be sent SHALL NOT change the backup's outcome.
-
-#### Scenario: A failed backup sends a failure mail
-
-- **WHEN** a backup run fails (dump or upload)
-- **THEN** a failure mail with the error is sent to the configured recipient
-
-#### Scenario: A successful backup sends a success mail
-
-- **WHEN** a backup run succeeds and the success mail is not switched off
-- **THEN** a success mail naming the dump and its size is sent to the configured recipient
-
-#### Scenario: The success mail can be switched off
-
-- **WHEN** the success mail is switched off by configuration and a backup run succeeds
-- **THEN** no mail is sent, while a failing run still sends its failure mail
-
-#### Scenario: A mail that cannot be sent does not affect the backup
-
-- **WHEN** Brevo rejects a mail or is unreachable
-- **THEN** the problem is logged, the backup keeps its own outcome and the schedule continues
-
-#### Scenario: Missing mail configuration stops the service
-
-- **WHEN** the Brevo API key or the sender address is missing outside development
-- **THEN** the service fails at start-up and names the missing setting
-
-#### Scenario: Development never sends mail
-
-- **WHEN** the service runs in development
-- **THEN** no mail is sent to Brevo
+- **THEN** the local dump is kept, no old dumps are deleted and the failure is reported
 
 ## REMOVED Requirements
 
 ### Requirement: The backup is built, checked and published like the other services
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: The outcome of every backup is reported by email
 **Reason**: Dropped or merged in the manual review.
 **Migration**: Covered by the remaining requirements of this capability or no longer relevant.

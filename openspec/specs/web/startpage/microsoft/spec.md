@@ -2,33 +2,41 @@
 
 ## Purpose
 
-Defines the Microsoft area of the start page: connecting the user's Microsoft account and showing their mail, tasks and calendar events, read by the web application itself.
+Defines the Microsoft area of the start page: connecting the user's Microsoft account and showing their mail, tasks and calendar events.
 
 ## Requirements
 
-### Requirement: Microsoft data is read and changed in the web application
+### Requirement: Microsoft data is read and changed for the signed-in user
 
-The start page's Microsoft server actions SHALL read and change the user's Microsoft data inside the web application, using the signed-in session of the request, and SHALL report a failure by logging it and by answering the caller with an error. The web application SHALL keep the user's Microsoft token in its own database table and SHALL refresh it shortly before it expires.
+The Microsoft page SHALL read and change the signed-in user's Microsoft data and SHALL report a failure by answering the caller with an error.
 
-#### Scenario: Status is read from the assistant
+#### Scenario: Status is read by the web application
+
 - **WHEN** the Microsoft page loads
-- **THEN** the connection status, mail, tasks and events are read by the web application itself
+- **THEN** the connection status, mail, tasks and events of the signed-in user are shown
 
-#### Scenario: Assistant failure is logged and reported
+#### Scenario: A failed read or change is reported
+
 - **WHEN** reading or changing Microsoft data fails
-- **THEN** the failure is logged and the caller receives an error
+- **THEN** the caller receives an error
 
-#### Scenario: The token is stored by the web application
+### Requirement: The Microsoft token is stored and refreshed
+
+The web application SHALL store the user's Microsoft token so that it survives a restart and SHALL refresh it shortly before it expires.
+
+#### Scenario: The token is stored
+
 - **WHEN** a user connects their account
-- **THEN** the token is stored in the web application's database and survives a restart
+- **THEN** the token is stored and still available after a restart of the web application
 
 #### Scenario: An expiring token is refreshed
+
 - **WHEN** the stored access token expires within about a minute
 - **THEN** it is refreshed with the refresh token and the new token is stored
 
 ### Requirement: Mail, tasks and events are shown once all three are connected
 
-The Microsoft page SHALL show the mail list, the open task list and the calendar events once mail, tasks and calendar are all connected.
+The Microsoft page SHALL show the mail list, the open task list and the calendar events once mail, tasks and calendar are all connected. The mail list SHALL show each message's sender, subject, received time and read and focused flags, most recent first, with a search over the list.
 
 #### Scenario: Connected account shows all sections
 - **WHEN** mail, tasks and calendar are all connected

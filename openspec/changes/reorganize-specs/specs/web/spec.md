@@ -2,26 +2,95 @@
 
 ## ADDED Requirements
 
-### Requirement: Sign-in and sign-out go through the identity provider
-The application SHALL sign users in through the identity provider's OIDC authorization-code flow with PKCE and an account selection prompt, SHALL require an e-mail claim, SHALL keep the session in a signed cookie that expires after one week, and SHALL return the browser to the originally requested address after sign-in. Sign-in SHALL be recorded as an informational event.
+### Requirement: Only authenticated users are served
+Every request SHALL be authenticated before it is served, except for the paths under the authentication path, the health endpoint and the static, PWA and well-known paths. A request without a valid session SHALL be redirected to the identity provider's sign-in when it is a browser navigation and answered with an unauthorized response when it is an AJAX request.
+
+#### Scenario: Unauthenticated browser request is redirected
+
+- **WHEN** a browser requests a page without a valid session
+- **THEN** the request is redirected to the identity provider's sign-in
+
+#### Scenario: Unauthenticated AJAX request is refused
+
+- **WHEN** a request carrying the AJAX request header arrives without a valid session
+- **THEN** it is answered with an unauthorized response instead of a redirect
+
+#### Scenario: Published paths are reachable
+
+- **WHEN** a path under the authentication path, the health endpoint or a static asset is requested without a session
+- **THEN** the request is served
+
+### Requirement: Failures carry a status the caller can act on
+A failing operation SHALL be reported as an error carrying a status and a message the caller may display: bad request for invalid input, unauthorized for a missing session or application, not found for a missing record and internal error for a database failure.
+
+#### Scenario: Invalid input is a bad request
+
+- **WHEN** an operation rejects invalid input
+- **THEN** the error carries the bad-request status and the validation message
+
+#### Scenario: A missing record is not found
+
+- **WHEN** an operation targets a record that does not exist
+- **THEN** the error carries the not-found status
+
+### Requirement: Notable changes and failures are recorded in the event log
+The application SHALL record notable changes and failures as events carrying a time, a level (INFO, WARN or ERROR) and a message, and SHALL expose the events of the last 24 hours to the admin application. Creating, changing or deleting a record, signing in and signing out SHALL be recorded as INFO events naming the record or user.
+
+#### Scenario: A change is recorded
+
+- **WHEN** a feature creates, changes or deletes a record
+- **THEN** an informational event naming the affected record is recorded
+
+#### Scenario: Sign-in and sign-out are recorded
+
+- **WHEN** a user signs in or signs out
+- **THEN** an informational event naming the user is recorded
+
+#### Scenario: An expected action failure is recorded as a warning
+
+- **WHEN** a server action fails with an expected error such as invalid input, a missing record or missing access
+- **THEN** a warning event describing the failure is recorded and the failure is logged without its stack
+
+#### Scenario: An unexpected action failure is recorded as an error
+
+- **WHEN** a server action fails unexpectedly
+- **THEN** an error event describing the failure is recorded and the failure is logged with its stack
+
+#### Scenario: A database failure is logged with its stack
+
+- **WHEN** an operation fails with a database error
+- **THEN** it is logged as a warning together with its stack
+
+#### Scenario: A failed page render is recorded
+
+- **WHEN** rendering a page fails unexpectedly, or with a not-found or access error raised by the framework
+- **THEN** an event at error level (unexpected) or warning level (not found or access) describing the failure is recorded
+
+### Requirement: Users sign in and out through the identity provider
+The application SHALL sign users in through the identity provider's OIDC authorization-code flow with PKCE and an account selection prompt, SHALL require an e-mail claim, SHALL keep the session in a signed cookie that expires after one week, and SHALL return the browser to the originally requested address after sign-in.
+
+#### Scenario: The requested address is restored after sign-in
+
+- **WHEN** a user reaches a page while unauthenticated and signs in
+- **THEN** the browser returns to that page
 
 #### Scenario: A failed sign-in shows an error page
 
 - **WHEN** the sign-in callback fails or the identity token carries no e-mail
 - **THEN** the browser is sent to the authentication error page and no session is created
 
-#### Scenario: Sign-in is recorded
-
-- **WHEN** a user signs in successfully
-- **THEN** an informational event naming the user is recorded
-
 #### Scenario: A session expires after a week
 
 - **WHEN** a session is older than one week
 - **THEN** the user must sign in again
 
+#### Scenario: Signing out ends the session
+
+- **WHEN** the user signs out
+- **THEN** the session is cleared and the browser shows a logged-out page offering to sign in again
+
 ### Requirement: Amounts are shown in the configured locale and currency
-Monetary amounts SHALL be formatted with the configured locale and currency (default de-CH and CHF) and SHALL be rendered in the browser only; negative amounts SHALL be marked visually.
+Monetary amounts SHALL be formatted with the configured locale and currency (default de-CH and CHF), and negative amounts SHALL be marked visually.
 
 #### Scenario: Amount formatting
 
@@ -41,84 +110,138 @@ The application SHALL register a service worker that serves a cached offline pag
 - **WHEN** the app is visible in the browser
 - **THEN** a ping to the health endpoint is sent every minute and stops while the app is hidden
 
+### Requirement: The chat input accepts multiple lines
+The shared chat input, used by the assistant chat and the CoEditor custom-command input, SHALL accept and display multiple lines of text so users can compose multi-line messages such as pasted code or multi-paragraph text.
+
+#### Scenario: Pasting multi-line text
+
+- **WHEN** the user pastes text containing line breaks into the chat input
+- **THEN** the input accepts it and displays all lines
+
+#### Scenario: Inserting a line break
+
+- **WHEN** the user inserts a line break while composing a message
+- **THEN** the input keeps the line break in the composed message
+
+### Requirement: Enter sends a non-empty message when ready
+Pressing Enter in the chat input SHALL send the composed message when the input is non-empty after trimming and the receiver is ready, and SHALL NOT send otherwise. Pressing Enter with the Ctrl, Cmd or Shift modifier SHALL insert a line break instead.
+
+#### Scenario: Enter sends a non-empty message
+
+- **WHEN** the user presses Enter with non-empty input while the receiver is ready
+- **THEN** the message is sent and the input is cleared
+
+#### Scenario: Enter does not send empty or whitespace-only input
+
+- **WHEN** the user presses Enter with empty or whitespace-only input
+- **THEN** no message is sent
+
+#### Scenario: Enter does not send while the receiver is not ready
+
+- **WHEN** the user presses Enter while the receiver is not ready
+- **THEN** no message is sent
+
+#### Scenario: Modifier+Enter inserts a line break
+
+- **WHEN** the user presses Ctrl+Enter, Cmd+Enter or Shift+Enter while composing a message
+- **THEN** a line break is inserted at the caret and the message is not sent
+
+### Requirement: The chat input grows with its content and then scrolls
+The chat input SHALL grow to fit its content up to a maximum height, then scroll internally and keep the caret in view.
+
+#### Scenario: Input grows with content
+
+- **WHEN** the composed content exceeds the input's initial height
+- **THEN** the input grows to fit the content up to the maximum height
+
+#### Scenario: Input scrolls beyond maximum height
+
+- **WHEN** the composed content exceeds the maximum height
+- **THEN** the input stops growing, scrolls internally and keeps the caret visible
+
+### Requirement: The send button submits the message
+The send button SHALL submit the composed message and SHALL be disabled while the input is empty or whitespace-only or the receiver is not ready. The whole input SHALL be disabled while the receiver is not ready.
+
+#### Scenario: Send button submits the message
+
+- **WHEN** the user clicks the send button with non-empty input
+- **THEN** the composed message is sent
+
+#### Scenario: Send button disabled for empty input
+
+- **WHEN** the input is empty or whitespace-only
+- **THEN** the send button is disabled
+
+#### Scenario: Input disabled while not ready
+
+- **WHEN** the receiver is not ready
+- **THEN** the chat input is disabled
+
+### Requirement: Arrow keys navigate the sent-message history
+In the chat input, Arrow Up SHALL recall the previously sent messages, most recent first, when the caret is at the start of the input, and Arrow Down SHALL walk forward again when the caret is at the end. Once history navigation has begun, further presses SHALL keep navigating regardless of the caret, and leaving the history SHALL restore the text that was being composed. Outside history navigation the arrow keys SHALL move the caret within the multi-line text.
+
+#### Scenario: Arrow Up recalls the previous message
+
+- **WHEN** the user presses Arrow Up with the caret at the start of the input and sent messages exist in history
+- **THEN** the input shows the most recent sent message
+
+#### Scenario: Arrow Down moves forward through history
+
+- **WHEN** the user presses Arrow Down with the caret at the end of the input after navigating back in the sent-message history
+- **THEN** the input shows the next (more recent) sent message
+
+#### Scenario: Leaving the history restores the draft
+
+- **WHEN** the user walks forward past the most recent recalled message
+- **THEN** the text that was being composed before navigating returns
+
+#### Scenario: Arrow keys move the caret within the text
+
+- **WHEN** the user presses Arrow Up or Arrow Down outside history navigation and the caret is not at the corresponding start or end of the input
+- **THEN** the caret moves within the multi-line text and no history navigation occurs
+
 ## MODIFIED Requirements
 
-### Requirement: The web application requires an authenticated session
-Every request SHALL be authenticated before it is served, except for the sign-in and sign-out routes under the authentication path, the health endpoint and the static, PWA and well-known paths. A request without a valid session SHALL be redirected to the identity provider's sign-in when it is a browser navigation and answered with an unauthorized response when it is an AJAX request.
+### Requirement: Data changes go through server actions
+Mutating an entity SHALL go through the page's server action, which SHALL authenticate the user against the application it belongs to, validate the input and answer with success, including the changed entity where there is one, or with an error the caller can display.
 
-#### Scenario: Unauthenticated browser request is redirected
+#### Scenario: A valid change succeeds
 
-- **WHEN** a browser requests a page without a valid session
-- **THEN** the request is redirected to the identity provider's sign-in
+- **WHEN** a user submits a valid change
+- **THEN** the server action applies it and answers with success
 
-#### Scenario: Unauthenticated AJAX request is refused
+#### Scenario: An invalid change is reported
 
-- **WHEN** a request carrying the AJAX request header arrives without a valid session
-- **THEN** it is answered with an unauthorized response instead of a redirect
+- **WHEN** a user submits a change that fails validation
+- **THEN** the server action answers with an error describing the invalid input and applies nothing
 
-#### Scenario: Published paths are reachable
+#### Scenario: An unauthenticated change is refused
 
-- **WHEN** the sign-in callback, sign-out, logged-out page, health endpoint or a static asset is requested without a session
-- **THEN** the request is served
-
-#### Scenario: The requested address is restored after sign-in
-
-- **WHEN** a user reaches a page while unauthenticated and signs in
-- **THEN** the browser returns to that page
-
-#### Scenario: Published paths are not logged
-
-- **WHEN** the health endpoint, a static asset, a PWA file or a well-known path is served
-- **THEN** the request is passed on without being logged
-
-#### Scenario: Signing out ends the session
-
-- **WHEN** the user signs out
-- **THEN** the session is cleared, an informational event is recorded and the browser shows a logged-out page offering to sign in again
-
-### Requirement: Errors are reported with a status the caller can act on
-A failing operation SHALL be reported as an error carrying a status and a message the caller may display: bad request for invalid input, unauthorized for a missing session or application, not found for a missing record and internal error for a database failure. An expected failure SHALL be logged as a warning without its stack; an unexpected failure SHALL be logged as an error with its stack.
-
-#### Scenario: Invalid input is a bad request
-
-- **WHEN** an operation rejects invalid input
-- **THEN** the error carries the bad-request status and the validation message
-
-#### Scenario: A missing record is not found
-
-- **WHEN** an operation targets a record that does not exist
-- **THEN** the error carries the not-found status
-
-#### Scenario: An expected failure is logged without a stack
-
-- **WHEN** an operation fails with an expected error such as invalid input
-- **THEN** the failure is logged as a warning without its stack
-
-#### Scenario: An unexpected failure is logged
-
-- **WHEN** an operation fails unexpectedly
-- **THEN** the failure is logged as an error together with its stack
-
-### Requirement: Notable changes are recorded in the event log
-The application SHALL record notable changes and failures as events carrying a time, a level (INFO, WARN or ERROR) and a message, and SHALL expose the events of the last 24 hours to the admin application.
-
-#### Scenario: A change is recorded
-
-- **WHEN** a feature creates, changes or deletes a record
-- **THEN** an informational event naming the affected record is recorded
-
-#### Scenario: A failed action is recorded
-
-- **WHEN** a server action fails with an expected error or an unexpected one
-- **THEN** an event at warning or error level describing the failure is recorded
-
-#### Scenario: A failed page render is recorded
-
-- **WHEN** rendering a page fails unexpectedly or with a not-found or access error
-- **THEN** an event at error or warning level describing the failure is recorded
+- **WHEN** a change is submitted without a valid session
+- **THEN** the server action answers with an unauthorized error and applies nothing
 
 ## REMOVED Requirements
 
+### Requirement: The web application requires an authenticated session
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
 ### Requirement: The web application uses a shared design language
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: Errors are reported with a status the caller can act on
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: Notable changes are recorded in the event log
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: The database schema is kept current by migrations
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: The database is reached through one shared pool
 **Reason**: Dropped or merged in the manual review.
 **Migration**: Covered by the remaining requirements of this capability or no longer relevant.

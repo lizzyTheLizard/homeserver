@@ -46,7 +46,7 @@ A new commit on a pull request SHALL cancel that pull request's running pipeline
 
 ### Requirement: The pull request pipeline detects what changed
 
-The "Pull request" pipeline SHALL determine, by comparing the pull request against its base branch, which services (web application, Wichteln, backup, development machine) and whether the infrastructure changed. Its test jobs and the stack start SHALL act only on what changed. A change to a shared workspace or lint file SHALL report every service; a change to the pipeline itself SHALL report every service and the infrastructure.
+The "Pull request" pipeline SHALL determine, by comparing the pull request against its base branch, which services (web application, Wichteln, backup, development machine) and whether the infrastructure changed. Its test jobs and the stack start SHALL act only on what changed.
 
 #### Scenario: A change inside a service folder
 
@@ -56,7 +56,7 @@ The "Pull request" pipeline SHALL determine, by comparing the pull request again
 #### Scenario: A change to the stack definition
 
 - **WHEN** files under `infrastructure/` change
-- **THEN** the infrastructure is reported as changed, and a service only when its own files changed
+- **THEN** the infrastructure is reported as changed, and no service unless one of its own files or a shared workspace file changed
 
 #### Scenario: Nothing relevant changed
 
@@ -91,15 +91,6 @@ The "Pull request" pipeline SHALL run the check-only lint of every package from 
 
 - **WHEN** the "Pull request" pipeline starts
 - **THEN** the lint job, change detection and the change guard start at the same time
-
-### Requirement: All packages share one lint and format configuration
-
-The web application, Wichteln and the backup service SHALL be linted and formatted against the single configuration at the repository root, and no package SHALL carry its own lint or format configuration file.
-
-#### Scenario: Every package uses the same rules
-
-- **WHEN** any package is linted
-- **THEN** the root lint and format configuration applies
 
 ### Requirement: The pull request pipeline tests only changed services
 
@@ -141,7 +132,7 @@ The web test job SHALL run the unit project, the integration project and the Sto
 
 ### Requirement: The pull request pipeline starts the stack with the changed images
 
-When a service or the infrastructure changed, the "Pull request" pipeline SHALL start the whole docker-compose stack with placeholder configuration, building changed services from the pull request, using the published `latest` image for the rest and publishing nothing. The start SHALL pass only when `docker compose up --wait` reports every container running and, where defined, healthy within 300 seconds. It SHALL remove the stack and its volumes at the end.
+When a service or the infrastructure changed, the "Pull request" pipeline SHALL start the whole docker-compose stack with placeholder configuration, building changed services from the pull request and using the published `latest` image for the rest. The start SHALL pass only when every container is running and, where defined, healthy in time.
 
 #### Scenario: A changed service runs with its own image
 
@@ -160,8 +151,13 @@ When a service or the infrastructure changed, the "Pull request" pipeline SHALL 
 
 #### Scenario: A healthy stack passes
 
-- **WHEN** every container reaches the running and healthy state in time
+- **WHEN** every container reaches the running and healthy state within 300 seconds
 - **THEN** the stack start passes
+
+#### Scenario: Nothing is published and the stack is removed
+
+- **WHEN** the stack start has finished, passed or failed
+- **THEN** no image has been published and the stack and its volumes are removed
 
 #### Scenario: A failing container fails the stage
 
@@ -214,7 +210,7 @@ The pull request pipeline SHALL fail a pull request that adds or modifies an in-
 
 ### Requirement: The pipeline scripts are tested on every pull request
 
-The "Pull request" pipeline SHALL run the unit tests of the pipeline scripts under `.github/scripts/` before it checks the pull request's change, so a broken change detection or change check fails the pull request.
+The "Pull request" pipeline SHALL run the unit tests of the pipeline scripts under `.github/scripts/` as a step of the change guard job, before the change check, so a broken change detection or change check fails the pull request.
 
 #### Scenario: A broken pipeline script fails the pull request
 
@@ -319,7 +315,7 @@ Renovate SHALL run only as a workflow of this repository, every second hour, aft
 
 ### Requirement: Renovate opens one pull request per outdated dependency
 
-Renovate SHALL check the npm/pnpm packages, GitHub Actions, Docker images in every Dockerfile and in the compose file, and tool versions pinned with a Renovate marker in Dockerfiles, and open one pull request per update, including major versions, only for releases at least one day old and without a limit per hour (at most 30 open at once). Dependabot SHALL NOT open version-update pull requests.
+Renovate SHALL check npm/pnpm packages, GitHub Actions, Docker images in Dockerfiles and the compose file, and tool versions pinned with a Renovate marker, and open one pull request per update, including major versions, only for releases at least one day old (at most 30 open at once).
 
 #### Scenario: Compose images are covered
 
@@ -343,7 +339,7 @@ Renovate SHALL check the npm/pnpm packages, GitHub Actions, Docker images in eve
 
 ### Requirement: Patch and minor updates merge automatically, major updates do not
 
-Renovate pull requests for patch and minor updates SHALL be merged automatically once "Quality Gate" passed; a failing one SHALL stay open. Major updates SHALL NOT be merged automatically. The main branch SHALL NOT require pull requests to be up to date, so a merge does not re-run the other pull requests, and Renovate SHALL rebase a pull request that conflicts with main.
+Renovate pull requests for patch and minor updates SHALL be merged automatically once "Quality Gate" passed; a failing one SHALL stay open. Major updates SHALL NOT be merged automatically. As a repository setting, the main branch does not require pull requests to be up to date, so a merge does not re-run the other pull requests; Renovate SHALL rebase a pull request that conflicts with main.
 
 #### Scenario: Several updates are open
 

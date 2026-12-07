@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A small Next.js app for an anonymous Secret Santa: participants register and sign in with one account, submit wishes and pick a wish to fulfil, and all state is kept in PostgreSQL.
+An anonymous Secret Santa app: participants register once and sign in with one account for all their groups, submit a wish and choose another participant's wish; the administrator and group owners manage the groups.
 
 ## Requirements
 
@@ -25,11 +25,14 @@ The app SHALL authenticate the administrator with the configured administrator c
 - **WHEN** the administrator submits an empty group name
 - **THEN** the app reports the problem and creates nothing
 
-#### Scenario: Participants are removed only during the wish phase
+#### Scenario: Participants are removed during the wish phase
 
 - **WHEN** the administrator removes a participant in the wish phase
 - **THEN** the participant's membership and their wish in that group are removed, and their account and memberships in other groups stay unchanged
-- **WHEN** the administrator tries the same in the selection phase
+
+#### Scenario: Removal is refused in the selection phase
+
+- **WHEN** the administrator removes a participant in the selection phase
 - **THEN** the change is refused
 
 #### Scenario: Deleting a group removes its data
@@ -87,7 +90,7 @@ The app SHALL authenticate a participant by account name (ignoring case) and pas
 
 #### Scenario: Invalid credentials
 
-- **WHEN** a visitor submits a name or password that matches no account and is not the administrator's
+- **WHEN** a visitor submits a name or password that matches neither an account nor the administrator credentials
 - **THEN** the app reports a failed sign-in and issues no session
 
 #### Scenario: Altered session cookie
@@ -118,7 +121,7 @@ The app SHALL authenticate a participant by account name (ignoring case) and pas
 #### Scenario: Several groups
 
 - **WHEN** a signed-in participant whose account belongs to several groups opens the start page or signs in there
-- **THEN** the app shows an overview that lists only each participating group's name, and choosing a name opens that group's page
+- **THEN** the app shows an overview that lists each participating group by name, and choosing a name opens that group's page
 
 #### Scenario: Owned groups
 
@@ -138,7 +141,7 @@ The app SHALL authenticate a participant by account name (ignoring case) and pas
 #### Scenario: Create form is always offered
 
 - **WHEN** a signed-in participant opens the start page
-- **THEN** the app shows the form "Neue Gruppe erstellen"
+- **THEN** the app shows the form to create a group
 
 ### Requirement: An invite link adds an account to its group
 
@@ -219,7 +222,7 @@ The app SHALL let an account whose password the administrator reset sign in with
 
 #### Scenario: Other pages are blocked until the change
 
-- **WHEN** a participant who must change their password opens a group page, the overview or an invite link, or submits a wish or a selection
+- **WHEN** a participant who must change their password opens a group page, a management page, the overview or an invite link, or submits a wish, a selection, a group name or a management action
 - **THEN** the app performs nothing else and sends them to the change-password page
 
 #### Scenario: Change completes the sign-in
@@ -326,26 +329,21 @@ The selection page SHALL show only wish titles and descriptions and SHALL NOT re
 - **WHEN** a participant views the selectable wishes
 - **THEN** no participant name or other owner identifier is shown next to a wish
 
-### Requirement: State is persisted in PostgreSQL
+### Requirement: Application state is persisted in PostgreSQL
 
-The app SHALL store every account, group, membership, wish and selection in its PostgreSQL database, SHALL apply its pending schema migrations before it serves the first request that needs the database, and SHALL require no filesystem writes for application state or secrets.
+The app SHALL store every account, group, membership, wish and selection in its PostgreSQL database.
 
 #### Scenario: State survives a redeploy
 
 - **WHEN** the service's container is re-created or redeployed
 - **THEN** all accounts, groups, memberships, wishes and selections are still available
 
-#### Scenario: Schema is up to date at startup
-
-- **WHEN** the service first accesses an empty or older database, which the health check at start-up already does
-- **THEN** it applies the pending migrations before answering
-
 #### Scenario: Concurrent writes stay consistent
 
 - **WHEN** two participants change their wishes or choose a wish at the same time
 - **THEN** the app applies the changes without losing one of them and without assigning the same wish twice
 
-### Requirement: Participants create and own groups
+### Requirement: Participants create groups and own them
 
 The app SHALL let every signed-in participant create a group from a group name alone on the start page. The creating account SHALL become the group's owner. A group SHALL have at most one owner, and a group MAY have none.
 
@@ -354,49 +352,29 @@ The app SHALL let every signed-in participant create a group from a group name a
 - **WHEN** a signed-in participant submits a group name on the start page
 - **THEN** the group is created in the wish phase with no participants, the account is its owner, and the app opens the group's management page showing its invite link
 
-#### Scenario: Group without a name is rejected
-
-- **WHEN** a participant submits an empty group name
-- **THEN** the app reports the problem and creates nothing
-
 #### Scenario: Owner is not a participant by default
 
 - **WHEN** a participant creates a group
 - **THEN** the owner is not a participant of it until they add themselves
 
-#### Scenario: Participant who must change the password cannot create groups
-
-- **WHEN** a participant who must change their password submits a group name
-- **THEN** the app creates nothing and sends them to the change-password page
-
 ### Requirement: Owners manage their own groups
 
-The app SHALL let the owner of a group open its management page and, for that group only, copy the invite link, remove participants during the wish phase, start the selection phase and delete the group. The owner SHALL NOT be offered a password reset.
+The app SHALL let the owner of a group open its management page and, for that group only, copy the invite link, remove participants during the wish phase, start the selection phase and delete the group.
 
 #### Scenario: Owner opens the management page
 
 - **WHEN** the owner opens the management page of a group they own
 - **THEN** the app shows the group name, phase, invite link, each participant with whether their wish or selection is done, and the actions to remove participants, start the selection phase and delete the group
 
-#### Scenario: Owner manages the group
+#### Scenario: Owner removes a participant in the wish phase
 
-- **WHEN** the owner removes a participant in the wish phase, starts the selection phase, or deletes the group
-- **THEN** the app refuses removal in the selection phase, refuses to start without at least two participants who all have a wish, and otherwise applies the action
-
-#### Scenario: Owner cannot reset passwords
-
-- **WHEN** an owner looks at the management page or triggers a password reset
-- **THEN** the app offers no password reset and resets no password
+- **WHEN** the owner removes a participant of their group in the wish phase
+- **THEN** the participant's membership and wish in that group are removed
 
 #### Scenario: Other groups are not reachable
 
 - **WHEN** a participant opens the management page of a group they do not own, or triggers a management action for it
 - **THEN** the app shows no data of that group, performs nothing and returns them to their group overview
-
-#### Scenario: Owner is subject to a forced password change
-
-- **WHEN** an owner who must change their password opens a management page or triggers a management action
-- **THEN** the app performs nothing and sends them to the change-password page
 
 ### Requirement: Owners can join and leave their own group
 
@@ -424,7 +402,7 @@ The management page of a group SHALL show a short explanation of the two phases,
 #### Scenario: Explanation is shown
 
 - **WHEN** a group manager opens a group's management page
-- **THEN** the page explains that phase 1 collects wishes and phase 2 lets participants choose a wish, that participants are added by sending them the invite link (registering or signing in there during phase 1), that they can be removed individually during phase 1 only, and that starting phase 2 closes registration and wishes
+- **THEN** the page explains the two phases, how participants are added and how they are removed
 
 ### Requirement: The administrator assigns group owners
 
@@ -469,7 +447,7 @@ The app SHALL give every group an invite link made of a readable lowercase ASCII
 - **WHEN** two groups are created with the same name
 - **THEN** their invite links differ
 
-### Requirement: Sign-in continuation never leaves the app
+### Requirement: A forced password change continues only to pages of the app
 
 The app SHALL, after a forced password change, continue only to the start page, an invite page, a group page or a group management page, and SHALL send the participant to the start page for any other target.
 
@@ -482,22 +460,3 @@ The app SHALL, after a forced password change, continue only to the start page, 
 
 - **WHEN** the continuation target is an external address or any path other than the allowed pages
 - **THEN** the app continues to the start page
-
-### Requirement: Schema migrations are applied once, in order and unchanged
-
-The app SHALL apply each migration of its own migration folder exactly once and in file order, even when several instances start at the same time, and SHALL refuse to serve if an applied migration has been edited or an earlier migration is missing from the history.
-
-#### Scenario: Pending migrations run once
-
-- **WHEN** the service starts against a database where some migrations have run
-- **THEN** only the missing migrations are applied, once each, in file order
-
-#### Scenario: Edited migration is refused
-
-- **WHEN** a migration that has already been applied differs from the recorded version
-- **THEN** the app fails to initialise the database and reports the changed migration
-
-#### Scenario: Parallel instances
-
-- **WHEN** two instances start against the same database at the same time
-- **THEN** the migrations are applied by one at a time and none runs twice

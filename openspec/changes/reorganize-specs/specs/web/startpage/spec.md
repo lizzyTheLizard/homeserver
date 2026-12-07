@@ -1,19 +1,24 @@
-## MODIFIED Requirements
+# Spec Delta
 
-### Requirement: The start page is the application's landing page
+## ADDED Requirements
 
-The application's root route SHALL be the start page, which a signed-in user reaches after signing in, and the start page navigation SHALL offer one entry per application the session carries.
+### Requirement: The root route shows the start page
+The application's root route SHALL be the start page, which a signed-in user reaches after signing in.
 
 #### Scenario: Root route shows the start page
 - **WHEN** a signed-in user opens the application's root route
 - **THEN** the start page is shown
 
-#### Scenario: Navigation offers the granted applications
-- **WHEN** the user opens the start page navigation
-- **THEN** one entry is offered per application the session carries and none for other applications
+### Requirement: The start page links to favorites, Microsoft and WhatsApp
+The start page SHALL provide the favorites, Microsoft and WhatsApp areas as tabs in the start page navigation.
+
+#### Scenario: Start page areas are reachable
+- **WHEN** the user opens a start page area
+- **THEN** Favorites, Microsoft and WhatsApp are offered as tabs and open their pages
+
+## MODIFIED Requirements
 
 ### Requirement: The start page shows the current time and date
-
 The start page SHALL show the current time with seconds and the current date with weekday, formatted for Austrian German (de-AT), and SHALL update the time every second while the page is open.
 
 #### Scenario: Clock shows time and date
@@ -25,8 +30,7 @@ The start page SHALL show the current time with seconds and the current date wit
 - **THEN** the displayed time advances every second
 
 ### Requirement: The start page opens the assistant chat
-
-The start page SHALL open a chat conversation through the web application's own chat endpoint over HTTP, sending the user's location as the initial context, and SHALL show the assistant's streamed messages and the actions it offers, so the user can talk to the assistant without leaving the page.
+The start page SHALL open a chat conversation with the assistant, sending the user's location as the initial context, and SHALL show the assistant's streamed messages and the actions it offers, so the user can talk to the assistant without leaving the page.
 
 #### Scenario: Chat session opens with the page
 - **WHEN** the start page renders for a signed-in user
@@ -40,24 +44,14 @@ The start page SHALL open a chat conversation through the web application's own 
 - **WHEN** the assistant offers actions
 - **THEN** they are shown as selectable controls and send the chosen action
 
-### Requirement: The send button submits the message
+### Requirement: The chat accepts an edited text block
+The chat SHALL show a draft the assistant presents as an editable text block. When the user edits the block and sends it back, the edited text SHALL be shown as the user's message and sent to the assistant.
 
-The send button SHALL submit the composed message and SHALL be disabled while the input is empty or whitespace-only or the assistant is not ready. The whole input SHALL be disabled while the assistant is not ready.
-
-#### Scenario: Send button submits the message
-- **WHEN** the user clicks the send button with non-empty input
-- **THEN** the composed message is sent
-
-#### Scenario: Send button disabled for empty input
-- **WHEN** the input is empty or whitespace-only
-- **THEN** the send button is disabled
-
-#### Scenario: Input disabled while not ready
-- **WHEN** the assistant is not ready
-- **THEN** the chat input is disabled
+#### Scenario: Edited text is sent back
+- **WHEN** the user edits a text block the assistant provided and sends it
+- **THEN** the edited text is shown as the user's message and the assistant receives it
 
 ### Requirement: A failed chat request is reported and can be resent
-
 When a chat request fails or is interrupted before its answer is complete, the client SHALL discard the partial answer, SHALL show an error message in the chat, and SHALL return to a usable state so the user can send again. It SHALL show that the answer is slow when no event arrives for 15 seconds while the assistant is answering.
 
 #### Scenario: A failing request is reported
@@ -73,7 +67,6 @@ When a chat request fails or is interrupted before its answer is complete, the c
 - **THEN** the chat request is aborted
 
 ### Requirement: A discarded conversation can be restarted
-
 When the conversation no longer exists or could not be started, the client SHALL stop sending to it, SHALL tell the user and SHALL offer to start a new conversation. The user SHALL also be able to restart the conversation at any time.
 
 #### Scenario: Gone conversation offers a restart
@@ -82,7 +75,7 @@ When the conversation no longer exists or could not be started, the client SHALL
 
 #### Scenario: Failed start offers a restart
 - **WHEN** starting the conversation fails
-- **THEN** an error message is shown and the user is told to restart the session
+- **THEN** an error message is shown and the user is told that the conversation has ended and must be restarted
 
 #### Scenario: Restart on demand
 - **WHEN** the user activates the restart control
@@ -90,6 +83,38 @@ When the conversation no longer exists or could not be started, the client SHALL
 
 ## REMOVED Requirements
 
+### Requirement: The start page is the application's landing page
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: The start page offers favorites, Microsoft and WhatsApp
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: Start page access requires the start page application
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: The input accepts multiple lines
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: Enter sends a non-empty message when ready
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: The input auto-grows and scrolls internally
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: The send button submits the message
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
 ### Requirement: The input is disabled while the assistant is not ready
-**Reason**: Near-duplicate of the send-button behaviour, merged into it.
-**Migration**: Covered by "The send button submits the message".
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: Arrow keys navigate the sent-message history
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
