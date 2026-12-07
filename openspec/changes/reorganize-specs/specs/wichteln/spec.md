@@ -1,49 +1,162 @@
-## RENAMED Requirements
+# Spec Delta
 
-- FROM: `### Requirement: The administrator sees progress, never wish contents`
-- TO: `### Requirement: Group managers see progress, never wish contents`
+## ADDED Requirements
+
+### Requirement: Administrators reset any account's password from the account list
+The app SHALL show the administrator a list of every account and SHALL let the administrator reset the password of any listed account there.
+
+#### Scenario: Account list shows all accounts
+
+- **WHEN** the administrator opens the account list
+- **THEN** the app lists every account by name, ordered by name ignoring case, together with the names of the groups the account belongs to, and shows no wish text and no password
+
+#### Scenario: Account without a group is listed
+
+- **WHEN** an account belongs to no group, because it was removed from all its groups or its groups were deleted
+- **THEN** the account still appears in the account list, marked as belonging to no group
+
+#### Scenario: Password is reset from the account list
+
+- **WHEN** the administrator resets an account's password from the account list
+- **THEN** the app replaces the account's password with a newly generated one, shows the new password to the administrator once, marks the account as having to change its password, and the previous password no longer signs in to any group
+
+#### Scenario: Account list is reachable from the administrator area
+
+- **WHEN** the administrator opens the administrator overview
+- **THEN** the app offers a link to the account list
+
+#### Scenario: Account list is only for the administrator
+
+- **WHEN** a visitor who is not signed in as administrator opens the account list or triggers a reset from it
+- **THEN** the app shows no account data and resets no password
+
+### Requirement: An invite link adds an account to its group
+The app SHALL add a signed-in account that opens a group's invite link, or signs in on its invite page, to that group during the wish phase and open the group page. An account that is already a member SHALL go straight to the group page. The app SHALL also let a visitor of the invite link register an account with a name and a self-chosen password during the wish phase, SHALL add that account to the group, sign them in and open the group page. Account names SHALL be unique across the app, ignoring case, and SHALL NOT equal the administrator user name.
+
+#### Scenario: Already a member
+
+- **WHEN** a signed-in participant opens the invite link of a group they belong to
+- **THEN** the app opens that group's page
+
+#### Scenario: Joining during the wish phase
+
+- **WHEN** a signed-in participant who is not a member opens a group's invite link, or signs in on its invite page, while the group is in the wish phase
+- **THEN** the app adds the account to the group as a participant without a wish and opens the group page
+
+#### Scenario: Joining after selection started
+
+- **WHEN** a signed-in participant who is not a member opens a group's invite link, or signs in on its invite page, after the selection phase has started
+- **THEN** the app does not add them, tells them that joining is no longer possible, and offers the way to their group overview
+
+#### Scenario: Invite page offers sign-in and registration
+
+- **WHEN** a visitor who is not signed in opens a valid invite link
+- **THEN** the app shows the group name and offers to sign in with an existing account or to register a new one
+
+#### Scenario: Unknown invite link
+
+- **WHEN** a visitor opens an invite link that matches no group
+- **THEN** the app shows a not-found page and offers neither sign-in nor registration
+
+#### Scenario: Successful registration
+
+- **WHEN** a visitor registers on a group's invite page with a name no account uses yet and a valid password entered twice identically
+- **THEN** the app creates the account, adds it to that group as a participant without a wish, signs them in and opens the group page
+
+#### Scenario: Name already taken
+
+- **WHEN** a visitor registers with a name that an existing account already uses, in any letter case, or that equals the administrator user name
+- **THEN** the app reports that the name is taken, suggests signing in instead, and creates no account
+
+#### Scenario: Same name in another group
+
+- **WHEN** a visitor registers on a group's invite page with the name of an account that so far belongs only to a different group
+- **THEN** the app refuses the registration as a taken name and creates no second account, and signing in with that account on the invite page adds it to this group instead
+
+#### Scenario: Invalid registration input
+
+- **WHEN** the name is empty or longer than 60 characters, the password is shorter than 8 or longer than 200 characters, or the two password entries differ
+- **THEN** the app reports the problem and creates no account
+
+#### Scenario: Registration closes when selection starts
+
+- **WHEN** a visitor tries to register after the group's selection phase has started
+- **THEN** the app refuses the registration, creates no account and still offers sign-in to existing participants
+
+### Requirement: Group managers see progress, never wish contents
+The app SHALL show the administrator and the owner of a group, per group, only the participant names and whether each participant has submitted a wish or made a selection, and SHALL NOT show wish titles, wish descriptions or participant passwords.
+
+#### Scenario: Progress is shown without wishes
+
+- **WHEN** the administrator or the owner opens a group's management page
+- **THEN** the app shows each participant and whether their wish or selection is done, and shows no wish text and no password
+
+### Requirement: A group manager starts the selection phase
+The app SHALL let a group manager or administator start the selection phase of their group. It SHALL start the phase only when the group has at least two participants and every participant has submitted a wish, and SHALL keep the phase unchanged otherwise.
+
+#### Scenario: Selection starts when every wish exists
+
+- **WHEN** a group manager (the administrator or the group's owner) starts the selection phase and every participant of a group with at least two participants has a wish
+- **THEN** the group moves to the selection phase and wishes become read-only
+
+#### Scenario: Selection cannot start early
+
+- **WHEN** a participant has no wish or the group has fewer than two participants
+- **THEN** the app refuses to start the selection phase and reports what is missing
+
+### Requirement: Invite links are readable and hard to guess
+The app SHALL give every group an invite link made of a readable lowercase ASCII form of the group name and a random suffix, so that the link cannot be guessed from the name and stays unchanged for the life of the group.
+
+#### Scenario: Link contains the group name
+
+- **WHEN** a group named "Team Weihnachten 2026" is created
+- **THEN** its invite link starts with "team-weihnachten-2026-" followed by a random suffix
+
+#### Scenario: Name without usable characters
+
+- **WHEN** a group name contains no letters or digits
+- **THEN** the invite link starts with "gruppe-" followed by a random suffix
+
+#### Scenario: Same name, different links
+
+- **WHEN** two groups are created with the same name
+- **THEN** their invite links differ
+
+### Requirement: Sign-in continuation never leaves the app
+The app SHALL, after a forced password change, continue only to the start page, an invite page, a group page or a group management page, and SHALL send the participant to the start page for any other target.
+
+#### Scenario: Continue to an allowed page
+
+- **WHEN** a participant completes a forced password change that was triggered from a group page, a management page or an invite page
+- **THEN** the app continues to that page
+
+#### Scenario: Foreign target is ignored
+
+- **WHEN** the continuation target is an external address or any path other than the allowed pages
+- **THEN** the app continues to the start page
+
+### Requirement: Schema migrations are applied once, in order and unchanged
+The app SHALL apply each migration of its own migration folder exactly once and in file order, even when several instances start at the same time, and SHALL refuse to serve if an applied migration has been edited or an earlier migration is missing from the history.
+
+#### Scenario: Pending migrations run once
+
+- **WHEN** the service starts against a database where some migrations have run
+- **THEN** only the missing migrations are applied, once each, in file order
+
+#### Scenario: Edited migration is refused
+
+- **WHEN** a migration that has already been applied differs from the recorded version
+- **THEN** the app fails to initialise the database and reports the changed migration
+
+#### Scenario: Parallel instances
+
+- **WHEN** two instances start against the same database at the same time
+- **THEN** the migrations are applied by one at a time and none runs twice
 
 ## MODIFIED Requirements
 
-### Requirement: Administrators manage groups through invite links
-
-The app SHALL authenticate the administrator with the configured administrator credentials and SHALL let the administrator create a group from a group name alone, copy the group's invite link, remove participants while the group is in the wish phase and delete groups.
-
-#### Scenario: Administrator signs in
-
-- **WHEN** the administrator submits the configured administrator name and password on the start page
-- **THEN** the app opens the administrator area and keeps the administrator signed in
-
-#### Scenario: Group is created with an invite link
-
-- **WHEN** the administrator submits a group name
-- **THEN** the group is created in the wish phase with no participants, and the administrator sees an invite link for the group that can be copied in one action
-
-#### Scenario: Group without a name is rejected
-
-- **WHEN** the administrator submits an empty group name
-- **THEN** the app reports the problem and creates nothing
-
-#### Scenario: Participants are removed only during the wish phase
-
-- **WHEN** the administrator removes a participant in the wish phase
-- **THEN** the participant's membership and their wish in that group are removed, and their account and memberships in other groups stay unchanged
-- **WHEN** the administrator tries the same in the selection phase
-- **THEN** the change is refused
-
-#### Scenario: Password is reset
-
-- **WHEN** the administrator resets a participant's password, which is offered only on the account list and not on a group page
-- **THEN** the app replaces the password of the participant's account with a newly generated one, shows the new password to the administrator once, marks the account as having to change its password, and the previous password no longer signs in to any group
-
-#### Scenario: Deleting a group removes its data
-
-- **WHEN** the administrator deletes a group
-- **THEN** the group, its memberships, their wishes and their selections are removed, its invite link stops working, and the participants' accounts and other groups stay unchanged
-
 ### Requirement: Participants sign in with one account for all their groups
-
-The app SHALL authenticate a participant by account name (ignoring case) and password, both on the start page and on any group's invite page, and SHALL issue a signed session cookie for the account that ends on logout or after 60 days. The session SHALL give access only to groups the account is a member of.
+The app SHALL authenticate a participant by account name (ignoring case) and password, both on the start page and on any group's invite page, and SHALL issue a signed session cookie for the account that ends on logout or after 60 days. The session SHALL give access only to groups the account is a member of. The app SHALL show every signed-in participant an overview on the start page, independent of how many groups the account belongs to or owns. The overview SHALL list first the groups the account participates in and then the groups the account owns, and SHALL offer a form to create a new group.
 
 #### Scenario: Sign-in on the start page
 
@@ -85,17 +198,37 @@ The app SHALL authenticate a participant by account name (ignoring case) and pas
 - **WHEN** a signed-in participant has been removed from a group
 - **THEN** the app no longer opens that group for them, and their other groups stay reachable
 
-### Requirement: Group managers see progress, never wish contents
+#### Scenario: Exactly one group
 
-The app SHALL show the administrator and the owner of a group, per group, only the participant names and whether each participant has submitted a wish or made a selection, and SHALL NOT show wish titles, wish descriptions or participant passwords.
+- **WHEN** a signed-in participant whose account belongs to exactly one group opens the start page or signs in there
+- **THEN** the app shows the overview, not that group's page, and choosing the group's name opens its page
 
-#### Scenario: Progress is shown without wishes
+#### Scenario: Several groups
 
-- **WHEN** the administrator or the owner opens a group's management page
-- **THEN** the app shows each participant and whether their wish or selection is done, and shows no wish text and no password
+- **WHEN** a signed-in participant whose account belongs to several groups opens the start page or signs in there
+- **THEN** the app shows an overview that lists only each participating group's name, and choosing a name opens that group's page
+
+#### Scenario: Owned groups
+
+- **WHEN** a signed-in participant who owns groups opens the start page
+- **THEN** the app lists the owned groups by name after the participating groups, and choosing a name opens that group's management page
+
+#### Scenario: Owner who participates sees the group twice
+
+- **WHEN** a signed-in participant owns a group and also participates in it
+- **THEN** the group appears in the list of participating groups, linking to the group page, and in the list of owned groups, linking to the management page
+
+#### Scenario: No group
+
+- **WHEN** a signed-in participant whose account belongs to no group and owns none opens the start page or signs in there
+- **THEN** the app shows an overview with empty lists that tells them to join a group through an invite link or to create a group, and offers the form to create a group
+
+#### Scenario: Create form is always offered
+
+- **WHEN** a signed-in participant opens the start page
+- **THEN** the app shows the form "Neue Gruppe erstellen"
 
 ### Requirement: Wishes are collected during the wish phase
-
 The app SHALL let a participant submit and change a wish consisting of a title (up to 120 characters) and a description (up to 2000 characters) until the selection phase starts, and SHALL reject empty wishes or text over these limits.
 
 #### Scenario: Wish is saved
@@ -119,7 +252,6 @@ The app SHALL let a participant submit and change a wish consisting of a title (
 - **THEN** the app refuses the change
 
 ### Requirement: State is persisted in PostgreSQL
-
 The app SHALL store every account, group, membership, wish and selection in its PostgreSQL database, SHALL apply its pending schema migrations before it serves the first request that needs the database, and SHALL require no filesystem writes for application state or secrets.
 
 #### Scenario: State survives a redeploy
@@ -137,27 +269,7 @@ The app SHALL store every account, group, membership, wish and selection in its 
 - **WHEN** two participants change their wishes or choose a wish at the same time
 - **THEN** the app applies the changes without losing one of them and without assigning the same wish twice
 
-### Requirement: The app fails closed on missing configuration
-
-The app SHALL require an administrator user name, an administrator password, a session secret and a database connection from the environment and SHALL NOT start serving with a default or missing value. Its health check SHALL report the failure.
-
-#### Scenario: Missing configuration blocks the service
-
-- **WHEN** the administrator user name or password, the session secret or the database connection is missing or empty
-- **THEN** every page and action answers 503 "Service unavailable", and the health check answers 503
-
-#### Scenario: Health check reports a working app
-
-- **WHEN** the configuration is complete and the database answers
-- **THEN** the health check answers 200 with status ok
-
-#### Scenario: Configuration comes from the environment
-
-- **WHEN** the service runs
-- **THEN** the administrator credentials, the session secret and the database connection are read from its environment, not from files it created
-
 ### Requirement: Owners manage their groups
-
 The app SHALL let the owner of a group open its management page and, for that group only, copy the invite link, remove participants during the wish phase, start the selection phase and delete the group, with the same rules and effects as for the administrator. Resetting passwords stays reserved to the administrator.
 
 #### Scenario: Owner opens the management page
@@ -185,64 +297,40 @@ The app SHALL let the owner of a group open its management page and, for that gr
 - **WHEN** an owner who must change their password opens a management page or triggers a management action
 - **THEN** the app performs nothing and sends them to the change-password page
 
-## ADDED Requirements
-
-### Requirement: Invite links are readable and hard to guess
-
-The app SHALL give every group an invite link made of a readable lowercase ASCII form of the group name and a random suffix, so that the link cannot be guessed from the name and stays unchanged for the life of the group.
-
-#### Scenario: Link contains the group name
-
-- **WHEN** a group named "Team Weihnachten 2026" is created
-- **THEN** its invite link starts with "team-weihnachten-2026-" followed by a random suffix
-
-#### Scenario: Name without usable characters
-
-- **WHEN** a group name contains no letters or digits
-- **THEN** the invite link starts with "gruppe-" followed by a random suffix
-
-#### Scenario: Same name, different links
-
-- **WHEN** two groups are created with the same name
-- **THEN** their invite links differ
-
-### Requirement: Sign-in continuation never leaves the app
-
-The app SHALL, after a forced password change, continue only to the start page, an invite page, a group page or a group management page, and SHALL send the participant to the start page for any other target.
-
-#### Scenario: Continue to an allowed page
-
-- **WHEN** a participant completes a forced password change that was triggered from a group page, a management page or an invite page
-- **THEN** the app continues to that page
-
-#### Scenario: Foreign target is ignored
-
-- **WHEN** the continuation target is an external address or any path other than the allowed pages
-- **THEN** the app continues to the start page
-
-### Requirement: Schema migrations are applied once, in order and unchanged
-
-The app SHALL apply each migration of its own migration folder exactly once and in file order, even when several instances start at the same time, and SHALL refuse to serve if an applied migration has been edited or an earlier migration is missing from the history.
-
-#### Scenario: Pending migrations run once
-
-- **WHEN** the service starts against a database where some migrations have run
-- **THEN** only the missing migrations are applied, once each, in file order
-
-#### Scenario: Edited migration is refused
-
-- **WHEN** a migration that has already been applied differs from the recorded version
-- **THEN** the app fails to initialise the database and reports the changed migration
-
-#### Scenario: Parallel instances
-
-- **WHEN** two instances start against the same database at the same time
-- **THEN** the migrations are applied by one at a time and none runs twice
-
 ## REMOVED Requirements
 
+### Requirement: Administrators reset any account's password from the account list
+**Reason**: Replaced by a reworked requirement of the same name.
+**Migration**: See the added requirement.
+
+### Requirement: Administrators manage groups through invite links
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: An invite link adds the signed-in account to its group
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: The start page leads a participant to their groups
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: Participants register through the group's invite link
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: The administrator sees progress, never wish contents
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: The administrator starts the selection phase
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
+### Requirement: The app fails closed on missing configuration
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
+
 ### Requirement: Existing groups are preserved without an owner
-
-**Reason**: One-off statement about the already applied ownership migration (db/004_group_owner.sql); the standing behaviour (a group without an owner is managed by the administrator) is covered by "The administrator assigns group owners".
-
-**Migration**: None. The scenario "Group without an owner is managed by the administrator" is covered by the clearing-the-owner scenario of "The administrator assigns group owners".
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
