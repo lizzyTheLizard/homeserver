@@ -12,7 +12,7 @@ See proposal.md for motivation. Observed state on the dev machine (opencode 2.4.
 ## Goals / Non-Goals
 
 **Goals:**
-- A rebuilt image installs the latest opencode 2 and Claude Code CLIs and serves opencode on 4096 again.
+- A rebuilt image installs the opencode 2 and Claude Code CLIs in Renovate-tracked versions and serves opencode on 4096 again.
 - One fixed, known credential for the opencode interface: the development password that Caddy used.
 
 **Non-Goals:**
