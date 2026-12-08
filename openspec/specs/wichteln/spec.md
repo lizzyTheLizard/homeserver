@@ -260,7 +260,7 @@ The app SHALL let an account whose password the administrator reset sign in with
 
 #### Scenario: Foreign continuation target is ignored
 
-- **WHEN** the continuation target of a forced password change is any other target
+- **WHEN** the continuation target of a forced password change is not the start page, an invite page, a group page or a group management page
 - **THEN** the app continues to the start page
 
 ### Requirement: Group managers see progress of their participants

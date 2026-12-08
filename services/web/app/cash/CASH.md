@@ -37,12 +37,12 @@ State machine in [app/cash/_data/MonthlyState.ts](app/cash/_data/MonthlyState.ts
 NEON → NEONCHECK → CREDITCARDCHECK → SHAREDCHECK → SHARED → FINISHED
 ```
 
-1. **NEON**: User uploads the Neon bank CSV. Each row gets categorised to an account.
+1. **NEON**: User uploads the Neon bank CSV when setting up the monthly closing and assigns an account to each row.
 2. **NEONCHECK**: Generated transactions are presented for review.
 3. **CREDITCARDCHECK**: Same review for the credit-card account.
 4. **SHAREDCHECK**: Review the shared account.
 5. **SHARED**: User assigns categories to shared transactions.
-6. **FINISHED**: Period closed; an immutable `closing` row is written with profit + capital + profit accounts.
+6. **FINISHED**: The monthly closing is complete. Closing the period (from the reports page) is a separate step that writes one `closing` row per month with the profit against the capital and profit accounts.
 
 Reopening a period deletes all closings on or after the requested first month and recomputes the affected account balances.
 

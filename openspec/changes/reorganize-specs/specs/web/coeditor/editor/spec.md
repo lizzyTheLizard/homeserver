@@ -108,7 +108,7 @@ The editor SHALL let the user choose a language, one of that language's template
 - **THEN** a STRING parameter is a single-line input, a TEXT parameter a multi-line input and a SELECT parameter a choice among its listed values
 
 ### Requirement: Executing a command replaces the text and saves the discussion
-Executing a command SHALL send the composed text or, when a selection is active, that selection, with the command, the rendered context and the chosen profile to the AI, SHALL replace the affected text with the returned text and SHALL save the discussion with the returned title and a record of the command.
+Executing a command SHALL send the text, the active selection if any, the command, the rendered context and the chosen profile of the template's language to the AI, SHALL replace the affected text with the returned text and SHALL save the discussion with the returned title and a record of the command.
 
 #### Scenario: Successful command updates and saves the discussion
 
@@ -119,6 +119,19 @@ Executing a command SHALL send the composed text or, when a selection is active,
 
 - **WHEN** the AI or the command execution fails
 - **THEN** the editor keeps the current text and reports the failure
+
+### Requirement: A command applies to the selection when one is active
+When the user has selected part of the text, the editor SHALL have the AI revise only the selection and SHALL splice the returned text back into the selection's place, leaving the surrounding text unchanged.
+
+#### Scenario: Only the selection is revised
+
+- **WHEN** the user executes a command with a selection active
+- **THEN** the AI revises only the selected text and only that part of the text is replaced
+
+#### Scenario: Without a selection the whole text is revised
+
+- **WHEN** the user executes a command with no selection
+- **THEN** the AI revises the whole text and all of it is replaced
 
 ### Requirement: New starts a fresh discussion
 The New control SHALL start a fresh discussion from the current context instead of continuing the open one, SHALL leave the previous discussion saved, and SHALL be unavailable until the context is complete and a discussion exists. When the rendered context is blank, the new discussion SHALL be created with an empty text and title without asking the AI.

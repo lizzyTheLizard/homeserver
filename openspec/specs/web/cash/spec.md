@@ -37,7 +37,7 @@ Cash SHALL present a user's books as a project and a period: the journal, report
 
 ### Requirement: Account types classify how balances are presented
 
-Every account SHALL have one of the types Cash, Asset, Equity, Liability, Income, Expense or Profit. Equity, Liability and Income SHALL be treated as credit accounts whose displayed balance is sign-inverted. Cash, Asset, Equity and Liability SHALL be summation accounts showing a running balance, while Expense, Income and Profit SHALL show only the change within the selected period. Income is therefore both a credit account and a period-change account.
+Every account SHALL have one of the types Cash, Asset, Equity, Liability, Income, Expense or Profit. Equity, Liability and Income SHALL be treated as credit accounts whose displayed balance is sign-inverted. Cash, Asset, Equity and Liability SHALL be summation accounts showing a running balance, while Expense, Income and Profit SHALL show only the change within the selected period. Income is thus both a credit account and a period-change account.
 
 #### Scenario: Credit account balance is sign-inverted
 

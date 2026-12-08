@@ -1,9 +1,9 @@
 # Spec Delta
 
-## MODIFIED Requirements
+## ADDED Requirements
 
-### Requirement: History lists the user's discussions most recently updated first
-The history page SHALL list only the signed-in user's discussions in a searchable and sortable table, showing each one's title, last-update time, context and text, ordered by their last update with the most recently updated first.
+### Requirement: History lists the user's own discussions newest first
+The history page SHALL list only the signed-in user's discussions in a table, showing each one's title, last-update time, context and text, initially ordered with the most recently updated first.
 
 #### Scenario: Discussions are listed newest first
 
@@ -20,12 +20,11 @@ The history page SHALL list only the signed-in user's discussions in a searchabl
 - **WHEN** the history renders a discussion
 - **THEN** the row shows its title, last-update time, context and text
 
-#### Scenario: A discussion's context is listed
-
-- **WHEN** a command has been executed on a discussion
-- **THEN** the history shows the discussion with the context it was run with
-
 ## REMOVED Requirements
+
+### Requirement: History lists the user's discussions most recently updated first
+**Reason**: Dropped or merged in the manual review.
+**Migration**: Covered by the remaining requirements of this capability or no longer relevant.
 
 ### Requirement: History shows a discussion's title, update time, context and text
 **Reason**: Dropped or merged in the manual review.

@@ -56,7 +56,7 @@ The editor SHALL let the user choose a language, one of that language's template
 
 ### Requirement: Executing a command replaces the text and saves the discussion
 
-Executing a command SHALL send the composed text or, when a selection is active, that selection, with the command, the rendered context and the chosen profile to the AI, SHALL replace the affected text with the returned text and SHALL save the discussion with the returned title and a record of the command.
+Executing a command SHALL send the text, the active selection if any, the command, the rendered context and the chosen profile of the template's language to the AI, SHALL replace the affected text with the returned text and SHALL save the discussion with the returned title and a record of the command.
 
 #### Scenario: Successful command updates and saves the discussion
 
@@ -70,17 +70,17 @@ Executing a command SHALL send the composed text or, when a selection is active,
 
 ### Requirement: A command applies to the selection when one is active
 
-When the user has selected part of the text, the editor SHALL send only the selection to the AI and SHALL splice the returned text back into the selection's place, leaving the surrounding text unchanged.
+When the user has selected part of the text, the editor SHALL have the AI revise only the selection and SHALL splice the returned text back into the selection's place, leaving the surrounding text unchanged.
 
 #### Scenario: Only the selection is revised
 
 - **WHEN** the user executes a command with a selection active
-- **THEN** only the selected text is sent and only it is replaced
+- **THEN** the AI revises only the selected text and only that part of the text is replaced
 
 #### Scenario: Without a selection the whole text is revised
 
 - **WHEN** the user executes a command with no selection
-- **THEN** the whole text is sent and replaced
+- **THEN** the AI revises the whole text and all of it is replaced
 
 ### Requirement: A custom command takes precedence over a predefined one
 

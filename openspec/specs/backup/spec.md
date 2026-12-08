@@ -37,7 +37,7 @@ The backup service SHALL take a full dump of the production database on the conf
 
 ### Requirement: The backup service validates its configuration at start-up
 
-The backup service SHALL fail at start-up when its configuration is missing or invalid.
+The backup service SHALL fail at start-up when its configuration is missing or invalid, including an unwritable backup directory and an invalid schedule.
 
 #### Scenario: Missing configuration stops the service
 
@@ -79,7 +79,7 @@ The backup service SHALL delete its own local dump files older than the configur
 
 ### Requirement: Every backup run is reported by email
 
-The backup service SHALL send an email through Brevo to the configured recipient when a run fails, naming the error, and when a run succeeds, naming the dump and its size, unless the success mail is switched off; in development no mail is sent. A mail that cannot be sent SHALL be logged, and the backup keeps its own outcome.
+The backup service SHALL send an email through Brevo to the configured recipient when a run fails, naming the error, and when a run succeeds, naming the dump and its size, unless the success mail is switched off. A mail that cannot be sent SHALL be logged, and the backup keeps its own outcome.
 
 #### Scenario: A failed backup sends a failure mail
 
@@ -95,11 +95,6 @@ The backup service SHALL send an email through Brevo to the configured recipient
 
 - **WHEN** the success mail is switched off by configuration and a backup run succeeds
 - **THEN** no mail is sent, while a failing run still sends its failure mail
-
-#### Scenario: Development never sends mail
-
-- **WHEN** the service runs in development
-- **THEN** no mail is sent to Brevo
 
 #### Scenario: A mail that cannot be sent does not affect the backup
 

@@ -45,7 +45,7 @@ Reopening a period SHALL remove every closing dated on or after the last day of 
 
 ### Requirement: The monthly closing workflow moves through its states in order
 
-The monthly closing workflow SHALL pass through the states Neon, Neon check, Credit card check, Shared check, Shared and Finished in that order: importing the Neon export moves it on from Neon, confirming moves each check state on and saving the shared categories finishes it. A transition from a state that does not permit it SHALL be rejected.
+The monthly closing workflow SHALL pass through the states Neon, Neon check, Credit card check, Shared check, Shared and Finished in that order: assigning accounts to the imported Neon rows moves it on from Neon, confirming moves each check state on and saving the shared categories finishes it. A transition from a state that does not permit it SHALL be rejected.
 
 #### Scenario: Workflow advances state by state
 

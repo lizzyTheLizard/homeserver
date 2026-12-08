@@ -62,7 +62,7 @@ export function AiChatWindow({ loading = false }: { loading?: boolean }) {
   }
 
   function handleRestart() {
-    console.debug('Restarting connection connection')
+    console.debug('Restarting connection')
     connectionRef.current?.terminate()
     connectionRef.current = undefined
     setMessages(() => [])

@@ -143,7 +143,7 @@ docker compose up -d --force-recreate dev-machine                               
 
 ## Passwords
 
-- **Admin and dev login (caddy, opencode):** edit `ADMIN_PASSWORD` / `DEV_PASSWORD` in `.env`, then `docker compose up -d --force-recreate caddy dev-machine`. Caddy hashes them at start; opencode receives the dev password from the container environment.
+- **Administrative and development password (caddy, opencode):** edit `ADMIN_PASSWORD` / `DEV_PASSWORD` in `.env`, then `docker compose up -d --force-recreate caddy dev-machine`. Caddy hashes them at start; opencode receives the development password from the container environment.
 - **Production database:** `PROD_DB_PASSWORD` in `.env` feeds the connection strings of `applicationprod`, `wichteln`, `auth`, `pgwebprod` and `backup`, but Postgres applies `POSTGRES_PASSWORD` only on first initialization. Also change it inside the database, then recreate the users:
 
   ```bash

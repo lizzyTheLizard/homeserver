@@ -45,7 +45,7 @@ A report SHALL hide an account that is archived and whose report value, rounded 
 
 ### Requirement: Reports offer closing or reopening of the period
 
-For a single month or year, the reports page SHALL offer to reopen the period when the project's latest closing reaches the end of the selected period, and SHALL otherwise offer to close it, pre-filling the capital and profit accounts from the latest closing.
+The reports page SHALL offer to reopen the selected period when the project's latest closing reaches its end, and SHALL otherwise offer to close it, pre-filling the capital and profit accounts from the latest closing. Periods that cannot be closed are refused as described for the closing.
 
 #### Scenario: Closed period offers reopening
 

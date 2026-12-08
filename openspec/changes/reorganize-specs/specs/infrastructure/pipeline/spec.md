@@ -280,8 +280,8 @@ Renovate SHALL run as a workflow of this repository, every second hour, after ev
 - **WHEN** Renovate pushes a branch or merges a pull request
 - **THEN** the pipeline starts, because Renovate's pushes and merges start it like any other
 
-### Requirement: Renovate opens one pull request per outdated dependency
-Renovate SHALL check npm/pnpm packages, GitHub Actions, Docker images in Dockerfiles and the compose file, and tool versions pinned with a Renovate marker, and open one pull request per update, including major versions, only for releases at least one day old.
+### Requirement: Renovate opens a pull request per outdated dependency update
+Renovate SHALL check npm/pnpm packages, GitHub Actions, Docker images in Dockerfiles and the compose file, and tool versions pinned with a Renovate marker, and open one pull request per update (related packages such as monorepos are grouped), including major versions, only for releases at least one day old.
 
 #### Scenario: Compose images are covered
 

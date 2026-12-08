@@ -47,12 +47,12 @@ The start page home SHALL open a chat conversation with the assistant, sending t
 - **THEN** the chat request is aborted
 
 ### Requirement: An edited text block is sent back to the assistant
-The chat SHALL show text the assistant provides for editing as an editable text block. When the user edits it and sends it back, the edited text SHALL be shown as the user's message and sent to the assistant.
+The chat SHALL show text the assistant provides for editing as an editable text block. When the user edits it and sends it back, the edited text SHALL be sent to the assistant as the user's message, stating that the text was updated, and shown in the chat.
 
 #### Scenario: Edited text is sent back
 
 - **WHEN** the user edits a text block the assistant provided and sends it
-- **THEN** the edited text is shown as the user's message and the assistant receives it
+- **THEN** the edited text appears as the user's message and the assistant receives it
 
 ### Requirement: A failed or stalled chat request is reported and can be resent
 When a chat request fails or is interrupted before its answer is complete, the client SHALL discard the partial answer, SHALL show an error message in the chat, and SHALL return to a usable state so the user can send again. It SHALL show that the answer is slow when it stalls while the assistant is answering.

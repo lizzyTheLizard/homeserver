@@ -30,7 +30,7 @@ The whole stack is self-hosted on one home server: no cloud provider, no Terrafo
 | `www.gutschi.site:443`      | none           | `applicationprod:3000`       | The application        |
 | `wichteln.gutschi.site:443` | none           | `wichteln:3000`              | Wichteln               |
 | `auth.gutschi.site:443`     | none           | `auth:8000`                  | Casdoor (login/SSO)    |
-| `dev.gutschi.site:443`      | none           | `dev-machine:3000`           | Dev app (when running) |
+| `dev.gutschi.site:443`      | none           | `dev-machine:3000`           | Development app (when running) |
 | `dev.gutschi.site:8443`     | dev            | `caddy` → `dev-machine:8080` | VS Code (code-server)  |
 | `dev.gutschi.site:8444`     | opencode's own | `dev-machine:4096`           | opencode               |
 | `dev.gutschi.site:8445`     | dev            | `caddy` → `dev-machine:6006` | Storybook              |

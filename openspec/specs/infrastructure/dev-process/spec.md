@@ -45,7 +45,7 @@ The proposal SHALL derive the change name from the user request and SHALL stay c
 
 ### Requirement: Apply implements all tasks and ends with one commit and a draft pull request
 
-The apply step SHALL implement all tasks in order in one go without per-task commits or review stops (pausing only for a real blocker), run lint and tests of the affected packages and fix failures, then commit once, push and open a draft pull request with a `## Summary` heading, 2-4 bullets and an `OpenSpec-Change: <change>` line, so the user reviews the full diff on GitHub.
+The apply step SHALL implement all tasks in one go without per-task commits or review stops (pausing only for a real blocker), run lint and tests of the affected packages and fix failures, then commit once, push and open a draft pull request with a `## Summary` heading, 2-4 bullets and an `OpenSpec-Change: <change>` line, so the user reviews the full diff on GitHub.
 
 #### Scenario: Apply ends with a pushed branch and a draft pull request
 

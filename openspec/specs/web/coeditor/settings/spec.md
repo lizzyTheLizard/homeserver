@@ -30,7 +30,7 @@ The settings page SHALL let the user create, edit and delete profiles, where a p
 - **WHEN** saving a profile fails
 - **THEN** the error is shown and the profile stays open for editing
 
-### Requirement: Settings manages context templates
+### Requirement: Settings manages context templates and their discussions
 
 The settings page SHALL let the user create, edit and delete context templates, where a template has a name, a language and a text, and SHALL show each template's name, language and text in the list. Deleting a template SHALL ask for confirmation and SHALL delete its discussions.
 
@@ -49,15 +49,15 @@ The settings page SHALL let the user create, edit and delete context templates, 
 - **WHEN** the user has templates
 - **THEN** the list shows each template's name, language and text
 
-#### Scenario: Deleting a template also removes its discussions
-
-- **WHEN** the user confirms deleting a template that has discussions
-- **THEN** the template and its discussions are gone
-
 #### Scenario: Deletion warns about the discussions
 
 - **WHEN** the user activates delete for a template
 - **THEN** the confirmation says that the template's discussions are deleted too
+
+#### Scenario: Deleting a template also removes its discussions
+
+- **WHEN** the user confirms deleting a template that has discussions
+- **THEN** the template and its discussions no longer appear in the template list or the history
 
 ### Requirement: Template parameters are declared as placeholders in the template text
 

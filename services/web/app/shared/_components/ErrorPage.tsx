@@ -1,4 +1,5 @@
 'use client'
+import style from './ErrorPage.module.css'
 
 export type ErrorPageProps = { error: Error } | { message: string; name: string }
 
@@ -21,7 +22,7 @@ export function ErrorPage(props: ErrorPageProps) {
           go back to the last page
         </a>
       </p>
-      {'error' in props && <div style={{ color: 'red', fontSize: 'small', whiteSpace: 'pre-wrap' }}>{props.error.stack}</div>}
+      {'error' in props && <div className={style.stack}>{props.error.stack}</div>}
     </main>
   )
 }

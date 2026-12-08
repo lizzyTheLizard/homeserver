@@ -65,7 +65,7 @@ export function Editor({ discussion, templates }: EditorProps) {
   }
 
   function initialize() {
-    // Initializ  e discussion automatically text when:
+    // Initialize the discussion text automatically when:
     // * A template with parameters is filled out
     // * AND no discussion is running
     // * AND no text has been entered yet
