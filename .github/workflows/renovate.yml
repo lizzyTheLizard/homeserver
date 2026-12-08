@@ -2,7 +2,7 @@ name: "Renovate"
 on:
   schedule:
     # Every second hour, on the hour (UTC); the timing of all runs is decided here, renovate.json5 has no schedule
-    - cron: "0 */2 * * *"
+    - cron: "47 */2 * * *"
   push:
     # After a merge, so that pull requests conflicting with the new main are rebased right away
     branches: [main]
