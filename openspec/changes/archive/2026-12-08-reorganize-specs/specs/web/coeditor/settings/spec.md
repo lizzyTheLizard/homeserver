@@ -26,7 +26,7 @@ The settings page SHALL let the user create, edit and delete profiles, where a p
 - **THEN** the error is shown and the profile stays open for editing
 
 ### Requirement: Settings manages context templates and their discussions
-The settings page SHALL let the user create, edit and delete context templates, where a template has a name, a language and a text, and SHALL show each template's name, language and text in the list. Deleting a template SHALL ask for confirmation, warning that its discussions are deleted too, and SHALL delete its discussions.
+The settings page SHALL let the user create, edit and delete context templates, where a template has a name, a language and a text, and SHALL show each template's name, language and text in the list. Deleting a template SHALL ask for confirmation and SHALL delete its discussions.
 
 #### Scenario: Creating and editing a template
 
