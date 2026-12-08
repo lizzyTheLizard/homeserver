@@ -19,7 +19,7 @@ export function getConfig(): AppConfig {
     dbConnectionString: required('DB_CONNECTION_STRING'),
     mailFrom: required('MAIL_FROM', 'backup@example.com'),
     mailOnSuccess: parseSwitch(process.env.BACKUP_MAIL_ON_SUCCESS, true),
-    mailTo: process.env.BACKUP_MAIL_TO || 'matthias.graf@gutschi.site',
+    mailTo: required('BACKUP_MAIL_TO', 'backup@example.com'),
     microsoftGraphApplicationId: required('MICROSOFT_GRAPH_APPLICATION_ID', 'never-uploads-in-dev'),
     onedriveBackupFolder: required('ONEDRIVE_BACKUP_FOLDER', 'never-uploads-in-dev'),
     onedriveRefreshToken: required('ONEDRIVE_REFRESH_TOKEN', 'never-uploads-in-dev'),

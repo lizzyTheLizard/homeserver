@@ -83,6 +83,7 @@ export function Templates({ templates: templatesIn = NO_TEMPLATES }: TemplatesPr
         id={sidebarId}
         title={title}
         type="Template"
+        deleteWarning="All discussions based on this template are deleted as well."
         onSave={async () => saveTemplate({ id, language, name, text })}
         onAfterSave={addTemplate}
         onDelete={async () => deleteTemplate(id)}

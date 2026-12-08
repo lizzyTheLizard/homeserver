@@ -14,6 +14,6 @@ Only the production database is backed up; WhatsApp sessions are not. The variab
 
 ## Development
 
-`pnpm dev:backup` runs the service against the dev database into `services/backup/.backups` at its schedule; `pnpm --filter @homeserver/backup dev:now` takes one backup immediately. In development the service never uploads and never sends mail.
+`pnpm dev:backup` runs the service against the dev database into `services/backup/.backups` at its schedule; `pnpm --filter @homeserver/backup dev:now` takes one backup immediately. In development the service never sends mail and runs with placeholder OneDrive settings, so the dump is written locally but the upload fails unless real OneDrive settings are provided in `services/.env`.
 
 Restoring, refreshing the OneDrive token, setting up Brevo and the quirks of the backup directory are described in the [operations manual](../../infrastructure/manual.md).

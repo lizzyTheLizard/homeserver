@@ -22,7 +22,7 @@ pnpm dev                                      # web :3000, wichteln :3001, backu
 
 ## Working with opencode
 
-Agents run in [opencode](https://opencode.ai) on the dev machine.
+Agents run in [opencode](https://opencode.ai) on the development machine.
 
 Changes are spec-driven with [OpenSpec](https://github.com/Fission-AI/OpenSpec). The change name is also the branch name. Each change gets its own git worktree. The agent follows these OpenSpec skills, and you review between apply and archive:
 

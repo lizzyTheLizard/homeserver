@@ -4,22 +4,22 @@ The whole stack is self-hosted on one home server: no cloud provider, no Terrafo
 
 ## Components
 
-| Concern         | Container (`container_name`)                 | Image                                          |
-| --------------- | -------------------------------------------- | ---------------------------------------------- |
-| App (prod)      | `applicationprod` (`Prod-Application`)       | `homeserver-web`                               |
-| Wichteln        | `wichteln` (`Wichteln`)                      | `homeserver-wichteln`                          |
-| WhatsApp (WAHA) | `waha` (`WAHA`), dev: `wahadev` (`DEV-WAHA`) | `devlikeapro/waha` (upstream, not built by us) |
-| Auth (Casdoor)  | `auth` (`Auth`)                              | `casbin/casdoor`                               |
-| Prod database   | `postgresprod` (`Prod-Database`)             | `postgres:16-alpine`                           |
-| Dev database    | `postgresdev` (`Dev-Database`)               | `postgres:16-alpine`                           |
-| Front TLS proxy | `nginx` (`Nginx`)                            | `nginx:alpine`                                 |
-| Auth proxy      | `caddy` (`Caddy`)                            | `caddy:2-alpine`                               |
-| DNS             | `bind9` (`Bind9`)                            | `ubuntu/bind9`                                 |
-| TLS issuance    | `certbot` (`Certbot`)                        | `certbot/certbot`                              |
-| Backups         | `backup` (`Backup`)                          | `homeserver-backup`                            |
-| Logs UI         | `dozzle` (`Dozzle`)                          | `amir20/dozzle`                                |
-| DB UI (prod)    | `pgwebprod` (`Prod-Pgweb`)                   | `sosedoff/pgweb`                               |
-| Development     | `dev-machine` (`Dev`)                        | `homeserver-dev-machine`                       |
+| Concern         | Container (`container_name`)                 | Image                                                           |
+| --------------- | -------------------------------------------- | --------------------------------------------------------------- |
+| App (prod)      | `applicationprod` (`Application`)            | `homeserver-web`                                                |
+| Wichteln        | `wichteln` (`Wichteln`)                      | `homeserver-wichteln`                                           |
+| WhatsApp (WAHA) | `waha` (`WAHA`), dev: `wahadev` (`DEV-WAHA`) | `devlikeapro/waha:latest-2026.10.1` (upstream, not built by us) |
+| Auth (Casdoor)  | `auth` (`Auth`)                              | `casbin/casdoor:v4.33.0`                                        |
+| Prod database   | `postgresprod` (`Database`)                  | `postgres:16.16-alpine3.24`                                     |
+| Dev database    | `postgresdev` (`DEV-Database`)               | `postgres:16.16-alpine3.24`                                     |
+| Front TLS proxy | `nginx` (`Nginx`)                            | `nginx:1.31.9-alpine3.24`                                       |
+| Auth proxy      | `caddy` (`Caddy`)                            | `caddy:2.11.9-alpine`                                           |
+| DNS             | `bind9` (`Bind9`)                            | `internetsystemsconsortium/bind9:9.21`                          |
+| TLS issuance    | `certbot` (`Certbot`)                        | `certbot/certbot:v5.10.0`                                       |
+| Backups         | `backup` (`Backup`)                          | `homeserver-backup`                                             |
+| Logs UI         | `dozzle` (`Dozzle`)                          | `amir20/dozzle:v11.5.0`                                         |
+| DB UI (prod)    | `pgwebprod` (`Pgweb`)                        | `sosedoff/pgweb:0.17.0`                                         |
+| Development     | `dev-machine` (`DEV-Machine`)                | `homeserver-dev-machine`                                        |
 
 ## How it is reached
 
@@ -30,7 +30,7 @@ The whole stack is self-hosted on one home server: no cloud provider, no Terrafo
 | `www.gutschi.site:443`      | none           | `applicationprod:3000`       | The application        |
 | `wichteln.gutschi.site:443` | none           | `wichteln:3000`              | Wichteln               |
 | `auth.gutschi.site:443`     | none           | `auth:8000`                  | Casdoor (login/SSO)    |
-| `dev.gutschi.site:443`      | none           | `dev-machine:3000`           | Dev app (when running) |
+| `dev.gutschi.site:443`      | none           | `dev-machine:3000`           | Development app (when running) |
 | `dev.gutschi.site:8443`     | dev            | `caddy` → `dev-machine:8080` | VS Code (code-server)  |
 | `dev.gutschi.site:8444`     | opencode's own | `dev-machine:4096`           | opencode               |
 | `dev.gutschi.site:8445`     | dev            | `caddy` → `dev-machine:6006` | Storybook              |
@@ -56,9 +56,8 @@ Volumes survive `docker compose down` and `up`; only `down -v` or `docker volume
 
 ## Deployment
 
-Two workflows in `.github/workflows` (their details are specified in [`openspec/specs/pipeline`](../openspec/specs/pipeline/spec.md)):
+Three workflows in `.github/workflows`:
 
 - **Pull request** (`pull-request.yml`): lint, change detection, the change guard (an archived OpenSpec change named after the branch), tests and a stack start for the changed services. The only required status check is "Quality Gate".
 - **CI** (`ci.yml`, every push to `main`): builds and publishes all four images, then syncs `infrastructure/` to the server, pulls the images and recreates the whole stack with `docker compose up -d --force-recreate --remove-orphans`, serialised with `flock`.
-
-Dependency updates come from Renovate (`renovate.yml`, policy in [`.github/renovate.json5`](../.github/renovate.json5)): one pull request per dependency, patch and minor updates auto-merge after the Quality Gate, major updates wait for review.
+- **Renovate** (`renovate.yml`, policy in [`.github/renovate.json5`](../.github/renovate.json5)): dependency updates, one pull request per dependency; patch and minor updates auto-merge after the Quality Gate, major updates wait for review.

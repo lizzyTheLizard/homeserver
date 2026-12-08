@@ -60,7 +60,7 @@ export function Header({ accessibleApplications, hasSession, path }: HeaderProps
                 .filter(app => accessibleApplications.includes(app.key))
                 .map(app => (
                   <Link key={app.key} href={app.link} className={appLinkClass(app.link)}>
-                    <Icon name={app.icon} style={{ height: '1rem', width: '1rem' }} />
+                    <Icon name={app.icon} className={style.appIcon} />
                     <span>{app.name}</span>
                   </Link>
                 ))}
@@ -72,7 +72,7 @@ export function Header({ accessibleApplications, hasSession, path }: HeaderProps
                   Logout
                 </a>
                 <a href="/shared/auth/logout" className={linkClass('/shared/auth/logout', true)}>
-                  <Icon style={{ height: '1.5rem', width: '1.5rem' }} name="logout" />
+                  <Icon className={style.actionIcon} name="logout" />
                 </a>
               </>
             )}
@@ -82,7 +82,7 @@ export function Header({ accessibleApplications, hasSession, path }: HeaderProps
               .filter(app => accessibleApplications.includes(app.key))
               .map(app => (
                 <Link key={app.key} href={app.link} className={tabLinkClass(app.link)}>
-                  <Icon name={app.icon} style={{ height: '1.1rem', width: '1.1rem' }} />
+                  <Icon name={app.icon} className={style.tabIcon} />
                   <span>{app.name}</span>
                 </Link>
               ))}
@@ -104,7 +104,7 @@ export function Header({ accessibleApplications, hasSession, path }: HeaderProps
                   All Applications
                 </Link>
                 <Link href="/" className={linkClass('/', true)}>
-                  <Icon style={{ height: '1.5rem', width: '1.5rem' }} name="home" />
+                  <Icon className={style.actionIcon} name="home" />
                 </Link>
               </>
             )}
@@ -114,7 +114,7 @@ export function Header({ accessibleApplications, hasSession, path }: HeaderProps
                   Logout
                 </a>
                 <a href="/shared/auth/logout" className={linkClass('/shared/auth/logout', true)}>
-                  <Icon style={{ height: '1.5rem', width: '1.5rem' }} name="logout" />
+                  <Icon className={style.actionIcon} name="logout" />
                 </a>
               </>
             )}

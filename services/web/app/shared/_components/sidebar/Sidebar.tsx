@@ -15,6 +15,7 @@ export interface SidebarProps<T> {
   id: string
   title: string
   type?: string
+  deleteWarning?: string
   noDelete?: boolean
   onSave?: () => ActionResponse<T>
   onAfterSave?: (result: T) => void
@@ -31,7 +32,18 @@ export function Sidebar<T>({ container, ...props }: PropsWithChildren<SidebarPro
   return createPortal(<SidebarInner {...props} />, sidebarContainers[0])
 }
 
-function SidebarInner<T>({ children, id, title, type, onDelete, onSave, onAfterDelete, onAfterSave, noDelete }: PropsWithChildren<SidebarProps<T>>) {
+function SidebarInner<T>({
+  children,
+  id,
+  title,
+  type,
+  deleteWarning,
+  onDelete,
+  onSave,
+  onAfterDelete,
+  onAfterSave,
+  noDelete,
+}: PropsWithChildren<SidebarProps<T>>) {
   const ref = useRef<HTMLElement | null>(null)
   const isClient = useIsClient()
   const sidebarContext = useContext(SidebarContext)
@@ -125,6 +137,7 @@ function SidebarInner<T>({ children, id, title, type, onDelete, onSave, onAfterD
           <>
             <div className={style.confirmPanel}>
               <p>{`${type ? `Delete ${type}` : 'Delete'}? This cannot be undone.`}</p>
+              {deleteWarning && <p>{deleteWarning}</p>}
             </div>
             <Button
               type="button"

@@ -2,9 +2,8 @@ schema: spec-driven
 context: |
   The change name is a kebab-case slug used verbatim as the folder
   `openspec/changes/<change>`, the branch `<change>` and the worktree
-  `~/worktrees/<change>` (outside the main checkout). All work on a change
-  happens in that worktree, never in the main checkout; artifacts are never
-  committed on `main`.
+  `~/worktrees/<change>`. All work on a change happens in that worktree,
+  never in the main checkout; artifacts are never committed on `main`.
 
   Before the first artifact exists: `git fetch origin`, then
   `git worktree add -b <change> ~/worktrees/<change> origin/main`. Copy the
@@ -14,13 +13,16 @@ rules:
   proposal:
     - Derive the change name from the user request as a kebab-case slug (lowercase, non-alphanumerics collapsed to `-`) and create the worktree first if it does not exist.
     - Stay consistent with the request; do not widen scope silently. If it is too thin to propose from, say so instead of inventing scope.
+  specs:
+    - 'Every capability lives in one of the categories and sub-categories listed in `openspec/specs/README.md`. Never add a new category or sub-category; if nothing fits, use the closest one and ask the user.'
+    - 'Specs describe observable behaviour, not implementation or coding conventions. Remove requirements that no longer hold instead of leaving them.'
 operations:
   apply:
     guidance:
-      - 'Implement all tasks in one go, in order, and tick each checkbox when done. Do not stop for review between tasks and do not commit or push per task. Pause only for a real blocker or an unclear task.'
+      - 'Implement all tasks in one go. Pause only for a real blocker or an unclear task.'
       - 'After the last task run lint and tests for the affected packages and fix failures.'
-      - 'Then commit and push once, without a local review, so the user reviews the full diff on GitHub. The commit message is `<short imperative message>` with the trailers `OpenSpec-Change: <change>` and `Agent: <agent>`. No issue number.'
-      - 'Open a draft pull request with `gh pr create --draft --body-file`: a `## Summary` heading, 2-4 bullets and an `OpenSpec-Change: <change>` line. No `Closes` line, no issue number. Report the PR URL.'
+      - 'Then commit and push, so the user reviews the full diff on GitHub. The commit message is `<short imperative message>` with the trailers `OpenSpec-Change: <change>` and `Agent: <agent>`.'
+      - 'Open a draft pull request with `gh pr create --draft --body-file`: a `## Summary` heading, 2-4 bullets and an `OpenSpec-Change: <change>` line. No `Closes` line. Report the PR URL.'
   archive:
     guidance:
       - 'Always sync the delta specs into `openspec/specs/` before archiving, without asking.'

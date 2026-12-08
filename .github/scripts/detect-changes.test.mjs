@@ -22,6 +22,7 @@ test('the pipeline definition reports everything', () => {
   for (const path of [
     '.github/workflows/pull-request.yml',
     '.github/workflows/ci.yml',
+    '.github/workflows/renovate.yml',
     '.github/actions/setup/action.yml',
     '.github/scripts/detect-changes.mjs',
   ])
@@ -35,7 +36,7 @@ test('a change to the stack definition reports the infrastructure', () => {
 })
 
 test('changes outside services, infrastructure, workspace files and the pipeline report nothing', () => {
-  const changed = detectChanges(['openspec/specs/pipeline/spec.md', 'AGENTS.md', '.github/renovate.json5', 'services/README.md'])
+  const changed = detectChanges(['openspec/specs/infrastructure/pipeline/spec.md', 'AGENTS.md', '.github/renovate.json5', 'services/README.md'])
 
   assert.deepEqual(changed, everything(false))
 })

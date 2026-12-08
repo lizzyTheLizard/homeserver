@@ -37,7 +37,7 @@ export function WhatsAppSidebar({ selectedChat, sidebarId, onArchivedChange, onM
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight
-    // We want to scroll whenever the message changes even it this is not an actual dependency
+    // We want to scroll whenever the message changes even if this is not an actual dependency
     // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, [messages])
 

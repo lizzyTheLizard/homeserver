@@ -10,7 +10,7 @@ cp infrastructure/env.example infrastructure/.env   # on a fresh checkout; the s
 
 Before the first start you need:
 
-1. **DNS.** `bind9` must resolve `*.gutschi.site` to this host: set `HOST_IP` and point the zone of your registrar or router at the server.
+1. **DNS.** `bind9` must resolve `ns`, `dev`, `logs`, `www`, `wichteln` and `auth` under `gutschi.site` to this host: set `HOST_IP` and point the zone of your registrar or router at the server.
 2. **Certificates.** nginx does not start without them, see [Certificates](#certificates).
 3. **Mandatory secrets.** `WICHTELN_SESSION_SECRET` (at least 32 characters, e.g. `openssl rand -hex 32`), `WICHTELN_ADMIN_USER` and `WICHTELN_ADMIN_PASSWORD`. Without them the `wichteln` container is unhealthy and answers `503`.
 4. **Casdoor** (`auth.gutschi.site`) uses the production database with `auth_`-prefixed tables and the `homeserver` role. Its initial login is `built-in/admin` / `123`: change it right after the first start.
@@ -120,7 +120,7 @@ curl -s https://login.microsoftonline.com/consumers/oauth2/v2.0/token \
 4. `docker compose up -d --force-recreate bind9 backup`, then click "Authenticate" in Brevo.
 5. Prove it with `docker compose exec backup node dist/main.js --now`.
 
-## Dev machine
+## Development machine
 
 On first start the entrypoint (`services/dev-machine/entrypoint.sh`) sets the git identity from `GIT_NAME`/`GIT_MAIL`, appends the keys of `DEV_SSH_KEY_PUB` to `authorized_keys`, generates the SSH keys, checks GitHub access and clones `REPO_URL` into `/home/dev/workspace`.
 
@@ -143,15 +143,15 @@ docker compose up -d --force-recreate dev-machine                               
 
 ## Passwords
 
-- **Admin and dev login (caddy, opencode):** edit `ADMIN_PASSWORD` / `DEV_PASSWORD` in `.env`, then `docker compose up -d --force-recreate caddy dev-machine`. Caddy hashes them at start; opencode receives the dev password from the container environment.
-- **Production database:** `PROD_DB_PASSWORD` in `.env` feeds the connection strings of `applicationprod` and `backup`, but Postgres applies `POSTGRES_PASSWORD` only on first initialization. Also change it inside the database, then recreate the users:
+- **Administrative and development password (caddy, opencode):** edit `ADMIN_PASSWORD` / `DEV_PASSWORD` in `.env`, then `docker compose up -d --force-recreate caddy dev-machine`. Caddy hashes them at start; opencode receives the development password from the container environment.
+- **Production database:** `PROD_DB_PASSWORD` in `.env` feeds the connection strings of `applicationprod`, `wichteln`, `auth`, `pgwebprod` and `backup`, but Postgres applies `POSTGRES_PASSWORD` only on first initialization. Also change it inside the database, then recreate the users:
 
   ```bash
   docker compose exec postgresprod psql -U homeserver -c "ALTER USER homeserver WITH PASSWORD '<new-prod-password>';"
-  docker compose up -d --force-recreate applicationprod backup
+  docker compose up -d --force-recreate applicationprod wichteln auth pgwebprod backup
   ```
 
-- **Dev database:** fixed to `homeserver`/`homeserver` in `docker-compose.yml` (`postgresdev` and the `DB_CONNECTION_STRING` of `dev-machine`); change both and recreate both, only with a good reason.
+- **Dev database:** fixed to `homeserver`/`homeserver` in `docker-compose.yml` (`postgresdev`) and in `services/.env` in the dev home (`DB_CONNECTION_STRING`); change both and recreate `postgresdev` and the development machine, only with a good reason.
 
 ## Disk space
 
@@ -180,7 +180,7 @@ docker container prune    # stopped containers
 docker system prune -a    # all of the above plus unused networks; asks before it deletes
 ```
 
-Run `docker compose up -d` afterwards so the stack is complete, because `-a` removes images of stopped services too (they are pulled again). **Never add `--volumes`** (`docker system prune --volumes`, `docker volume prune`) on this host without checking `docker volume ls` first: a volume counts as unused while its container is stopped, so it would delete `postgres_prod_data`, `dev_home` or `waha_sessions`. In the repository checkout on the dev machine, `pnpm clean` removes build artefacts and `pnpm store prune` shrinks the pnpm store.
+Run `docker compose up -d` afterwards so the stack is complete, because `-a` removes images of stopped services too (they are pulled again). **Never add `--volumes`** (`docker system prune --volumes`, `docker volume prune`) on this host without checking `docker volume ls` first: a volume counts as unused while its container is stopped, so it would delete `postgres_prod_data`, `dev_home` or `waha_sessions`. In the repository checkout on the development machine, `pnpm clean` removes build artefacts and `pnpm store prune` shrinks the pnpm store.
 
 ## Quirks
 
@@ -191,9 +191,9 @@ Run `docker compose up -d` afterwards so the stack is complete, because `-a` rem
 - **`.env` holds every secret**: back it up securely; it is not in the database backup.
 - **Postgres reads the password only at first initialization**, changing `PROD_DB_PASSWORD` alone breaks the connection (see [Passwords](#passwords)).
 - **Casdoor starts with `built-in/admin` / `123`.** Change it immediately.
-- **Not backed up:** the WAHA sessions (a lost one is re-paired by scanning the QR code) are not backed up.
+- **Not backed up:** the WAHA sessions (a lost one is re-paired by scanning the QR code).
 - **Keys removed from `DEV_SSH_KEY_PUB` are not removed from `authorized_keys`**, prune the file by hand.
 - **The dev database password is fixed** in `docker-compose.yml`.
-- **`SKIP_GITHUB_BOOTSTRAP=1`** skips both the GitHub check and the clone of the dev machine.
+- **`SKIP_GITHUB_BOOTSTRAP=1`** skips both the GitHub check and the clone of the development machine.
 - **Restoring replaces data:** the restore drops the `public` schema first; double-check the target and the file.
 - **Renovate branches:** nothing but Renovate may push to `renovate/*`, or it stops rebasing them. Do not install the hosted Renovate GitHub App on this repository, two instances fight over the same branches. The token `RENOVATE_TOKEN` (fine-grained PAT, repository only) expires: renew it with `gh secret set RENOVATE_TOKEN`.
