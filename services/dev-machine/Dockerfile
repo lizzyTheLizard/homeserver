@@ -9,7 +9,7 @@ ARG CODE_SERVER_VERSION=4.149.0
 # renovate: datasource=npm depName=@opencode/cli
 ARG OPENCODE_VERSION=2.4.6
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
-ARG CLAUDE_CODE_VERSION=2.1.337
+ARG CLAUDE_CODE_VERSION=2.1.340
 # renovate: datasource=npm depName=@fission-ai/openspec
 ARG OPENSPEC_VERSION=2.3.0
 
