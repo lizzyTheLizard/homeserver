@@ -5,7 +5,7 @@ ENV LANG=C.UTF-8
 # renovate: datasource=github-releases depName=cli/cli extractVersion=^v(?<version>.+)$
 ARG GH_VERSION=2.106.1
 # renovate: datasource=github-releases depName=coder/code-server extractVersion=^v(?<version>.+)$
-ARG CODE_SERVER_VERSION=4.149.1
+ARG CODE_SERVER_VERSION=4.150.0
 # renovate: datasource=npm depName=@opencode/cli
 ARG OPENCODE_VERSION=2.5.0
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
