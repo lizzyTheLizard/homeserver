@@ -13,7 +13,7 @@ RUN pnpm install --frozen-lockfile --filter @homeserver/web...
 COPY services/web ./services/web
 RUN pnpm --filter @homeserver/web build
 
-FROM node:26.13.1-slim
+FROM node:26.15.0-slim
 USER node
 
 COPY --from=build --chown=node:node /app/services/web/.next/standalone/ /app/
