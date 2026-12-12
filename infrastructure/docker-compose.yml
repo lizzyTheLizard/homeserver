@@ -110,7 +110,7 @@ services:
 
   auth:
     container_name: Auth
-    image: casbin/casdoor:v4.33.0
+    image: casbin/casdoor:v4.35.0
     restart: unless-stopped
     environment:
       runmode: prod
