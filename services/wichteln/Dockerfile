@@ -13,7 +13,7 @@ RUN pnpm install --frozen-lockfile --filter @homeserver/wichteln...
 COPY services/wichteln ./services/wichteln
 RUN pnpm --filter @homeserver/wichteln build
 
-FROM node:26.13.1-slim
+FROM node:26.15.0-slim
 USER node
 
 COPY --from=build --chown=node:node /app/services/wichteln/.next/standalone/ /app/
