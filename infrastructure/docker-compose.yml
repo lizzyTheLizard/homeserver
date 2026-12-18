@@ -229,7 +229,7 @@ services:
         exec named -g -c /etc/bind/named.conf
 
   certbot:
-    image: certbot/certbot:v5.12.0
+    image: certbot/certbot:v5.12.1
     container_name: Certbot
     volumes:
       - ./certbot/www:/var/www/certbot:rw
