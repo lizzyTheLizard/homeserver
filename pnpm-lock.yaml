@@ -241,7 +241,7 @@ importers:
     dependencies:
       '@ai-sdk/groq':
         specifier: ^4.0.85
-        version: 4.0.97(zod@4.6.7)
+        version: 4.0.98(zod@4.6.7)
       '@js-temporal/polyfill':
         specifier: ^0.5.1
         version: 0.5.1
@@ -445,8 +445,8 @@ packages:
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/groq@4.0.97':
-    resolution: {integrity: sha512-RYR1v2WnYidWKvUGuzitgAXdRUWZkDMOaO96eAaS2j0vNTAhbhfrk4MHnFjeJYAFl2ZpTuT5XoHSUrXd9xcbWA==}
+  '@ai-sdk/groq@4.0.98':
+    resolution: {integrity: sha512-gDKGVYo/gLG1tULYBN2/ZIM8fATIjB8wugdrBpn616/SapoaJRjA9r+Yo7mbKH4BUWkYp1bHmpL8qXN5q23ZNw==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -3995,10 +3995,10 @@ snapshots:
       '@vercel/oidc': 6.0.3
       zod: 4.6.7
 
-  '@ai-sdk/groq@4.0.97(zod@4.6.7)':
+  '@ai-sdk/groq@4.0.98(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.42
-      '@ai-sdk/provider-utils': 5.0.94(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.43
+      '@ai-sdk/provider-utils': 5.0.95(zod@4.6.7)
       zod: 4.6.7
 
   '@ai-sdk/provider-utils@5.0.94(zod@4.6.7)':
