@@ -7,7 +7,7 @@ ARG GH_VERSION=2.108.0
 # renovate: datasource=github-releases depName=coder/code-server extractVersion=^v(?<version>.+)$
 ARG CODE_SERVER_VERSION=4.151.0
 # renovate: datasource=npm depName=@opencode/cli
-ARG OPENCODE_VERSION=2.5.1
+ARG OPENCODE_VERSION=2.6.0
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
 ARG CLAUDE_CODE_VERSION=2.1.351
 # renovate: datasource=npm depName=@fission-ai/openspec
