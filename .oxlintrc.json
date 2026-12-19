@@ -36,6 +36,7 @@
     "curly": ["error", "multi-or-nest", "consistent"],
     "func-style": ["error", "declaration"],
     "no-continue": "off",
+    "typescript/parameter-properties": ["warn", { "prefer": "parameter-property" }],
 
     "react/jsx-no-literals": "off", // The UI is not multi language
     "react/only-export-components": ["error", { "allowExportNames": ["metadata", "viewport", "dynamic"] }], // some are needed
