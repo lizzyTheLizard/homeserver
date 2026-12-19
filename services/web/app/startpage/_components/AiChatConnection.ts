@@ -23,43 +23,47 @@ export class AiChatConnection {
   #finished = false
   #terminated = false
 
-  onNewMessage: (message: string) => void = () => {
-    /* Empty */
-  }
-  onNewActions: (actions: string[]) => void = () => {
-    /* Empty */
-  }
-  onStateChange: (state: ChatState) => void = () => {
-    /* Empty */
-  }
-  onIncomingMessageChange: (message: string) => void = () => {
-    /* Empty */
-  }
+  public onNewMessage: (message: string) => void = noop
+  public onNewActions: (actions: string[]) => void = noop
+  public onStateChange: (state: ChatState) => void = noop
+  public onIncomingMessageChange: (message: string) => void = noop
 
-  constructor(private readonly initialContext: { location: { lat: number; lon: number } }) {}
+  public constructor(private readonly initialContext: { location: { lat: number; lon: number } }) {}
 
-  public start() {
+  public start(): void {
     this.onStateChange({ type: 'connecting' })
     void this.run({ initialContext: this.initialContext, type: 'start' })
   }
 
-  public sendMessage(message: string) {
+  public sendMessage(message: string): void {
     if (!this.#conversationId) return
     this.onStateChange({ stalled: false, type: 'waiting-for-response' })
     void this.run({ message, type: 'message', uuid: this.#conversationId })
   }
 
-  public terminate() {
+  public terminate(): void {
     this.#terminated = true
     this.#abort?.abort()
     this.clearStalledTimer()
   }
 
-  private async run(request: Request) {
+  private async run(request: Request): Promise<void> {
     this.#messageBuffer = ''
     this.#finished = false
-    this.#abort = new AbortController()
+    try {
+      const response = await this.fetch(request)
+      if (response.status === GONE) this.onGone()
+      else await this.readEvents(response.body)
+      if (!this.#finished) throw new Error('The answer was interrupted')
+    } catch (error: unknown) {
+      if (this.#terminated) return
+      this.onError(error instanceof Error ? error : new Error(String(error)))
+    }
+  }
+
+  private async fetch(request: Request): Promise<Response> {
     this.clearStalledTimer(request.type === 'message')
+    this.#abort = new AbortController()
     try {
       const response = await fetch(CHAT_URL, {
         body: JSON.stringify(request),
@@ -67,22 +71,21 @@ export class AiChatConnection {
         method: 'POST',
         signal: this.#abort.signal,
       })
-      if (response.status === GONE) return this.onGone()
-      if (!response.ok || !response.body) throw new Error(`Chat request failed with status ${response.status.toString()}`)
-      await this.readEvents(response.body)
-      if (!this.#finished) throw new Error('The answer was interrupted')
-    } catch (error: unknown) {
-      if (this.#terminated) return
-      this.onError(error instanceof Error ? error : new Error(String(error)))
+      if (response.status === GONE) return response
+      if (!response.ok) throw new Error(`Chat request failed with status ${response.status.toString()}`)
+      return response
     } finally {
       this.clearStalledTimer()
     }
   }
 
-  private async readEvents(body: ReadableStream<Uint8Array>) {
+  private async readEvents(body: ReadableStream<Uint8Array> | null) {
+    if (!body) throw new Error(`Chat request failed without body}`)
     const reader = body.getReader()
     const decoder = new TextDecoder()
     let pending = ''
+    // Chunks of one stream must be read in order, so awaiting inside the loop is intended
+    // oxlint-disable-next-line eslint/no-await-in-loop
     for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
       pending += decoder.decode(chunk.value, { stream: true })
       const lines = pending.split('\n')
@@ -129,6 +132,7 @@ export class AiChatConnection {
   }
 
   private onGone() {
+    // oxlint-disable-next-line eslint/no-console This runs in the browser and we need to log to console
     console.warn('Conversation is gone on the server, must restart')
     this.#conversationId = undefined
     this.#finished = true
@@ -136,6 +140,7 @@ export class AiChatConnection {
   }
 
   private onError(error: Error) {
+    // oxlint-disable-next-line eslint/no-console This runs in the browser and we need to log to console
     console.warn('Chat request failed', error)
     this.#finished = true
     this.#messageBuffer = ''
@@ -163,3 +168,7 @@ const eventSchema = z.discriminatedUnion('type', [
   z.object({ actions: z.array(z.string()), type: z.literal('got_actions') }),
   z.object({ message: z.string(), type: z.literal('error') }),
 ])
+
+function noop(): void {
+  /* Empty */
+}
