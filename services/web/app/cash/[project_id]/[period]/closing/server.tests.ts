@@ -4,13 +4,14 @@ import { createAccountTransaction } from '@/app/cash/_data/AccountTransaction'
 import type { AccountTransaction, AccountTransactionInput } from '@/app/cash/_data/AccountTransaction'
 import { createClosing } from '@/app/cash/_data/Closing'
 import type { Closing } from '@/app/cash/_data/Closing'
-import { createMonthlyClosing, findForPeriod } from '@/app/cash/_data/Monthly'
+import { createMonthlyClosing, findForPeriod, modifyMonthlyClosing } from '@/app/cash/_data/Monthly'
 import type { Monthly, MonthlyInput, SharedTransaction } from '@/app/cash/_data/Monthly'
-import { addNeonTransactions, addSharedTransactions, initialize, loadData, markAsChecked } from './server'
+import { addNeonTransactions, addSharedTransactions, initialize, loadData, markAsChecked, suggestNeonAccounts } from './server'
 import type { NeonTransactionInput } from './server'
 import { describe, expect, test, vi } from 'vitest'
 import type { MonthlyPeriod } from '@/app/cash/_helper/MonthlyPeriod'
 import type { UserSession } from '@/app/shared/auth/session'
+import { completeJson } from '@/app/cash/_external/AiPort'
 import { createOrModifyProject } from '@/app/cash/_data/Project'
 import { findAllTransactions } from '@/app/cash/_data/Transaction'
 import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
@@ -25,6 +26,8 @@ vi.mock('@/app/shared/auth/auth', async () => {
     getAuthenticatedUserSession: vi.fn(),
   }
 })
+
+vi.mock('@/app/cash/_external/AiPort', () => ({ completeJson: vi.fn() }))
 
 describe('initialize', () => {
   test('Creates monthly closing successfully', async ({ task }) => {
@@ -1531,5 +1534,119 @@ describe('loadData', () => {
       transactionsSharedAccount: [],
       type: 'FINISHED',
     })
+  })
+})
+
+describe('suggestNeonAccounts', () => {
+  async function setup(task: { id: string }, state: MonthlyInput['state'] = 'NEON') {
+    const user: UserSession = { applications: ['cash'], email: task.id, name: 'Test User' }
+    vi.mocked(getAuthenticatedUserSession).mockResolvedValue(user)
+    const project = { archived: false, id: randomUUID(), name: 'Test Project', owner_email: task.id }
+    function account(name: string, type: string) {
+      return { archived: false, id: randomUUID(), name, project_id: project.id, type } as AccountInput
+    }
+    const neon = account('Neon', 'Asset')
+    const groceries = account('Groceries', 'Expense')
+    const salary = account('Salary', 'Income')
+    const remaining = account('Remaining', 'Asset')
+    const period = { current: false, day: undefined, month: 2, openEnded: false, year: 2024 } as MonthlyPeriod
+    function monthly(p: MonthlyPeriod, rows: MonthlyInput['neon_transactions'], s: MonthlyInput['state']) {
+      return {
+        credit_card_account_id: groceries.id,
+        id: randomUUID(),
+        neon_account_id: neon.id,
+        neon_transactions: rows,
+        period: p,
+        project_id: project.id,
+        remaining_account_id: remaining.id,
+        shared_account_id: groceries.id,
+        shared_transactions: [],
+        state: s,
+      } as MonthlyInput
+    }
+    await transactional(async tx => {
+      await createOrModifyProject(tx, project)
+      for (const a of [neon, groceries, salary, remaining]) await createOrModifyAccount(tx, task.id, a)
+    })
+    return { groceries, monthly, neon, period, project, salary, state, user }
+  }
+
+  test('Suggests accounts using the history and drops uncertain answers', async ({ task }) => {
+    const { monthly, period, project, groceries } = await setup(task)
+    const previous = { current: false, day: undefined, month: 1, openEnded: false, year: 2024 } as MonthlyPeriod
+    await transactional(async tx => {
+      await createMonthlyClosing(tx, task.id, monthly(previous, [{ amount: -5, date: '2024-01-03', description: 'Coop', order: 1 }], 'NEON'))
+    })
+    const current = monthly(
+      period,
+      [
+        { amount: -12, date: '2024-02-03', description: 'Coop', order: 1 },
+        { amount: -30, date: '2024-02-04', description: 'Mystery', order: 2 },
+      ],
+      'NEON',
+    )
+    await transactional(async tx => createMonthlyClosing(tx, task.id, current))
+    vi.mocked(completeJson).mockResolvedValue(
+      JSON.stringify({
+        suggestions: [
+          { accountId: groceries.id, comment: 'Coop', confidence: 'high', order: 1 },
+          { accountId: groceries.id, confidence: 'low', order: 2 },
+        ],
+      }),
+    )
+
+    const response = await suggestNeonAccounts(project.id, period)
+    expect(response).toEqual({ data: [{ accountId: groceries.id, comment: 'Coop', order: 1 }], success: true })
+    const prompt = JSON.parse(vi.mocked(completeJson).mock.calls.at(-1)?.[1] ?? '{}') as { rows: unknown[]; accounts: unknown[] }
+    expect(prompt.rows).toHaveLength(2)
+    expect(prompt.accounts).toHaveLength(4)
+  })
+
+  test('Sends the history of finished monthly closings', async ({ task }) => {
+    const { monthly, period, project, groceries, neon } = await setup(task)
+    const previous = { current: false, day: undefined, month: 1, openEnded: false, year: 2024 } as MonthlyPeriod
+    const prev = monthly(previous, [{ amount: -5, date: '2024-01-03', description: 'Coop', order: 1 }], 'NEON')
+    await transactional(async tx => {
+      await createMonthlyClosing(tx, task.id, prev)
+    })
+    const added = await addNeonTransactions(project.id, previous, [{ accountId: groceries.id, description: 'Coop Einkauf', order: 1 }])
+    expect(added.success).toBe(true)
+    await transactional(async tx => {
+      const m = await findForPeriod(tx, task.id, project.id, previous)
+      if (!m) throw new Error('missing')
+      m.state = 'FINISHED'
+      await modifyMonthlyClosing(tx, task.id, m)
+      await createMonthlyClosing(tx, task.id, monthly(period, [{ amount: -12, date: '2024-02-03', description: 'Coop', order: 1 }], 'NEON'))
+    })
+    vi.mocked(completeJson).mockResolvedValue('{"suggestions":[]}')
+
+    const response = await suggestNeonAccounts(project.id, period)
+    expect(response).toEqual({ data: [], success: true })
+    const prompt = JSON.parse(vi.mocked(completeJson).mock.calls.at(-1)?.[1] ?? '{}') as { history: unknown[] }
+    expect(prompt.history).toEqual([expect.objectContaining({ accountId: groceries.id, comment: 'Coop Einkauf', description: 'Coop' })])
+    expect(neon.id).toBeDefined()
+  })
+
+  test('Fails when the monthly closing is not in NEON state', async ({ task }) => {
+    const { monthly, period, project } = await setup(task)
+    await transactional(async tx => createMonthlyClosing(tx, task.id, monthly(period, [], 'NEONCHECK')))
+    const response = await suggestNeonAccounts(project.id, period)
+    expect(response.success).toBe(false)
+  })
+
+  test('Reports an error when the LLM fails', async ({ task }) => {
+    const { monthly, period, project } = await setup(task)
+    await transactional(async tx => createMonthlyClosing(tx, task.id, monthly(period, [{ amount: -1, date: '2024-02-03', order: 1 }], 'NEON')))
+    vi.mocked(completeJson).mockRejectedValue(new Error('LLM down'))
+    const response = await suggestNeonAccounts(project.id, period)
+    expect(response).toEqual({ error: 'LLM down', success: false })
+  })
+
+  test('Reports an error when the LLM answer is unusable', async ({ task }) => {
+    const { monthly, period, project } = await setup(task)
+    await transactional(async tx => createMonthlyClosing(tx, task.id, monthly(period, [{ amount: -1, date: '2024-02-03', order: 1 }], 'NEON')))
+    vi.mocked(completeJson).mockResolvedValue('garbage')
+    const response = await suggestNeonAccounts(project.id, period)
+    expect(response.success).toBe(false)
   })
 })

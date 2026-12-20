@@ -1,8 +1,8 @@
 'use client'
 import type { Monthly, NeonTransaction } from '@/app/cash/_data/Monthly'
-import { addNeonTransactions } from '../server'
+import { addNeonTransactions, suggestNeonAccounts } from '../server'
 import type { NeonTransactionInput } from '../server'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { dateColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
 import type { Account } from '@/app/cash/_data/Account'
@@ -14,6 +14,7 @@ import type { MonthlyPeriod } from '@/app/cash/_helper/MonthlyPeriod'
 import { Select } from '@/app/shared/_components/form/Select'
 import { currencyColumn } from '@/app/cash/_helper/CashColumns'
 import { useListState } from '@/app/shared/_helper/ListState'
+import { applySuggestions } from '../__helper/ApplyNeonSuggestions'
 import { useRouter } from 'next/navigation'
 
 export interface MonthlyNeonProps {
@@ -27,6 +28,10 @@ export function MonthlyNeon({ monthly, period, accounts, project_id }: MonthlyNe
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | undefined>(undefined)
   const [transactions, addTransaction] = useListState(monthly.neon_transactions.map(toNeonTransactionInEdit))
+  const [suggesting, setSuggesting] = useState(true)
+  const [suggestError, setSuggestError] = useState<string | undefined>(undefined)
+  const latestTransactions = useRef(transactions)
+  const suggestionsRequested = useRef(false)
   const router = useRouter()
   const valid = transactions.every(t => t.accountId === undefined || t.comment !== undefined)
 
@@ -107,6 +112,26 @@ export function MonthlyNeon({ monthly, period, accounts, project_id }: MonthlyNe
   }, [transactions])
 
   useEffect(() => {
+    latestTransactions.current = transactions
+  }, [transactions])
+
+  useEffect(() => {
+    if (suggestionsRequested.current) return
+    suggestionsRequested.current = true
+    suggestNeonAccounts(project_id, period)
+      .then(r => {
+        if (r.success) applySuggestions(latestTransactions.current, r.data).forEach(addTransaction)
+        else setSuggestError(`Could not suggest accounts: ${r.error}`)
+        setSuggesting(false)
+      })
+      .catch((e: unknown) => {
+        console.error('Failed to suggest accounts', e)
+        setSuggestError('Could not suggest accounts')
+        setSuggesting(false)
+      })
+  }, [project_id, period, addTransaction])
+
+  useEffect(() => {
     const firstSelect = document.getElementsByClassName('accountInput')[0]
     if (firstSelect instanceof HTMLSelectElement) firstSelect.focus()
   }, [])
@@ -123,6 +148,8 @@ export function MonthlyNeon({ monthly, period, accounts, project_id }: MonthlyNe
       </ActionButton>
       {error && <div className="error">{error}</div>}
       {loading && <LoadingSpinner />}
+      {suggesting && <div>Suggesting accounts…</div>}
+      {suggestError && <div className="error">{suggestError}</div>}
       <Input disabled label="Not assigned total" type="currency" value={notAssigned.toString()} style={{ marginBottom: 'var(--gap-small)' }} />
       <DataTable columns={columns} data={transactions} initialSortingOrder={[{ direction: 'DESC', key: 'amount' }]} />
     </>

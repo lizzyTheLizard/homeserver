@@ -38,6 +38,7 @@ NEON → NEONCHECK → CREDITCARDCHECK → SHAREDCHECK → SHARED → FINISHED
 ```
 
 1. **NEON**: User uploads the Neon bank CSV when setting up the monthly closing and assigns an account to each row.
+   When the step opens, an LLM automatically pre-fills accounts (and comments) for rows it is reasonably sure about, based on the assignments of the last 6 finished monthly closings; uncertain rows stay empty. Nothing is booked until the user saves.
 2. **NEONCHECK**: Generated transactions are presented for review.
 3. **CREDITCARDCHECK**: Same review for the credit-card account.
 4. **SHAREDCHECK**: Review the shared account.
