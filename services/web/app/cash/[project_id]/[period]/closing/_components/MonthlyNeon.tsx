@@ -13,6 +13,7 @@ import { LoadingSpinner } from '@/app/shared/_components/LoadingSpinner'
 import type { MonthlyPeriod } from '@/app/cash/_helper/MonthlyPeriod'
 import { Select } from '@/app/shared/_components/form/Select'
 import { currencyColumn } from '@/app/cash/_helper/CashColumns'
+import style from './MonthlyNeon.module.css'
 import { useListState } from '@/app/shared/_helper/ListState'
 import { applySuggestions } from '../__helper/ApplyNeonSuggestions'
 import { useRouter } from 'next/navigation'
@@ -143,7 +144,12 @@ export function MonthlyNeon({ monthly, period, accounts, project_id }: MonthlyNe
       </ActionButton>
       {error && <div className="error">{error}</div>}
       {loading && <LoadingSpinner />}
-      {suggesting && <div>Suggesting accounts…</div>}
+      {suggesting && (
+        <div className={style.suggesting} role="status" aria-live="polite">
+          <div className={style.suggestingSpinner} aria-hidden="true" />
+          <span>AI is suggesting accounts…</span>
+        </div>
+      )}
       {suggestError && <div className="error">{suggestError}</div>}
       <Input disabled label="Not assigned total" type="currency" value={notAssigned.toString()} style={{ marginBottom: 'var(--gap-small)' }} />
       <DataTable columns={columns} data={transactions} initialSortingOrder={[{ direction: 'DESC', key: 'amount' }]} />
