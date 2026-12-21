@@ -4,6 +4,17 @@ import { toString } from '../_helper/Period'
 import type { Monthly } from './Monthly'
 import { logger } from '@/app/shared/logger'
 
+// A `NeonHistoryRow` is NOT an entry of its own in the database, there is no neon history table. It is a derived read model that is assembled from
+// Two tables:
+// - `monthly`: its `neon_transactions` JSON column holds the imported Neon rows (date, amount, description, subject). A row that the user assigned
+//   To an account carries the `transaction_id` of the booking that was created for it.
+// - `transaction`: the booking behind that `transaction_id`. It holds the two accounts of the booking and the comment the user entered.
+//
+// How the two are joined (see `findNeonHistory`):
+// 1. Load the last finished `monthly` rows of the project before the given period and collect all `transaction_id`s of their Neon rows.
+// 2. Load the matching `transaction` rows with one query and index them by id.
+// 3. For every Neon row with a booking, the assigned account is the side of the booking that is not the Neon account (credit or debit account,
+//    Depending on the sign of the amount), and the comment is the booking's description. Rows without a booking (not assigned) are skipped.
 export interface NeonHistoryRow {
   date: string
   amount: number
