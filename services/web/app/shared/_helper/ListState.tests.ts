@@ -137,3 +137,21 @@ describe.concurrent('Remove Items', () => {
     ])
   })
 })
+
+describe.concurrent('Modify Items', () => {
+  test('Change is applied to the latest items', () => {
+    const { result } = renderHook(() => useListState([{ id: '1', name: 'Item 1' }]))
+
+    act(() => {
+      const [, add, , modify] = result.current
+      add({ id: '2', name: 'Item 2' })
+      modify(items => items.map(i => ({ ...i, name: `${i.name}!` })))
+    })
+
+    const [items] = result.current
+    expect(items).toEqual([
+      { id: '1', name: 'Item 1!' },
+      { id: '2', name: 'Item 2!' },
+    ])
+  })
+})

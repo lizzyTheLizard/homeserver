@@ -13,6 +13,8 @@ import type { Monthly, MonthlyInput, SharedTransaction } from '@/app/cash/_data/
 import { lastDay, startDate } from '@/app/cash/_helper/Period'
 import { nontransactional, transactional } from '@/app/shared/_external/db/access'
 import type { MonthlyPeriod } from '@/app/cash/_helper/MonthlyPeriod'
+import { suggestNeonAccounts as suggest } from './__helper/SuggestNeonAccounts'
+import type { NeonSuggestion } from './__helper/SuggestNeonAccounts'
 import { createTransactionsFromNeonInput } from './__helper/CreateNeonTransaction'
 import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
 import { logEvent } from '@/app/shared/_data/Event'
@@ -146,6 +148,15 @@ export async function addNeonTransactions(projectId: string, period: MonthlyPeri
         `Added ${transactions.length.toString()} Neon transactions for period ${period.year.toString()}-${period.month.toString().padStart(2, '0')}`,
       )
     }),
+  )
+}
+
+export async function suggestNeonAccounts(projectId: string, period: MonthlyPeriod): ActionResponse<NeonSuggestion[]> {
+  return await toResponse(
+    (async () => {
+      const user = await getAuthenticatedUserSession('cash')
+      return nontransactional(async c => suggest(c, user.email, projectId, period))
+    })(),
   )
 }
 
