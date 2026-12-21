@@ -8,14 +8,12 @@ interface Row {
   description?: string
 }
 
-/** Returns the rows changed by the suggestions; rows that already have an account are never touched. */
+/** Fills the rows that have no account yet with the suggestions; rows that already have an account are never touched. */
 export function applySuggestions<T extends Row>(rows: T[], suggestions: NeonSuggestion[]): T[] {
-  const result: T[] = []
-  for (const row of rows) {
-    if (row.accountId) continue
+  return rows.map(row => {
+    if (row.accountId) return row
     const suggestion = suggestions.find(s => s.order === row.order)
-    if (!suggestion) continue
-    result.push({ ...row, accountId: suggestion.accountId, comment: suggestion.comment ?? row.subject ?? row.description ?? '' })
-  }
-  return result
+    if (!suggestion) return row
+    return { ...row, accountId: suggestion.accountId, comment: suggestion.comment ?? row.subject ?? row.description ?? '' }
+  })
 }

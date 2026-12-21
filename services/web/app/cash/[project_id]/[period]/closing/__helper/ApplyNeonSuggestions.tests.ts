@@ -9,7 +9,11 @@ describe('applySuggestions', () => {
   ]
 
   test('fills unassigned rows with account and suggested comment', () => {
-    expect(applySuggestions(rows, [{ accountId: 'a1', comment: 'Coop Einkauf', order: 1 }])).toEqual([{ ...rows[0], accountId: 'a1', comment: 'Coop Einkauf' }])
+    expect(applySuggestions(rows, [{ accountId: 'a1', comment: 'Coop Einkauf', order: 1 }])).toEqual([
+      { ...rows[0], accountId: 'a1', comment: 'Coop Einkauf' },
+      rows[1],
+      rows[2],
+    ])
   })
 
   test('falls back to subject, then description as comment', () => {
@@ -17,10 +21,10 @@ describe('applySuggestions', () => {
       { accountId: 'a1', order: 1 },
       { accountId: 'a2', order: 3 },
     ])
-    expect(result.map(r => r.comment)).toEqual(['Einkauf', 'Other'])
+    expect(result.map(r => r.comment)).toEqual(['Einkauf', 'mine', 'Other'])
   })
 
   test('keeps manual assignments and ignores rows without suggestion', () => {
-    expect(applySuggestions(rows, [{ accountId: 'a1', order: 2 }])).toEqual([])
+    expect(applySuggestions(rows, [{ accountId: 'a1', order: 2 }])).toEqual(rows)
   })
 })

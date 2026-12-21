@@ -27,10 +27,9 @@ export interface MonthlyNeonProps {
 export function MonthlyNeon({ monthly, period, accounts, project_id }: MonthlyNeonProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | undefined>(undefined)
-  const [transactions, addTransaction] = useListState(monthly.neon_transactions.map(toNeonTransactionInEdit))
+  const [transactions, addTransaction, , modifyTransactions] = useListState(monthly.neon_transactions.map(toNeonTransactionInEdit))
   const [suggesting, setSuggesting] = useState(true)
   const [suggestError, setSuggestError] = useState<string | undefined>(undefined)
-  const latestTransactions = useRef(transactions)
   const suggestionsRequested = useRef(false)
   const router = useRouter()
   const valid = transactions.every(t => t.accountId === undefined || t.comment !== undefined)
@@ -112,15 +111,11 @@ export function MonthlyNeon({ monthly, period, accounts, project_id }: MonthlyNe
   }, [transactions])
 
   useEffect(() => {
-    latestTransactions.current = transactions
-  }, [transactions])
-
-  useEffect(() => {
     if (suggestionsRequested.current) return
     suggestionsRequested.current = true
     suggestNeonAccounts(project_id, period)
       .then(r => {
-        if (r.success) applySuggestions(latestTransactions.current, r.data).forEach(addTransaction)
+        if (r.success) modifyTransactions(rows => applySuggestions(rows, r.data))
         else setSuggestError(`Could not suggest accounts: ${r.error}`)
         setSuggesting(false)
       })
@@ -129,7 +124,7 @@ export function MonthlyNeon({ monthly, period, accounts, project_id }: MonthlyNe
         setSuggestError('Could not suggest accounts')
         setSuggesting(false)
       })
-  }, [project_id, period, addTransaction])
+  }, [project_id, period, modifyTransactions])
 
   useEffect(() => {
     const firstSelect = document.getElementsByClassName('accountInput')[0]
