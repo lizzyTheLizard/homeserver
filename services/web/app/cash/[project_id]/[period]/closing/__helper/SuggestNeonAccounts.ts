@@ -1,4 +1,10 @@
+import { findAllAccountsForProject } from '@/app/cash/_data/Account'
 import type { Account } from '@/app/cash/_data/Account'
+import { aiPort } from '@/app/cash/_external/AiPort'
+import { findForPeriod } from '@/app/cash/_data/Monthly'
+import { findNeonHistory } from '@/app/cash/_data/NeonHistory'
+import type { MonthlyPeriod } from '@/app/cash/_helper/MonthlyPeriod'
+import type { Queryable } from '@/app/shared/_external/db/access'
 import type { NeonHistoryRow } from '@/app/cash/_data/NeonHistory'
 import type { NeonTransaction } from '@/app/cash/_data/Monthly'
 import { z } from 'zod'
@@ -9,7 +15,17 @@ export interface NeonSuggestion {
   comment?: string
 }
 
-export const SYSTEM_PROMPT = `You assign bank transactions of a personal bookkeeping to accounts.
+export async function suggestNeonAccounts(c: Queryable, owner: string, projectId: string, period: MonthlyPeriod): Promise<NeonSuggestion[]> {
+  const monthly = await findForPeriod(c, owner, projectId, period)
+  if (monthly?.state !== 'NEON') throw new Error('Monthly closing not found or not in NEON state')
+  if (monthly.neon_transactions.length === 0) return []
+  const accounts = await findAllAccountsForProject(c, owner, projectId)
+  const history = await findNeonHistory(c, owner, projectId, period)
+  const content = await aiPort(SYSTEM_PROMPT, buildPromptInput(accounts, history, monthly.neon_transactions))
+  return parseSuggestions(content, accounts, monthly.neon_transactions)
+}
+
+const SYSTEM_PROMPT = `You assign bank transactions of a personal bookkeeping to accounts.
 You get a JSON object with:
 - accounts: the available accounts (id, name, type).
 - history: how transactions of the last months were assigned (date, amount, description, subject, accountId, comment).

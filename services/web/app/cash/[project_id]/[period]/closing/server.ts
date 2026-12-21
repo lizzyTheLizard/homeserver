@@ -13,11 +13,9 @@ import type { Monthly, MonthlyInput, SharedTransaction } from '@/app/cash/_data/
 import { lastDay, startDate } from '@/app/cash/_helper/Period'
 import { nontransactional, transactional } from '@/app/shared/_external/db/access'
 import type { MonthlyPeriod } from '@/app/cash/_helper/MonthlyPeriod'
-import { SYSTEM_PROMPT, buildPromptInput, parseSuggestions } from './__helper/SuggestNeonAccounts'
+import { suggestNeonAccounts as suggest } from './__helper/SuggestNeonAccounts'
 import type { NeonSuggestion } from './__helper/SuggestNeonAccounts'
-import { completeJson } from '@/app/cash/_external/AiPort'
 import { createTransactionsFromNeonInput } from './__helper/CreateNeonTransaction'
-import { findNeonHistory } from '@/app/cash/_data/NeonHistory'
 import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
 import { logEvent } from '@/app/shared/_data/Event'
 import { validateObject } from '@/app/shared/_helper/validation'
@@ -157,18 +155,7 @@ export async function suggestNeonAccounts(projectId: string, period: MonthlyPeri
   return await toResponse(
     (async () => {
       const user = await getAuthenticatedUserSession('cash')
-      const { monthly, accounts, history } = await nontransactional(async c => {
-        const found = await findForPeriod(c, user.email, projectId, period)
-        if (found?.state !== 'NEON') throw new Error('Monthly closing not found or not in NEON state')
-        return {
-          accounts: await findAllAccountsForProject(c, user.email, projectId),
-          history: await findNeonHistory(c, user.email, projectId, period),
-          monthly: found,
-        }
-      })
-      if (monthly.neon_transactions.length === 0) return []
-      const content = await completeJson(SYSTEM_PROMPT, buildPromptInput(accounts, history, monthly.neon_transactions))
-      return parseSuggestions(content, accounts, monthly.neon_transactions)
+      return nontransactional(async c => suggest(c, user.email, projectId, period))
     })(),
   )
 }

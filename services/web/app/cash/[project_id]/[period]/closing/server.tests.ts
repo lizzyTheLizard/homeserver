@@ -11,7 +11,7 @@ import type { NeonTransactionInput } from './server'
 import { describe, expect, test, vi } from 'vitest'
 import type { MonthlyPeriod } from '@/app/cash/_helper/MonthlyPeriod'
 import type { UserSession } from '@/app/shared/auth/session'
-import { completeJson } from '@/app/cash/_external/AiPort'
+import { aiPort } from '@/app/cash/_external/AiPort'
 import { createOrModifyProject } from '@/app/cash/_data/Project'
 import { findAllTransactions } from '@/app/cash/_data/Transaction'
 import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
@@ -27,7 +27,7 @@ vi.mock('@/app/shared/auth/auth', async () => {
   }
 })
 
-vi.mock('@/app/cash/_external/AiPort', () => ({ completeJson: vi.fn() }))
+vi.mock('@/app/cash/_external/AiPort', () => ({ aiPort: vi.fn() }))
 
 describe('initialize', () => {
   test('Creates monthly closing successfully', async ({ task }) => {
@@ -1586,7 +1586,7 @@ describe('suggestNeonAccounts', () => {
       'NEON',
     )
     await transactional(async tx => createMonthlyClosing(tx, task.id, current))
-    vi.mocked(completeJson).mockResolvedValue(
+    vi.mocked(aiPort).mockResolvedValue(
       JSON.stringify({
         suggestions: [
           { accountId: groceries.id, comment: 'Coop', confidence: 'high', order: 1 },
@@ -1597,7 +1597,7 @@ describe('suggestNeonAccounts', () => {
 
     const response = await suggestNeonAccounts(project.id, period)
     expect(response).toEqual({ data: [{ accountId: groceries.id, comment: 'Coop', order: 1 }], success: true })
-    const prompt = JSON.parse(vi.mocked(completeJson).mock.calls.at(-1)?.[1] ?? '{}') as { rows: unknown[]; accounts: unknown[] }
+    const prompt = JSON.parse(vi.mocked(aiPort).mock.calls.at(-1)?.[1] ?? '{}') as { rows: unknown[]; accounts: unknown[] }
     expect(prompt.rows).toHaveLength(2)
     expect(prompt.accounts).toHaveLength(4)
   })
@@ -1618,11 +1618,11 @@ describe('suggestNeonAccounts', () => {
       await modifyMonthlyClosing(tx, task.id, m)
       await createMonthlyClosing(tx, task.id, monthly(period, [{ amount: -12, date: '2024-02-03', description: 'Coop', order: 1 }], 'NEON'))
     })
-    vi.mocked(completeJson).mockResolvedValue('{"suggestions":[]}')
+    vi.mocked(aiPort).mockResolvedValue('{"suggestions":[]}')
 
     const response = await suggestNeonAccounts(project.id, period)
     expect(response).toEqual({ data: [], success: true })
-    const prompt = JSON.parse(vi.mocked(completeJson).mock.calls.at(-1)?.[1] ?? '{}') as { history: unknown[] }
+    const prompt = JSON.parse(vi.mocked(aiPort).mock.calls.at(-1)?.[1] ?? '{}') as { history: unknown[] }
     expect(prompt.history).toEqual([expect.objectContaining({ accountId: groceries.id, comment: 'Coop Einkauf', description: 'Coop' })])
     expect(neon.id).toBeDefined()
   })
@@ -1637,7 +1637,7 @@ describe('suggestNeonAccounts', () => {
   test('Reports an error when the LLM fails', async ({ task }) => {
     const { monthly, period, project } = await setup(task)
     await transactional(async tx => createMonthlyClosing(tx, task.id, monthly(period, [{ amount: -1, date: '2024-02-03', order: 1 }], 'NEON')))
-    vi.mocked(completeJson).mockRejectedValue(new Error('LLM down'))
+    vi.mocked(aiPort).mockRejectedValue(new Error('LLM down'))
     const response = await suggestNeonAccounts(project.id, period)
     expect(response).toEqual({ error: 'LLM down', success: false })
   })
@@ -1645,7 +1645,7 @@ describe('suggestNeonAccounts', () => {
   test('Reports an error when the LLM answer is unusable', async ({ task }) => {
     const { monthly, period, project } = await setup(task)
     await transactional(async tx => createMonthlyClosing(tx, task.id, monthly(period, [{ amount: -1, date: '2024-02-03', order: 1 }], 'NEON')))
-    vi.mocked(completeJson).mockResolvedValue('garbage')
+    vi.mocked(aiPort).mockResolvedValue('garbage')
     const response = await suggestNeonAccounts(project.id, period)
     expect(response.success).toBe(false)
   })

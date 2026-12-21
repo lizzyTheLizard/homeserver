@@ -7,7 +7,7 @@ const GROQ_MODEL = 'openai/gpt-oss-120b'
 const groqOptions = { parallelToolCalls: false, reasoningEffort: 'low', reasoningFormat: 'hidden' } satisfies GroqLanguageModelChatOptions
 
 /** Sends a system prompt and a user message to the model and returns its JSON answer as text. */
-export async function completeJson(system: string, user: string): Promise<string> {
+export async function aiPort(system: string, user: string): Promise<string> {
   const model = createGroq({ apiKey: config.AI.API_KEY })(GROQ_MODEL)
   const result = await generateText({
     messages: [

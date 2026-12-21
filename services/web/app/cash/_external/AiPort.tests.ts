@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { completeJson } from './AiPort'
+import { aiPort } from './AiPort'
 import { generateText } from 'ai'
 
 vi.mock('ai', async () => {
@@ -7,14 +7,14 @@ vi.mock('ai', async () => {
   return { ...actual, generateText: vi.fn() }
 })
 
-describe('completeJson', () => {
+describe('aiPort', () => {
   beforeEach(() => {
     vi.mocked(generateText).mockReset()
   })
 
   test('sends system and user message with temperature 0 and returns the text', async () => {
     vi.mocked(generateText).mockResolvedValue({ text: '{"suggestions":[]}' } as Awaited<ReturnType<typeof generateText>>)
-    const result = await completeJson('system', 'user')
+    const result = await aiPort('system', 'user')
     expect(result).toBe('{"suggestions":[]}')
     const args = vi.mocked(generateText).mock.calls[0][0] as { messages: { role: string; content: string }[]; temperature: number }
     expect(args.temperature).toBe(0)
@@ -26,6 +26,6 @@ describe('completeJson', () => {
 
   test('propagates model errors', async () => {
     vi.mocked(generateText).mockRejectedValue(new Error('boom'))
-    await expect(completeJson('s', 'u')).rejects.toThrow('boom')
+    await expect(aiPort('s', 'u')).rejects.toThrow('boom')
   })
 })
