@@ -2,8 +2,6 @@ import Link from 'next/link'
 import { requireAdmin } from '@/lib/session'
 import { listAccounts } from '@/lib/store'
 import { getDb } from '@/lib/db'
-import { ResetPasswordForm } from '../../components'
-import { resetPassword } from '../actions'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,16 +25,20 @@ export default async function AccountsPage() {
               <li key={account.id}>
                 <div className="participant">
                   <strong>{account.name}</strong>
-                  <span className="muted small">{account.groups.length > 0 ? account.groups.join(', ') : 'Keiner Gruppe zugeordnet'}</span>
-                  <ResetPasswordForm name={account.name} action={resetPassword.bind(null, account.id)} />
+                  <span className="muted small">
+                    {account.legacy ? 'Altes Konto (ohne Anmeldung) · ' : ''}
+                    {account.email ? `${account.email} · ` : ''}
+                    {account.groups.length > 0 ? account.groups.join(', ') : 'Keiner Gruppe zugeordnet'}
+                  </span>
                 </div>
               </li>
             ))}
           </ul>
         )}
-        {accounts.length > 0 && (
+        {accounts.some(account => account.legacy) && (
           <p className="muted small">
-            „Passwort zurücksetzen“ gilt für alle Gruppen der Person. Bei der nächsten Anmeldung muss sie ein eigenes Passwort wählen.
+            Alte Konten stammen aus der Zeit vor der zentralen Anmeldung. Man kann sich nicht mehr darin anmelden; wer teilnehmen will, meldet sich neu an und
+            wird über den Einladungslink erneut zur Gruppe hinzugefügt.
           </p>
         )}
       </section>

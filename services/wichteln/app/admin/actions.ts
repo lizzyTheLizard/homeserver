@@ -20,12 +20,6 @@ export async function createGroup(_prev: FormState, formData: FormData): Promise
   return redirect(`/admin/${result.value.id}`)
 }
 
-export async function resetPassword(accountId: string): Promise<FormState> {
-  await requireAdmin()
-  const result = await withTransaction(async db => store.resetPassword(db, accountId))
-  return result.ok ? { ok: result.value } : { error: result.error }
-}
-
 /** Assigns the account as owner of the group; an empty account clears the owner. */
 export async function setOwner(groupId: string, _prev: FormState, formData: FormData): Promise<FormState> {
   await requireAdmin()

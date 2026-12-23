@@ -1,17 +1,16 @@
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { listAccountGroups, listOwnedGroups } from '@/lib/store'
 import type { Account } from '@/lib/store'
 import { getDb } from '@/lib/db'
-import { changePasswordPath } from '@/lib/continuePath'
+import { getConfig } from '@/lib/config'
 import { logout } from './actions'
 import { ButtonLink } from './ButtonLink'
 import { CreateGroupForm } from './components'
 import { createOwnedGroup } from './verwaltung/actions'
 
 export async function GroupOverview({ account }: { account: Account }): Promise<ReactNode> {
-  if (account.mustChangePassword) redirect(changePasswordPath('/'))
+  const accountUrl = new URL(getConfig().oidcIssuer).origin
   const db = await getDb()
   const groups = await listAccountGroups(db, account.id)
   const owned = await listOwnedGroups(db, account.id)
@@ -21,7 +20,7 @@ export async function GroupOverview({ account }: { account: Account }): Promise<
       <div className="row">
         <h1>Hallo {account.name}!</h1>
         <div className="actions">
-          <ButtonLink href="/passwort">Passwort ändern</ButtonLink>
+          <ButtonLink href={accountUrl}>Konto verwalten</ButtonLink>
           <form action={logout}>
             <button type="submit" className="secondary">
               Abmelden

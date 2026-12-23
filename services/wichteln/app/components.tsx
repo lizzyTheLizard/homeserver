@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useSyncExternalStore } from 'react'
 import { useFormStatus } from 'react-dom'
-import { changePassword, groupLogin, login, register, saveWish, selectWish } from './actions'
+import { saveWish, selectWish } from './actions'
 import type { FormState } from './actions'
 
 function Message({ state }: { state: FormState }) {
@@ -35,96 +35,6 @@ export function SubmitButton({
     >
       {pending ? 'Bitte warten…' : children}
     </button>
-  )
-}
-
-export function LoginForm() {
-  const [state, action] = useActionState(login, undefined)
-  return (
-    <form action={action} className="stack">
-      <div>
-        <label htmlFor="username">Name</label>
-        <input id="username" name="username" autoComplete="username" autoCapitalize="none" required />
-      </div>
-      <div>
-        <label htmlFor="password">Passwort</label>
-        <input id="password" name="password" type="password" autoComplete="current-password" required />
-      </div>
-      <Message state={state} />
-      <SubmitButton className="full">Anmelden</SubmitButton>
-    </form>
-  )
-}
-
-export function GroupLoginForm({ token }: { token: string }) {
-  const [state, action] = useActionState(groupLogin, undefined)
-  return (
-    <form action={action} className="stack">
-      <input type="hidden" name="token" value={token} />
-      <div>
-        <label htmlFor="login-name">Name</label>
-        <input id="login-name" name="name" autoComplete="username" autoCapitalize="none" required />
-      </div>
-      <div>
-        <label htmlFor="login-password">Passwort</label>
-        <input id="login-password" name="password" type="password" autoComplete="current-password" required />
-      </div>
-      <Message state={state} />
-      <SubmitButton className="full">Anmelden</SubmitButton>
-    </form>
-  )
-}
-
-export function RegisterForm({ token }: { token: string }) {
-  const [state, action] = useActionState(register, undefined)
-  return (
-    <form action={action} className="stack">
-      <input type="hidden" name="token" value={token} />
-      <div>
-        <label htmlFor="register-name">Name</label>
-        <input id="register-name" name="name" autoComplete="username" maxLength={60} required />
-        <span className="muted small">Damit meldest du dich später an, in allen deinen Gruppen.</span>
-      </div>
-      <div>
-        <label htmlFor="register-password">Passwort</label>
-        <input id="register-password" name="password" type="password" autoComplete="new-password" minLength={8} maxLength={200} required />
-        <span className="muted small">Mindestens 8 Zeichen.</span>
-      </div>
-      <div>
-        <label htmlFor="register-password-confirmation">Passwort wiederholen</label>
-        <input
-          id="register-password-confirmation"
-          name="passwordConfirmation"
-          type="password"
-          autoComplete="new-password"
-          minLength={8}
-          maxLength={200}
-          required
-        />
-      </div>
-      <Message state={state} />
-      <SubmitButton className="full">Registrieren</SubmitButton>
-    </form>
-  )
-}
-
-export function ChangePasswordForm({ continueTo }: { continueTo: string }) {
-  const [state, action] = useActionState(changePassword, undefined)
-  return (
-    <form action={action} className="stack">
-      <input type="hidden" name="weiter" value={continueTo} />
-      <div>
-        <label htmlFor="new-password">Neues Passwort</label>
-        <input id="new-password" name="password" type="password" autoComplete="new-password" minLength={8} maxLength={200} required />
-        <span className="muted small">Mindestens 8 Zeichen.</span>
-      </div>
-      <div>
-        <label htmlFor="new-password-confirmation">Neues Passwort wiederholen</label>
-        <input id="new-password-confirmation" name="passwordConfirmation" type="password" autoComplete="new-password" minLength={8} maxLength={200} required />
-      </div>
-      <Message state={state} />
-      <SubmitButton className="full">Passwort speichern</SubmitButton>
-    </form>
   )
 }
 
@@ -175,26 +85,9 @@ export function CreateGroupForm({ action: createAction }: { action: (prev: FormS
         <label htmlFor="name">Gruppenname</label>
         <input id="name" name="name" placeholder="z. B. Team Weihnachten 2026" required />
       </div>
-      <p className="muted small">Danach erhältst du einen Einladungslink, über den sich die Teilnehmenden selbst registrieren.</p>
+      <p className="muted small">Danach erhältst du einen Einladungslink, über den sich die Teilnehmenden anmelden oder registrieren.</p>
       <Message state={state} />
       <SubmitButton className="full">Gruppe erstellen</SubmitButton>
-    </form>
-  )
-}
-
-export function ResetPasswordForm({ name, action: boundAction }: { name: string; action: (prev: FormState) => Promise<FormState> }) {
-  const [state, action] = useActionState(boundAction, undefined)
-  return (
-    <form action={action} className="reset-password">
-      <SubmitButton className="link" confirm={`Passwort von ${name} wirklich zurücksetzen? Es gilt für alle Gruppen von ${name}.`}>
-        Passwort zurücksetzen
-      </SubmitButton>
-      {state?.ok && (
-        <span className="small">
-          Neues Passwort: <code>{state.ok}</code>
-        </span>
-      )}
-      {state?.error && <span className="small error-text">{state.error}</span>}
     </form>
   )
 }

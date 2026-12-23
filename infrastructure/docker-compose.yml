@@ -11,16 +11,21 @@ services:
       - '8445:8445'
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/snippets:/etc/nginx/snippets:ro
       - ./certbot/www:/var/www/certbot:ro
       - ./certbot/conf:/etc/letsencrypt:ro
     depends_on:
       applicationprod:
         condition: service_healthy
-      caddy:
-        condition: service_healthy
       wichteln:
         condition: service_started
       auth:
+        condition: service_healthy
+      dozzle:
+        condition: service_started
+      pgwebprod:
+        condition: service_started
+      dev-machine:
         condition: service_started
     healthcheck:
       test: ['CMD', 'wget', '-q', '-Y', 'off', '-O', '/dev/null', 'http://127.0.0.1/health']
@@ -66,6 +71,10 @@ services:
       NODE_ENV: production
       HOSTNAME: 0.0.0.0
       APP_URL: https://www.gutschi.site
+      # OIDC client "web" of VoidAuth
+      CLIENT_ID: web
+      LOGIN_ISSUER: https://auth.gutschi.site/oidc
+      CLIENT_SECRET: ${WEB_OIDC_CLIENT_SECRET}
       DB_CONNECTION_STRING: postgres://homeserver:${PROD_DB_PASSWORD}@postgresprod:5432/homeserver?sslmode=disable
       WAHA_URL: http://waha:3000
     depends_on:
@@ -90,8 +99,10 @@ services:
       PORT: 3000
       DB_CONNECTION_STRING: postgres://homeserver:${PROD_DB_PASSWORD}@postgresprod:5432/homeserver?sslmode=disable
       SESSION_SECRET: ${WICHTELN_SESSION_SECRET}
-      ADMIN_USER: ${WICHTELN_ADMIN_USER}
-      ADMIN_PASSWORD: ${WICHTELN_ADMIN_PASSWORD}
+      APP_URL: https://wichteln.gutschi.site
+      OIDC_ISSUER: https://auth.gutschi.site/oidc
+      OIDC_CLIENT_ID: wichteln
+      OIDC_CLIENT_SECRET: ${WICHTELN_OIDC_CLIENT_SECRET}
     depends_on:
       postgresprod:
         condition: service_healthy
@@ -108,20 +119,81 @@ services:
       retries: 3
       start_period: 40s
 
-  auth:
-    container_name: Auth
-    image: casbin/casdoor:v4.38.0
-    restart: unless-stopped
+  # Prepares the schema and role of VoidAuth in the shared production database (idempotent)
+  auth-init:
+    container_name: Auth-Init
+    image: postgres:16.16-alpine3.24
+    restart: 'no'
     environment:
-      runmode: prod
-      origin: https://auth.gutschi.site
-      driverName: postgres
-      dataSourceName: user=homeserver password=${PROD_DB_PASSWORD} host=postgresprod port=5432 sslmode=disable dbname=homeserver
-      dbName: homeserver
-      tableNamePrefix: auth_
+      PGHOST: postgresprod
+      PGUSER: homeserver
+      PGPASSWORD: ${PROD_DB_PASSWORD}
+      PGDATABASE: homeserver
+      VOIDAUTH_DB_PASSWORD: ${VOIDAUTH_DB_PASSWORD}
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - |
+        psql -v ON_ERROR_STOP=1 -v pw="$$VOIDAUTH_DB_PASSWORD" <<'SQL'
+        SELECT format('CREATE ROLE voidauth LOGIN PASSWORD %L', :'pw') WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'voidauth') \gexec
+        SELECT format('ALTER ROLE voidauth PASSWORD %L', :'pw') \gexec
+        CREATE SCHEMA IF NOT EXISTS voidauth AUTHORIZATION voidauth;
+        ALTER ROLE voidauth SET search_path = voidauth;
+        SQL
     depends_on:
       postgresprod:
         condition: service_healthy
+
+  auth:
+    container_name: Auth
+    image: voidauth/voidauth:1.19.5
+    restart: unless-stopped
+    environment:
+      APP_URL: https://auth.gutschi.site
+      SESSION_DOMAIN: gutschi.site
+      DEFAULT_REDIRECT: https://www.gutschi.site
+      APP_TITLE: gutschi.site
+      STORAGE_KEY: ${VOIDAUTH_STORAGE_KEY}
+      # Only nginx (on the compose network) sets the forwarded headers
+      TRUSTED_PROXIES: uniquelocal
+      DB_HOST: postgresprod
+      DB_NAME: homeserver
+      DB_USER: voidauth
+      DB_PASSWORD: ${VOIDAUTH_DB_PASSWORD}
+      # Self-registration without approval; the e-mail address is verified by mail
+      SIGNUP: 'true'
+      SIGNUP_REQUIRES_APPROVAL: 'false'
+      EMAIL_VERIFICATION: 'true'
+      SMTP_HOST: smtp-relay.brevo.com
+      SMTP_PORT: 587
+      SMTP_FROM: ${MAIL_FROM}
+      SMTP_USER: ${VOIDAUTH_SMTP_USER}
+      SMTP_PASS: ${VOIDAUTH_SMTP_PASS}
+      # OIDC client "web": only members of the group "web"; one client for prod and dev
+      OIDC_web_CLIENT_DISPLAY_NAME: Homeserver
+      OIDC_web_CLIENT_SECRET: ${WEB_OIDC_CLIENT_SECRET}
+      OIDC_web_CLIENT_AUTH_METHOD: client_secret_post
+      OIDC_web_CLIENT_GROUPS: web
+      OIDC_web_CLIENT_REDIRECT_URLS: https://www.gutschi.site/shared/auth/callback, https://dev.gutschi.site/shared/auth/callback, http://localhost:3000/shared/auth/callback
+      OIDC_web_CLIENT_POST_LOGOUT_URLS: https://www.gutschi.site/shared/auth/out, https://dev.gutschi.site/shared/auth/out, http://localhost:3000/shared/auth/out
+      OIDC_web_CLIENT_SKIP_CONSENT: 'true'
+      # OIDC client "wichteln": every registered user
+      OIDC_wichteln_CLIENT_DISPLAY_NAME: Wichteln
+      OIDC_wichteln_CLIENT_SECRET: ${WICHTELN_OIDC_CLIENT_SECRET}
+      OIDC_wichteln_CLIENT_AUTH_METHOD: client_secret_post
+      OIDC_wichteln_CLIENT_REDIRECT_URLS: https://wichteln.gutschi.site/auth/callback, http://localhost:3001/auth/callback
+      OIDC_wichteln_CLIENT_POST_LOGOUT_URLS: https://wichteln.gutschi.site, http://localhost:3001
+      OIDC_wichteln_CLIENT_SKIP_CONSENT: 'true'
+    depends_on:
+      postgresprod:
+        condition: service_healthy
+      auth-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD', 'node', '-e', "require('http').get('http://127.0.0.1:3000/',function(r){process.exit(r.statusCode<500?0:1)}).on('error',function(){process.exit(1)})"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
 
   postgresprod:
     container_name: Database
@@ -183,30 +255,6 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
 
-  caddy:
-    container_name: Caddy
-    image: caddy:2.11.9-alpine
-    env_file:
-      - .env
-    volumes:
-      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
-    entrypoint: ['/bin/sh', '-c']
-    command:
-      - |
-        export ADMIN_PASSWORD_HASH=$$(caddy hash-password --plaintext "$$ADMIN_PASSWORD")
-        export DEV_PASSWORD_HASH=$$(caddy hash-password --plaintext "$$DEV_PASSWORD")
-        caddy run --config /etc/caddy/Caddyfile
-    depends_on:
-      - dozzle
-      - pgwebprod
-    restart: unless-stopped
-    healthcheck:
-      test: ['CMD', 'wget', '--no-verbose', '--tries=1', '--spider', 'http://localhost/health']
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-
   bind9:
     container_name: Bind9
     image: internetsystemsconsortium/bind9:9.21
@@ -245,8 +293,6 @@ services:
       GIT_USER_NAME: '${GIT_NAME}'
       GIT_USER_EMAIL: '${GIT_MAIL}'
       DEV_SSH_KEY_PUB: '${DEV_SSH_KEY_PUB}'
-      # basic-auth password of the opencode web server (user: opencode)
-      OPENCODE_SERVER_PASSWORD: '${DEV_PASSWORD}'
       DEV: 'true'
       # 1 skips the GitHub SSH check and repository clone (used by the pipeline start-up check)
       SKIP_GITHUB_BOOTSTRAP: '${SKIP_GITHUB_BOOTSTRAP:-0}'

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the backing services and shared runtime behaviour of the deployed applications: the production database shared by the web application, Wichteln and Casdoor, the schema migrations of the web application and Wichteln, Casdoor as the sign-in service and the Wichteln settings.
+Defines the backing services and shared runtime behaviour of the deployed applications: the production database shared by the web application, Wichteln and VoidAuth, the schema migrations of the web application and Wichteln, VoidAuth as the single sign-in service with its declared clients, self-registration and groups, and the Wichteln settings.
 
 ## Requirements
 

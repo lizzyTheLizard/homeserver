@@ -9,11 +9,10 @@ The whole stack is self-hosted on one home server: no cloud provider, no Terrafo
 | App (prod)      | `applicationprod` (`Application`)            | `homeserver-web`                                                |
 | Wichteln        | `wichteln` (`Wichteln`)                      | `homeserver-wichteln`                                           |
 | WhatsApp (WAHA) | `waha` (`WAHA`), dev: `wahadev` (`DEV-WAHA`) | `devlikeapro/waha:latest-2026.10.1` (upstream, not built by us) |
-| Auth (Casdoor)  | `auth` (`Auth`)                              | `casbin/casdoor:v4.33.0`                                        |
+| Auth (VoidAuth) | `auth` (`Auth`), setup: `auth-init`          | `voidauth/voidauth:1.19.5`, `postgres:16.16-alpine3.24`         |
 | Prod database   | `postgresprod` (`Database`)                  | `postgres:16.16-alpine3.24`                                     |
 | Dev database    | `postgresdev` (`DEV-Database`)               | `postgres:16.16-alpine3.24`                                     |
 | Front TLS proxy | `nginx` (`Nginx`)                            | `nginx:1.31.9-alpine3.24`                                       |
-| Auth proxy      | `caddy` (`Caddy`)                            | `caddy:2.11.9-alpine`                                           |
 | DNS             | `bind9` (`Bind9`)                            | `internetsystemsconsortium/bind9:9.21`                          |
 | TLS issuance    | `certbot` (`Certbot`)                        | `certbot/certbot:v5.10.0`                                       |
 | Backups         | `backup` (`Backup`)                          | `homeserver-backup`                                             |
@@ -23,21 +22,21 @@ The whole stack is self-hosted on one home server: no cloud provider, no Terrafo
 
 ## How it is reached
 
-`bind9` is the authoritative DNS for `gutschi.site`: `www`, `dev`, `logs`, `wichteln` and `auth` resolve to the home server (the zone template `bind9/db.gutschi.site` gets `HOST_IP` at start). `nginx` terminates TLS with Let's Encrypt certificates that `certbot` issues and renews into `./certbot/conf`, and routes to the backends. Where a login is needed the request goes through `caddy`, which does the basic auth.
+`bind9` is the authoritative DNS for `gutschi.site`: `www`, `dev`, `logs`, `wichteln` and `auth` resolve to the home server (the zone template `bind9/db.gutschi.site` gets `HOST_IP` at start). `nginx` terminates TLS with Let's Encrypt certificates that `certbot` issues and renews into `./certbot/conf`, and routes to the backends. Where a login is needed nginx asks `auth` (VoidAuth ProxyAuth, `auth_request`) before it forwards the request; access is decided by the user's group.
 
-| Public URL / port           | Login          | Backend                      | Purpose                |
-| --------------------------- | -------------- | ---------------------------- | ---------------------- |
-| `www.gutschi.site:443`      | none           | `applicationprod:3000`       | The application        |
-| `wichteln.gutschi.site:443` | none           | `wichteln:3000`              | Wichteln               |
-| `auth.gutschi.site:443`     | none           | `auth:8000`                  | Casdoor (login/SSO)    |
-| `dev.gutschi.site:443`      | none           | `dev-machine:3000`           | Development app (when running) |
-| `dev.gutschi.site:8443`     | dev            | `caddy` → `dev-machine:8080` | VS Code (code-server)  |
-| `dev.gutschi.site:8444`     | opencode's own | `dev-machine:4096`           | opencode               |
-| `dev.gutschi.site:8445`     | dev            | `caddy` → `dev-machine:6006` | Storybook              |
-| `logs.gutschi.site:443`     | admin          | `caddy` → `dozzle:8080`      | Container logs         |
-| `www.gutschi.site:8443`     | admin          | `caddy` → `pgwebprod:8081`   | Prod DB web UI         |
+| Public URL / port           | Login                    | Backend                  | Purpose                        |
+| --------------------------- | ------------------------ | ------------------------ | ------------------------------ |
+| `www.gutschi.site:443`      | VoidAuth group `web`     | `applicationprod:3000`   | The application (OIDC login)   |
+| `wichteln.gutschi.site:443` | VoidAuth (any user)      | `wichteln:3000`          | Wichteln (OIDC login)          |
+| `auth.gutschi.site:443`     | -                        | `auth:3000`              | VoidAuth (login/SSO)           |
+| `dev.gutschi.site:443`      | none                     | `dev-machine:3000`       | Development app (when running) |
+| `dev.gutschi.site:8443`     | group `dev`              | `dev-machine:8080`       | VS Code (code-server)          |
+| `dev.gutschi.site:8444`     | group `dev`              | `dev-machine:4096`       | opencode                       |
+| `dev.gutschi.site:8445`     | group `dev`              | `dev-machine:6006`       | Storybook                      |
+| `logs.gutschi.site:443`     | group `admin`            | `dozzle:8080`            | Container logs                 |
+| `www.gutschi.site:8443`     | group `admin`            | `pgwebprod:8081`         | Prod DB web UI                 |
 
-WAHA is reachable only inside the compose network: the web application calls it with `WAHA_API_KEY`, its dashboard is disabled and nginx has no route to it. In development Wichteln is not a container; `pnpm dev` starts it as a local process in `dev-machine`, and WhatsApp runs in `wahadev`. Casdoor and Wichteln use the production database too, with `auth_*` and `wichteln_*` tables.
+WAHA is reachable only inside the compose network: the web application calls it with `WAHA_API_KEY`, its dashboard is disabled and nginx has no route to it. In development Wichteln is not a container; `pnpm dev` starts it as a local process in `dev-machine`, and WhatsApp runs in `wahadev`. VoidAuth and Wichteln use the production database too: VoidAuth in its own schema `voidauth`, Wichteln with `wichteln_*` tables.
 
 ## Persistent state
 
@@ -50,7 +49,7 @@ WAHA is reachable only inside the compose network: the web application calls it 
 | `./certbot/conf`, `./certbot/www`    | host directories            | Certificates and ACME challenge files                               |
 | `./backup`                           | host directory              | Nightly dumps, kept `RETENTION_DAYS` (31) days                      |
 | `./.env`                             | read by compose             | All secrets, see `env.example`                                      |
-| `./nginx`, `./caddy`, `./bind9`      | host directories, read-only | Configuration                                                       |
+| `./nginx`, `./bind9`                 | host directories, read-only | Configuration                                                       |
 
 Volumes survive `docker compose down` and `up`; only `down -v` or `docker volume rm` remove them.
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how the stack is published: nginx as the TLS entrypoint and router for the public hostnames and ports, the auth proxy with basic auth in front of internal tools, the automatic certificate renewal, and the authoritative DNS zone served by a name server.
+Defines how the stack is published: nginx as the TLS entrypoint and router for the public hostnames and ports, VoidAuth group checks in front of the internal tools, the automatic certificate renewal, and the authoritative DNS zone served by a name server.
 
 ## Requirements
 
