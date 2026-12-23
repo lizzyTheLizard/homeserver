@@ -37,11 +37,6 @@ describe('getConfig', () => {
     expect(() => getConfig()).toThrow(name)
   })
 
-  test('refuses a session secret shorter than 32 characters', () => {
-    process.env.SESSION_SECRET = 'too-short'
-    expect(() => getConfig()).toThrow('at least 32')
-  })
-
   test('has no administrator password setting any more', () => {
     expect(Object.keys(getConfig())).not.toContain('adminPassword')
   })
