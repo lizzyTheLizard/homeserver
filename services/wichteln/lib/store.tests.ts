@@ -5,8 +5,6 @@ import type { Queryable } from './db'
 import { applyMigrations } from './migrate'
 import * as store from './store'
 import { selectableWishOwners } from './matching'
-import { hashPassword } from './password'
-import { NAME_TAKEN } from './registration'
 
 function pgliteQueryable(db: PGlite): Queryable {
   return {
@@ -42,10 +40,15 @@ describe('store', () => {
     return group
   }
 
-  async function register(groupId: string, name: string, password = `${name}-password`) {
-    const result = await store.registerAccount(queryable, groupId, name, await hashPassword(password))
-    if (!result.ok) throw new Error(result.error)
-    return result.value
+  async function register(groupId: string, name: string) {
+    const account = await signIn(name)
+    const joined = await store.joinGroup(queryable, groupId, account.id)
+    if (!joined.ok) throw new Error(joined.error)
+    return account
+  }
+
+  function signIn(name: string, subject = `sub-${name.toLowerCase()}`) {
+    return store.upsertAccount(queryable, { email: `${name.toLowerCase()}@example.com`, name, subject })
   }
 
   async function participant(groupId: string, accountId: string) {
@@ -93,18 +96,41 @@ describe('store', () => {
     expect(await store.getGroupByInviteToken(queryable, '')).toBeNull()
   })
 
-  test('registers accounts with names unique across all groups, ignoring case', async () => {
-    const group = await createTestGroup(['Anna'])
-    const other = await createTestGroup([])
+  test('creates an account at the first sign-in and takes over a changed username and e-mail', async () => {
+    const first = await store.upsertAccount(queryable, { email: 'anna@example.com', name: 'Anna', subject: 's1' })
+    expect(first).toMatchObject({ email: 'anna@example.com', legacy: false, name: 'Anna' })
 
-    const sameGroup = await store.registerAccount(queryable, group.id, 'ANNA', await hashPassword('whatever1'))
-    expect(sameGroup).toEqual({ error: NAME_TAKEN, ok: false })
-    const otherGroup = await store.registerAccount(queryable, other.id, 'anna', await hashPassword('whatever1'))
-    expect(otherGroup).toEqual({ error: NAME_TAKEN, ok: false })
-
-    expect((await store.getGroup(queryable, group.id))?.users).toHaveLength(1)
-    expect((await store.getGroup(queryable, other.id))?.users).toHaveLength(0)
+    const again = await store.upsertAccount(queryable, { email: 'anna@new.example.com', name: 'Annika', subject: 's1' })
+    expect(again.id).toBe(first.id)
+    expect(await store.getAccount(queryable, first.id)).toMatchObject({ email: 'anna@new.example.com', name: 'Annika' })
     expect(await queryable.query('SELECT id FROM wichteln_accounts')).toHaveLength(1)
+  })
+
+  test('keeps the groups of an account whose username changed', async () => {
+    const group = await createTestGroup([])
+    const anna = await register(group.id, 'Anna')
+    await store.upsertAccount(queryable, { email: 'anna@example.com', name: 'Annika', subject: 'sub-anna' })
+
+    expect((await participant(group.id, anna.id)).name).toBe('Annika')
+  })
+
+  test('gives a second user with the same username a suffixed name instead of failing', async () => {
+    await store.upsertAccount(queryable, { email: 'a@example.com', name: 'Anna', subject: 'subject-one' })
+    const other = await store.upsertAccount(queryable, { email: 'b@example.com', name: 'ANNA', subject: 'subject-two' })
+
+    expect(other.name).toBe('ANNA (subjec)')
+    expect(await queryable.query('SELECT id FROM wichteln_accounts')).toHaveLength(2)
+  })
+
+  test('does not sign a user in to a legacy account with the same name', async () => {
+    await queryable.query("INSERT INTO wichteln_accounts (id, name, legacy) VALUES ($1, 'Anna', TRUE)", [randomUUID()])
+
+    const fresh = await signIn('Anna')
+
+    expect(fresh.legacy).toBe(false)
+    const accounts = await store.listAccounts(queryable)
+    expect(accounts.map(account => Number(account.legacy)).sort((a, b) => a - b)).toEqual([0, 1])
+    expect(accounts.find(account => account.legacy)?.groups).toEqual([])
   })
 
   test('lets one account take part in several groups with separate wishes', async () => {
@@ -144,16 +170,6 @@ describe('store', () => {
     expect((await store.joinGroup(queryable, group.id, anna.accountId)).ok).toBe(true)
   })
 
-  test('refuses registration once the selection phase has started', async () => {
-    const group = await createTestGroup(['Anna', 'Ben'])
-    await addWishes(group)
-    expect((await store.startSelection(queryable, group.id)).ok).toBe(true)
-
-    const late = await store.registerAccount(queryable, group.id, 'Dora', await hashPassword('whatever1'))
-    expect(late.ok).toBe(false)
-    expect(await queryable.query('SELECT id FROM wichteln_accounts WHERE name = $1', ['Dora'])).toEqual([])
-  })
-
   test('removes only the membership during the wish phase', async () => {
     const group = await createTestGroup()
     const other = await createTestGroup([])
@@ -165,7 +181,7 @@ describe('store', () => {
     const withoutDora = await store.getGroup(queryable, group.id)
     expect(withoutDora?.users.map(user => user.name)).not.toContain('Dora')
     expect(await store.findParticipant(queryable, other.id, dora.id)).not.toBeNull()
-    expect(await store.authenticateAccount(queryable, 'Dora', 'Dora-password')).not.toBeNull()
+    expect(await store.getAccount(queryable, dora.id)).not.toBeNull()
   })
 
   test('collects wishes and only then starts the selection phase', async () => {
@@ -220,60 +236,6 @@ describe('store', () => {
     expect(new Set(final.users.map(user => user.selectedWishOf)).size).toBe(final.users.length)
   })
 
-  test('authenticates an account by name and password, ignoring the name case', async () => {
-    await createTestGroup(['Anna', 'Ben'])
-
-    const found = await store.authenticateAccount(queryable, 'ANNA', 'Anna-password')
-    expect(found?.name).toBe('Anna')
-    expect(found?.mustChangePassword).toBe(false)
-    expect(await store.authenticateAccount(queryable, 'Anna', 'wrong')).toBeNull()
-    expect(await store.authenticateAccount(queryable, 'Nobody', 'Anna-password')).toBeNull()
-  })
-
-  test('stores only password hashes', async () => {
-    const group = await createTestGroup(['Anna', 'Ben'])
-    await register(group.id, 'Cara', 'same-password')
-    await register(group.id, 'Dora', 'same-password')
-
-    const rows = await queryable.query<{ name: string; password_hash: string }>('SELECT name, password_hash FROM wichteln_accounts')
-    const hashes = rows.map(row => row.password_hash)
-    expect(hashes.every(hash => hash.startsWith('scrypt$'))).toBe(true)
-    expect(hashes).not.toContain('same-password')
-    expect(new Set(hashes).size).toBe(rows.length)
-  })
-
-  test('resets the account password to a generated one and forces a change', async () => {
-    const group = await createTestGroup(['Anna', 'Ben'])
-    const anna = group.users.find(user => user.name === 'Anna')
-    if (!anna) throw new Error('Anna is missing')
-
-    const reset = await store.resetPassword(queryable, anna.accountId)
-    if (!reset.ok) throw new Error(reset.error)
-
-    expect(reset.value).toMatch(/^[a-zA-Z2-9]{10}$/)
-    expect(await store.authenticateAccount(queryable, 'Anna', 'Anna-password')).toBeNull()
-    expect((await store.authenticateAccount(queryable, 'Anna', reset.value))?.mustChangePassword).toBe(true)
-
-    const rows = await queryable.query<{ password_hash: string }>('SELECT password_hash FROM wichteln_accounts WHERE id = $1', [anna.accountId])
-    expect(rows[0]?.password_hash).not.toBe(reset.value)
-
-    expect(await store.resetPassword(queryable, randomUUID())).toEqual({ error: 'Konto nicht gefunden.', ok: false })
-  })
-
-  test('resets the password of an account that belongs to no group', async () => {
-    const group = await createTestGroup(['Anna', 'Ben'])
-    const anna = group.users.find(user => user.name === 'Anna')
-    if (!anna) throw new Error('Anna is missing')
-    await store.removeParticipant(queryable, group.id, anna.id)
-    expect(await store.listAccountGroups(queryable, anna.accountId)).toEqual([])
-
-    const reset = await store.resetPassword(queryable, anna.accountId)
-    if (!reset.ok) throw new Error(reset.error)
-
-    expect(await store.authenticateAccount(queryable, 'Anna', 'Anna-password')).toBeNull()
-    expect((await store.authenticateAccount(queryable, 'Anna', reset.value))?.mustChangePassword).toBe(true)
-  })
-
   test('lists every account with its groups, ordered by name ignoring case', async () => {
     const team = await createTestGroup(['ben', 'Anna'])
     const family = await store.createGroup(queryable, 'Familie')
@@ -286,25 +248,10 @@ describe('store', () => {
     await store.removeParticipant(queryable, family.value.id, (await participant(family.value.id, cara.id)).id)
 
     expect(await store.listAccounts(queryable)).toEqual([
-      { groups: ['Familie', 'Team'], id: anna.accountId, name: 'Anna' },
-      { groups: ['Team'], id: ben.accountId, name: 'ben' },
-      { groups: [], id: cara.id, name: 'Cara' },
+      { email: 'anna@example.com', groups: ['Familie', 'Team'], id: anna.accountId, legacy: false, name: 'Anna' },
+      { email: 'ben@example.com', groups: ['Team'], id: ben.accountId, legacy: false, name: 'ben' },
+      { email: 'cara@example.com', groups: [], id: cara.id, legacy: false, name: 'Cara' },
     ])
-  })
-
-  test('changes a password and ends a forced change', async () => {
-    const group = await createTestGroup(['Anna', 'Ben'])
-    const anna = group.users.find(user => user.name === 'Anna')
-    if (!anna) throw new Error('Anna is missing')
-    const reset = await store.resetPassword(queryable, anna.accountId)
-    if (!reset.ok) throw new Error(reset.error)
-
-    expect((await store.changePassword(queryable, anna.accountId, await hashPassword('new-password'))).ok).toBe(true)
-
-    expect(await store.authenticateAccount(queryable, 'Anna', reset.value)).toBeNull()
-    const signedIn = await store.authenticateAccount(queryable, 'Anna', 'new-password')
-    expect(signedIn?.mustChangePassword).toBe(false)
-    expect((await store.getAccount(queryable, anna.accountId))?.mustChangePassword).toBe(false)
   })
 
   test('deletes a group with its memberships but keeps the accounts', async () => {
@@ -317,7 +264,7 @@ describe('store', () => {
     expect(await store.getGroup(queryable, group.id)).toBeNull()
     expect(await store.listGroups(queryable)).toHaveLength(0)
     expect(await store.listAccountGroups(queryable, anna.accountId)).toEqual([])
-    expect(await store.authenticateAccount(queryable, 'Anna', 'Anna-password')).not.toBeNull()
+    expect(await store.getAccount(queryable, anna.accountId)).not.toBeNull()
   })
 
   test('creates a group without an owner by default', async () => {

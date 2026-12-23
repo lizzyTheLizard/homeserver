@@ -26,6 +26,6 @@ This folder holds the OpenSpec capabilities for Gutschi.site. This file records 
 5. **infrastructure** — everything that is not a service:
    - [infrastructure/pipeline](infrastructure/pipeline/spec.md) — the GitHub pipeline, publish, deploy and the pull-request guard.
    - [infrastructure/deployment](infrastructure/deployment/spec.md) — the docker-compose stack, images and volumes.
-   - [infrastructure/reverse-proxy](infrastructure/reverse-proxy/spec.md) — nginx, the auth proxy, the name server and TLS certificates.
-   - [infrastructure/app](infrastructure/app/spec.md) — the shared database, migrations, Casdoor and the Wichteln settings.
+   - [infrastructure/reverse-proxy](infrastructure/reverse-proxy/spec.md) — nginx, the VoidAuth-gated internal tools, the name server and TLS certificates.
+   - [infrastructure/app](infrastructure/app/spec.md) — the shared database, migrations, VoidAuth and the Wichteln settings.
    - [infrastructure/dev-process](infrastructure/dev-process/spec.md) — how changes are made, the spec categories, the commit and pull request format.

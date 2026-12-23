@@ -8,11 +8,11 @@ An anonymous Secret Santa app: participants register once and sign in with one a
 
 ### Requirement: Administrators sign in and manage all groups
 
-The app SHALL authenticate the administrator on the start page with the configured administrator name and administrative password and SHALL let the administrator create a group from a group name alone, copy a group's invite link, remove participants in the wish phase, start the selection phase and delete groups.
+The app SHALL treat a signed-in user who is a member of the group `wichteln-admin` as administrator and SHALL let the administrator create a group from a group name alone, copy a group's invite link, remove participants in the wish phase, start the selection phase and delete groups.
 
 #### Scenario: Administrator signs in
 
-- **WHEN** the administrator submits the configured administrator name and password on the start page
+- **WHEN** a member of the group `wichteln-admin` signs in
 - **THEN** the app opens the administrator area and keeps the administrator signed in
 
 #### Scenario: Group is created with an invite link
@@ -40,83 +40,10 @@ The app SHALL authenticate the administrator on the start page with the configur
 - **WHEN** the administrator deletes a group
 - **THEN** the group, its memberships, their wishes and their selections are removed, its invite link stops working, and the participants' accounts and other groups stay unchanged
 
-### Requirement: Administrators reset the password of any account
+#### Scenario: A user outside the group is no administrator
 
-The app SHALL show the administrator a list of every account and SHALL let the administrator reset the password of any listed account there. A generated password is shown only once, right after the reset.
-
-#### Scenario: Account list shows all accounts
-
-- **WHEN** the administrator opens the account list
-- **THEN** the app lists every account by name, ordered by name ignoring case, together with the names of the groups the account belongs to, and shows no wish text
-
-#### Scenario: Account without a group is listed
-
-- **WHEN** an account belongs to no group, because it was removed from all its groups or its groups were deleted
-- **THEN** the account still appears in the account list, marked as belonging to no group
-
-#### Scenario: Password is reset from the account list
-
-- **WHEN** the administrator resets an account's password from the account list
-- **THEN** the app replaces the account's password with a newly generated one, shows the new password to the administrator once, marks the account as having to change its password, and the previous password no longer signs in to any group
-
-#### Scenario: Reset password is shown only once
-
-- **WHEN** the administrator reloads the account list after a password reset
-- **THEN** the generated password is no longer shown
-
-#### Scenario: Account list is reachable from the administrator area
-
-- **WHEN** the administrator opens the administrator area
-- **THEN** the app offers a link to the account list
-
-#### Scenario: Account list is only for the administrator
-
-- **WHEN** a visitor who is not signed in as administrator opens the account list or triggers a reset from it
-- **THEN** the app shows no account data and resets no password
-
-### Requirement: Participants sign in with one account and reach only their own groups
-
-The app SHALL authenticate a participant by account name (ignoring case) and password, both on the start page and on any group's invite page, and SHALL issue a signed session cookie for the account that ends on logout or after 60 days. The session SHALL give access only to groups the account is a member of.
-
-#### Scenario: Sign-in on the start page
-
-- **WHEN** a visitor submits on the start page a name and password that match an account
-- **THEN** the app signs them in and opens their group overview
-
-#### Scenario: Sign-in on an invite page
-
-- **WHEN** a visitor submits on a group's invite page a name and password that match an account
-- **THEN** the app signs them in and continues as described for joining through the invite link
-
-#### Scenario: Name is matched ignoring case
-
-- **WHEN** a visitor signs in with the name of an account in a different letter case and the correct password
-- **THEN** the app signs them in to that account
-
-#### Scenario: Invalid credentials
-
-- **WHEN** a visitor submits a name or password that matches neither an account nor the administrator name and administrative password
-- **THEN** the app reports a failed sign-in and issues no session
-
-#### Scenario: Altered session cookie
-
-- **WHEN** a request carries a session cookie that was changed or not signed with the app's session secret
-- **THEN** the app treats the visitor as signed out
-
-#### Scenario: Logout ends the session
-
-- **WHEN** a signed-in participant or the administrator logs out
-- **THEN** the session cookie is removed and the start page asks for a sign-in again
-
-#### Scenario: Group outside the account is not reachable
-
-- **WHEN** a signed-in participant opens the page of a group their account is not a member of
-- **THEN** the app shows no data of that group and returns them to their group overview
-
-#### Scenario: Removed participant loses access to that group only
-
-- **WHEN** a signed-in participant has been removed from a group
-- **THEN** the app no longer opens that group for them, and their other groups stay reachable
+- **WHEN** a signed-in user who is not in the group `wichteln-admin` opens the administrator area
+- **THEN** the app shows no administrator data and sends them to the start page
 
 ### Requirement: The start page shows the participant's groups
 
@@ -147,60 +74,6 @@ After sign-in the start page SHALL show the group overview: the groups the parti
 - **WHEN** a signed-in participant opens the start page
 - **THEN** the app shows the form to create a group
 
-### Requirement: An invite link adds an account to its group
-
-The app SHALL add a signed-in account that opens a group's invite link, or signs in on its invite page, to that group during the wish phase and open the group page. An account that is already a member SHALL go straight to the group page. The app SHALL also let a visitor of the invite link register an account with a name and a self-chosen password during the wish phase, SHALL add that account to the group, sign them in and open the group page.
-
-#### Scenario: Already a member
-
-- **WHEN** a signed-in participant opens the invite link of a group they belong to
-- **THEN** the app opens that group's page
-
-#### Scenario: Joining during the wish phase
-
-- **WHEN** a signed-in participant who is not a member opens a group's invite link, or signs in on its invite page, while the group is in the wish phase
-- **THEN** the app adds the account to the group as a participant without a wish and opens the group page
-
-#### Scenario: Joining after selection started
-
-- **WHEN** a signed-in participant who is not a member opens a group's invite link, or signs in on its invite page, after the selection phase has started
-- **THEN** the app does not add them, tells them that joining is no longer possible, and offers a link to their group overview
-
-#### Scenario: Invite page offers sign-in and registration
-
-- **WHEN** a visitor who is not signed in opens a valid invite link
-- **THEN** the app shows the group name and offers to sign in with an existing account or to register a new one
-
-#### Scenario: Unknown invite link
-
-- **WHEN** a visitor opens an invite link that matches no group
-- **THEN** the app shows a not-found page and offers neither sign-in nor registration
-
-#### Scenario: Successful registration
-
-- **WHEN** a visitor registers on a group's invite page with a name no account uses yet and a valid password entered twice identically
-- **THEN** the app creates the account, adds it to that group as a participant without a wish, signs them in and opens the group page
-
-#### Scenario: Name already taken
-
-- **WHEN** a visitor registers with a name that an existing account already uses, in any letter case, or that equals the administrator user name
-- **THEN** the app reports that the name is taken, suggests signing in instead, and creates no account
-
-#### Scenario: Same name in another group
-
-- **WHEN** a visitor registers on a group's invite page with the name of an account that so far belongs only to a different group
-- **THEN** the app refuses the registration as a taken name and creates no second account, and signing in with that account on the invite page adds it to this group instead
-
-#### Scenario: Invalid registration input
-
-- **WHEN** the name is empty or longer than 60 characters, the password is shorter than 8 or longer than 200 characters, or the two password entries differ
-- **THEN** the app reports the problem and creates no account
-
-#### Scenario: Registration closes when selection starts
-
-- **WHEN** a visitor tries to register after the group's selection phase has started
-- **THEN** the app refuses the registration, creates no account and still offers sign-in to existing participants
-
 ### Requirement: Invite links are readable and hard to guess
 
 The app SHALL give every group an invite link made of a readable lowercase ASCII form of the group name and a random suffix, so that the link cannot be guessed from the name and stays unchanged for the life of the group.
@@ -224,44 +97,6 @@ The app SHALL give every group an invite link made of a readable lowercase ASCII
 
 - **WHEN** two groups are created with the same name
 - **THEN** their invite links differ
-
-### Requirement: Participants change their own password
-
-The app SHALL let a signed-in participant set a new password for their account by entering it twice, without asking for the current password, with the same length rules as registration.
-
-#### Scenario: Password is changed
-
-- **WHEN** a signed-in participant submits a valid new password entered twice identically
-- **THEN** the app stores the new password for the account, confirms the change, and from then on only the new password signs in
-
-#### Scenario: Invalid new password
-
-- **WHEN** the new password is shorter than 8 or longer than 200 characters, or the two entries differ
-- **THEN** the app reports the problem and keeps the previous password
-
-### Requirement: A reset password must be changed on the next sign-in
-
-The app SHALL let an account whose password the administrator reset sign in with the generated password, and SHALL then allow nothing but changing the password until the participant has set a new one. After the change the app SHALL continue to the page the sign-in was heading for if it is the start page, an invite page, a group page or a group management page, and otherwise to the start page.
-
-#### Scenario: Sign-in with a reset password
-
-- **WHEN** a participant signs in with the password generated by an administrator reset
-- **THEN** the app opens the change-password page instead of a group or the group overview
-
-#### Scenario: Other pages are blocked until the change
-
-- **WHEN** a participant who must change their password opens a group page, a management page, the group overview or an invite link, or submits a wish, a selection, a group name or a management action
-- **THEN** the app performs nothing else and sends them to the change-password page
-
-#### Scenario: Change completes the sign-in
-
-- **WHEN** a participant who must change their password sets a valid new password
-- **THEN** the account no longer has to change its password, and the app continues to the page the sign-in was heading for
-
-#### Scenario: Foreign continuation target is ignored
-
-- **WHEN** the continuation target of a forced password change is not the start page, an invite page, a group page or a group management page
-- **THEN** the app continues to the start page
 
 ### Requirement: Group managers see progress of their participants
 
@@ -456,3 +291,124 @@ The app SHALL let the administrator assign any existing account as the owner of 
 
 - **WHEN** a visitor who is not signed in as administrator, including the group's owner, triggers the assignment of an owner
 - **THEN** the app changes no owner
+
+### Requirement: Participants sign in through the identity provider and reach only their own groups
+
+The app SHALL sign a participant in through the identity provider, both from the start page and from any group's invite page, SHALL create or update the participant's account from the username and e-mail address in the token, and SHALL issue a signed session cookie that ends on logout or after 60 days. The session SHALL give access only to groups the account is a member of.
+
+#### Scenario: Sign-in on the start page
+
+- **WHEN** a visitor chooses to sign in on the start page and signs in at the identity provider
+- **THEN** the app signs them in and opens their group overview
+
+#### Scenario: Sign-in on an invite page
+
+- **WHEN** a visitor chooses to sign in on a group's invite page and signs in at the identity provider
+- **THEN** the app signs them in and continues as described for joining through the invite link
+
+#### Scenario: First sign-in creates the account
+
+- **WHEN** a user signs in for the first time
+- **THEN** the app creates an account with their username and e-mail address and no group
+
+#### Scenario: A changed username is taken over
+
+- **WHEN** a user whose username was changed at the identity provider signs in
+- **THEN** the app shows the new username on the same account with the same groups
+
+#### Scenario: Failed sign-in
+
+- **WHEN** the sign-in at the identity provider fails or is cancelled, or the token carries no username or e-mail address
+- **THEN** the app reports a failed sign-in and issues no session
+
+#### Scenario: Altered session cookie
+
+- **WHEN** a request carries a session cookie that was changed or not signed with the app's session secret
+- **THEN** the app treats the visitor as signed out
+
+#### Scenario: Logout ends the session
+
+- **WHEN** a signed-in participant or the administrator logs out
+- **THEN** the session cookie is removed and the start page asks for a sign-in again
+
+#### Scenario: Group outside the account is not reachable
+
+- **WHEN** a signed-in participant opens the page of a group their account is not a member of
+- **THEN** the app shows no data of that group and returns them to their group overview
+
+#### Scenario: Removed participant loses access to that group only
+
+- **WHEN** a signed-in participant has been removed from a group
+- **THEN** the app no longer opens that group for them, and their other groups stay reachable
+
+### Requirement: An invite link adds a signed-in account to its group
+
+The app SHALL add a signed-in account that opens a group's invite link, or signs in from its invite page, to that group during the wish phase and open the group page. An account that is already a member SHALL go straight to the group page. A visitor who is not signed in SHALL be offered to sign in or to register at the identity provider and SHALL return to the invite link afterwards.
+
+#### Scenario: Already a member
+
+- **WHEN** a signed-in participant opens the invite link of a group they belong to
+- **THEN** the app opens that group's page
+
+#### Scenario: Joining during the wish phase
+
+- **WHEN** a signed-in participant who is not a member opens a group's invite link, or signs in from its invite page, while the group is in the wish phase
+- **THEN** the app adds the account to the group as a participant without a wish and opens the group page
+
+#### Scenario: Joining after selection started
+
+- **WHEN** a signed-in participant who is not a member opens a group's invite link, or signs in from its invite page, after the selection phase has started
+- **THEN** the app does not add them, tells them that joining is no longer possible, and offers a link to their group overview
+
+#### Scenario: Invite page offers sign-in and registration
+
+- **WHEN** a visitor who is not signed in opens a valid invite link
+- **THEN** the app shows the group name and offers to sign in or to register at the identity provider
+
+#### Scenario: Unknown invite link
+
+- **WHEN** a visitor opens an invite link that matches no group
+- **THEN** the app shows a not-found page and offers neither sign-in nor registration
+
+#### Scenario: Registration leads back to the group
+
+- **WHEN** a visitor registers at the identity provider after choosing to register on a group's invite page and then signs in
+- **THEN** the app adds the new account to that group as a participant without a wish and opens the group page
+
+#### Scenario: Registration after selection started
+
+- **WHEN** a visitor signs in with a new account from an invite page after the group's selection phase has started
+- **THEN** the app creates the account, does not add it to the group and tells them that joining is no longer possible
+
+### Requirement: Administrators see all accounts
+
+The app SHALL show the administrator a list of every account by username and e-mail address, together with the names of the groups each account belongs to, and no wish text.
+
+#### Scenario: Account list shows all accounts
+
+- **WHEN** the administrator opens the account list
+- **THEN** the app lists every account by username, ordered by name ignoring case, with its e-mail address (where known) and the names of its groups
+
+#### Scenario: Account without a group is listed
+
+- **WHEN** an account belongs to no group, because it was removed from all its groups, its groups were deleted or it never joined one
+- **THEN** the account still appears in the account list, marked as belonging to no group
+
+#### Scenario: Account list is reachable from the administrator area
+
+- **WHEN** the administrator opens the administrator area
+- **THEN** the app offers a link to the account list
+
+#### Scenario: Account list is only for the administrator
+
+- **WHEN** a visitor who is not signed in as administrator opens the account list
+- **THEN** the app shows no account data
+
+### Requirement: Accounts from before the identity provider cannot be taken over
+
+The app SHALL NOT sign a user in to an account that existed before the identity provider was introduced only because the usernames match.
+
+#### Scenario: Same username as an old account
+
+- **WHEN** a user signs in whose username equals the name of an account from before the identity provider
+- **THEN** the app creates a separate account for them and does not give them the old account's groups, wishes or selections

@@ -4,9 +4,9 @@ The development container on the home server and the only supported place to dev
 
 ## Connect
 
-- **Browser VS Code:** <https://dev.gutschi.site:8443> (dev login)
-- **opencode:** <https://dev.gutschi.site:8444>, see [Working with opencode](../../README.md#working-with-opencode)
-- **Storybook:** <https://dev.gutschi.site:8445> while `pnpm --filter @homeserver/web storybook` runs
+- **Browser VS Code:** <https://dev.gutschi.site:8443> (VoidAuth, group `dev`)
+- **opencode:** <https://dev.gutschi.site:8444> (VoidAuth, group `dev`), see [Working with opencode](../../README.md#working-with-opencode)
+- **Storybook:** <https://dev.gutschi.site:8445> (group `dev`) while `pnpm --filter @homeserver/web storybook` runs
 - **SSH:** `ssh dev@<host> -p 2222` (public key only)
 
 The repository is cloned at `/home/dev/workspace` and the dev PostgreSQL runs next to it, so no local docker compose is needed. The home directory is a Docker volume and survives restarts and image updates.

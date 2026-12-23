@@ -12,8 +12,8 @@ Before the first start you need:
 
 1. **DNS.** `bind9` must resolve `ns`, `dev`, `logs`, `www`, `wichteln` and `auth` under `gutschi.site` to this host: set `HOST_IP` and point the zone of your registrar or router at the server.
 2. **Certificates.** nginx does not start without them, see [Certificates](#certificates).
-3. **Mandatory secrets.** `WICHTELN_SESSION_SECRET` (at least 32 characters, e.g. `openssl rand -hex 32`), `WICHTELN_ADMIN_USER` and `WICHTELN_ADMIN_PASSWORD`. Without them the `wichteln` container is unhealthy and answers `503`.
-4. **Casdoor** (`auth.gutschi.site`) uses the production database with `auth_`-prefixed tables and the `homeserver` role. Its initial login is `built-in/admin` / `123`: change it right after the first start.
+3. **Environment.** All variables in `.env` (see `env.example`) must be set.
+4. **VoidAuth** (`auth.gutschi.site`) keeps its data in the schema `voidauth`. Create the role and schema once by hand **before the first start** (see [VoidAuth](#voidauth)).
 
 Local development against `postgresdev` needs only `services/.env` (see the [root README](../README.md)).
 
@@ -25,7 +25,7 @@ docker compose ps                         # status; every container should be he
 docker compose logs -f --tail=100 nginx   # follow one service
 docker compose stop                       # stop all, keeps containers and volumes
 docker compose start                      # resume
-docker compose restart caddy              # restart one service
+docker compose restart nginx              # restart one service
 docker compose down                       # stop and remove containers and networks; volumes and bind mounts are kept
 docker compose pull                       # pull the latest GHCR images
 docker compose up -d --force-recreate     # recreate everything even if unchanged
@@ -42,19 +42,21 @@ Certbot issues and renews Let's Encrypt certificates into `./certbot/conf`. Rene
 
 nginx needs certificates to start, and they can only be issued once the names resolve to this host and port 80 is reachable. Run certbot in standalone mode while nothing else holds port 80:
 
+nginx loads one certificate per host (`certbot/conf/live/<host>/`), so each host gets its own certificate, issued with one command per host (a single command with several `-d` would put them all in the folder of the first name):
+
 ```bash
 docker compose down
-docker run --rm -v "$PWD/certbot/conf:/etc/letsencrypt" -v "$PWD/certbot/www:/var/www/certbot" -p 80:80 \
-  certbot/certbot certonly --standalone -d dev.gutschi.site -d logs.gutschi.site -d www.gutschi.site
-# Wichteln and Casdoor each have their own certificate lineage, same command with:
-#   -d wichteln.gutschi.site      and      -d auth.gutschi.site
+for host in dev logs www wichteln auth; do
+  docker run --rm -v "$PWD/certbot/conf:/etc/letsencrypt" -v "$PWD/certbot/www:/var/www/certbot" -p 80:80 \
+    certbot/certbot certonly --standalone -d "$host.gutschi.site"
+done
 docker compose up -d
 ```
 
 The certificates land in `./certbot/conf/live/<domain>/`. When the stack is already running, issue a missing one through the running webroot instead (nginx serves `/.well-known/acme-challenge/` on port 80):
 
 ```bash
-docker compose run --rm --entrypoint certbot certbot certonly --webroot -w /var/www/certbot -d wichteln.gutschi.site
+docker compose run --rm --entrypoint certbot certbot certonly --webroot -w /var/www/certbot -d <host>.gutschi.site
 ```
 
 ### Check status
@@ -141,10 +143,32 @@ docker compose exec dev-machine vi /home/dev/.ssh/authorized_keys               
 docker compose up -d --force-recreate dev-machine                                                              # after changing DEV_SSH_KEY_PUB
 ```
 
+## VoidAuth
+
+VoidAuth has no table prefix, so it gets its own schema `voidauth` in the production database, owned by its own role. The database role and schema must be created once, before the first start. With `VOIDAUTH_DB_PASSWORD` set in `.env`, run [`voidauth-init.sh`](voidauth-init.sh) in this directory to do this. It starts `postgresprod` if needed and is idempotent; run it again to apply a changed `VOIDAUTH_DB_PASSWORD`. Then start the stack with `docker compose up -d`.
+
+The OIDC clients `web` and `wichteln` come from the environment of the `auth` service. Users, groups and ProxyAuth domains cannot be declared by environment and are created once in the admin UI (`https://auth.gutschi.site`, menu Admin):
+
+1. **First admin.** After the first start take the reset link from `docker compose logs auth`, set a password and rename the user. Create your own user and give it the groups below.
+2. **Groups.** Create `admin` (log viewer, database viewer), `dev` (code server, Storybook, opencode), `web` (web application) and `wichteln-admin` (Wichteln administrator). Groups are only ever assigned by an administrator here; self-registered users have none and can therefore only use Wichteln.
+3. **ProxyAuth domains** (Admin → ProxyAuth Domains; the port is part of the domain, most specific entry wins). Add the following domains. The last entry is the fail-safe: a domain without a group would be open to every signed-in user.
+
+   | Domain                    | Group   |
+   | ------------------------- | ------- |
+   | `logs.gutschi.site/*`     | `admin` |
+   | `www.gutschi.site:8443/*` | `admin` |
+   | `dev.gutschi.site:8443/*` | `dev`   |
+   | `dev.gutschi.site:8444/*` | `dev`   |
+   | `dev.gutschi.site:8445/*` | `dev`   |
+   | `*/*`                     | `admin` |
+
+4. **Users of the web application** are invited (Admin → Invitations) with the same e-mail address they have always used in the web application, because its data is owned by that address. Add the group `web`.
+
 ## Passwords
 
-- **Administrative and development password (caddy, opencode):** edit `ADMIN_PASSWORD` / `DEV_PASSWORD` in `.env`, then `docker compose up -d --force-recreate caddy dev-machine`. Caddy hashes them at start; opencode receives the development password from the container environment.
-- **Production database:** `PROD_DB_PASSWORD` in `.env` feeds the connection strings of `applicationprod`, `wichteln`, `auth`, `pgwebprod` and `backup`, but Postgres applies `POSTGRES_PASSWORD` only on first initialization. Also change it inside the database, then recreate the users:
+- **Users of the log viewer, database viewer, code server, Storybook, opencode, web application and Wichteln** are managed in VoidAuth: each person changes their own password there or resets it by mail.
+- **VoidAuth database role:** change `VOIDAUTH_DB_PASSWORD` in `.env`, run `./voidauth-init.sh` to set it on the role and `docker compose up -d --force-recreate auth`.
+- **Production database:** `PROD_DB_PASSWORD` in `.env` feeds the connection strings of `applicationprod`, `wichteln`, `pgwebprod` and `backup`, but Postgres applies `POSTGRES_PASSWORD` only on first initialization. Also change it inside the database, then recreate the users:
 
   ```bash
   docker compose exec postgresprod psql -U homeserver -c "ALTER USER homeserver WITH PASSWORD '<new-prod-password>';"
@@ -190,7 +214,9 @@ Run `docker compose up -d` afterwards so the stack is complete, because `-a` rem
 - **Changed certificates are visible only after an nginx reload**, which happens every 6 h on its own.
 - **`.env` holds every secret**: back it up securely; it is not in the database backup.
 - **Postgres reads the password only at first initialization**, changing `PROD_DB_PASSWORD` alone breaks the connection (see [Passwords](#passwords)).
-- **Casdoor starts with `built-in/admin` / `123`.** Change it immediately.
+- **VoidAuth prints the password-reset link of its first admin in its log** (`docker compose logs auth`), only on the very first start. Use it immediately.
+- **VoidAuth down means no log viewer, database viewer, code server, Storybook or opencode.** SSH to the development machine (key based) is the way in; `docker compose` on the host still works.
+- **`STORAGE_KEY` must never be lost or changed**, VoidAuth cannot decrypt its stored secrets without it. It is in `.env`, which is not in the database backup.
 - **Not backed up:** the WAHA sessions (a lost one is re-paired by scanning the QR code).
 - **Keys removed from `DEV_SSH_KEY_PUB` are not removed from `authorized_keys`**, prune the file by hand.
 - **The dev database password is fixed** in `docker-compose.yml`.

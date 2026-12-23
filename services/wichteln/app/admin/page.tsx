@@ -54,7 +54,7 @@ export default async function AdminPage() {
 
       <section className="card">
         <h2>Konten</h2>
-        <p className="muted">Alle Konten mit ihren Gruppen. Hier lässt sich jedes Passwort zurücksetzen, auch für Konten ohne Gruppe.</p>
+        <p className="muted">Alle Konten mit Benutzername, E-Mail-Adresse und Gruppen, auch Konten ohne Gruppe.</p>
         <Link href="/admin/konten" className="button secondary">
           Alle Konten anzeigen
         </Link>
