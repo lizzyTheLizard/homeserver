@@ -71,7 +71,6 @@ services:
       NODE_ENV: production
       HOSTNAME: 0.0.0.0
       APP_URL: https://www.gutschi.site
-      # OIDC client "web" of VoidAuth
       CLIENT_ID: web
       LOGIN_ISSUER: https://auth.gutschi.site/oidc
       CLIENT_SECRET: ${WEB_OIDC_CLIENT_SECRET}
