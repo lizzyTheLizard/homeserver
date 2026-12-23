@@ -23,7 +23,7 @@
 
 ### VoidAuth in the shared database, own schema
 
-Idempotent SQL, documented in the manual and run **by hand once before the first start** (no container), against `postgresprod`: create role `voidauth` (password `VOIDAUTH_DB_PASSWORD`) if missing, create schema `voidauth` owned by it and `ALTER ROLE voidauth SET search_path = voidauth`. VoidAuth connects as `voidauth` to database `homeserver`, so its tables and the knex migration tables land in the schema. Without this step `auth` cannot connect and stays unhealthy. The postgres init directory is not usable because the production database already exists.
+Idempotent SQL in the script `infrastructure/voidauth-init.sh`, referenced in the manual and run **by hand once before the first start** (no container; the pull-request workflow runs the same script), against `postgresprod`: create role `voidauth` (password `VOIDAUTH_DB_PASSWORD`) if missing, create schema `voidauth` owned by it and `ALTER ROLE voidauth SET search_path = voidauth`. VoidAuth connects as `voidauth` to database `homeserver`, so its tables and the knex migration tables land in the schema. Without this step `auth` cannot connect and stays unhealthy. The postgres init directory is not usable because the production database already exists.
 Alternatives: separate database (clean, but the user chose the schema), table prefix (not supported by VoidAuth).
 The backup's `pg_dump` has no schema filter, so the schema is included; a task verifies this and the spec states it. Risk: VoidAuth might need objects outside its schema (extensions); the first task starts it against the dev database to prove the approach before anything else is built.
 

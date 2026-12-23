@@ -241,16 +241,9 @@ jobs:
           services=$(docker compose config --services | grep -vxF -f <(printf '%s\n' $built) || true)
           docker compose pull --ignore-buildable $services
       - name: Create the VoidAuth database role and schema
-        # The same commands as in infrastructure/manual.md; the stack needs them before the first start
+        # The stack needs them before the first start, see infrastructure/manual.md
         working-directory: infrastructure
-        run: |
-          docker compose up -d --wait postgresprod
-          docker compose exec -T -e VA_PW="$(grep '^VOIDAUTH_DB_PASSWORD=' .env | cut -d= -f2-)" postgresprod sh -c 'psql -U homeserver -d homeserver -v ON_ERROR_STOP=1 -v pw="$VA_PW"' <<'SQL'
-          SELECT format('CREATE ROLE voidauth LOGIN PASSWORD %L', :'pw') WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'voidauth') \gexec
-          SELECT format('ALTER ROLE voidauth PASSWORD %L', :'pw') \gexec
-          CREATE SCHEMA IF NOT EXISTS voidauth AUTHORIZATION voidauth;
-          ALTER ROLE voidauth SET search_path = voidauth;
-          SQL
+        run: ./voidauth-init.sh
       - name: Start the stack and wait until every container is healthy
         working-directory: infrastructure
         # The images built above already exist locally, so compose keeps them instead of pulling the published ones

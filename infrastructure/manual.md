@@ -145,19 +145,13 @@ docker compose up -d --force-recreate dev-machine                               
 
 VoidAuth is the one identity provider for dev and prod. The OIDC clients `web` and `wichteln` come from the environment of the `auth` service; **users, groups and ProxyAuth domains cannot be declared by environment** and are created once in its admin UI (`https://auth.gutschi.site`, menu Admin):
 
-0. **Create the database role and schema (once, before the first start).** VoidAuth has no table prefix, so it gets its own schema `voidauth` in the production database, owned by its own role. The production database must be running and `VOIDAUTH_DB_PASSWORD` set in `.env`:
+0. **Create the database role and schema (once, before the first start).** VoidAuth has no table prefix, so it gets its own schema `voidauth` in the production database, owned by its own role. With `VOIDAUTH_DB_PASSWORD` set in `.env`, run [`voidauth-init.sh`](voidauth-init.sh) in this directory:
 
    ```bash
-   docker compose up -d postgresprod
-   docker compose exec -T -e VA_PW="$(grep '^VOIDAUTH_DB_PASSWORD=' .env | cut -d= -f2-)" postgresprod sh -c 'psql -U homeserver -d homeserver -v ON_ERROR_STOP=1 -v pw="$VA_PW"' <<'SQL'
-   SELECT format('CREATE ROLE voidauth LOGIN PASSWORD %L', :'pw') WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'voidauth') \gexec
-   SELECT format('ALTER ROLE voidauth PASSWORD %L', :'pw') \gexec
-   CREATE SCHEMA IF NOT EXISTS voidauth AUTHORIZATION voidauth;
-   ALTER ROLE voidauth SET search_path = voidauth;
-   SQL
+   ./voidauth-init.sh
    ```
 
-   The commands are idempotent; run them again to apply a changed `VOIDAUTH_DB_PASSWORD`. Without them VoidAuth cannot connect and `auth` stays unhealthy (and nginx does not start).
+   It starts `postgresprod` if needed and is idempotent; run it again to apply a changed `VOIDAUTH_DB_PASSWORD`. Without it VoidAuth cannot connect and `auth` stays unhealthy (and nginx does not start).
 1. **First admin.** After the first start take the reset link from `docker compose logs auth`, set a password and rename the user. Create your own user and give it the groups below.
 2. **Groups.** Create `admin` (log viewer, database viewer), `dev` (code server, Storybook, opencode), `web` (web application) and `wichteln-admin` (Wichteln administrator). Groups are only ever assigned by an administrator here; self-registered users have none and can therefore only use Wichteln.
 3. **ProxyAuth domains** (Admin → ProxyAuth Domains; the port is part of the domain, most specific entry wins):
@@ -182,7 +176,7 @@ The backup dumps the whole database, so VoidAuth's schema is included; a restore
 ## Passwords
 
 - **Users of the log viewer, database viewer, code server, Storybook, opencode, web application and Wichteln:** there are no shared passwords any more; each person changes their own password at VoidAuth (or resets it by mail).
-- **VoidAuth database role:** change `VOIDAUTH_DB_PASSWORD` in `.env`, set it on the role (`ALTER ROLE voidauth PASSWORD '<new>'`, see [VoidAuth](#voidauth)) and `docker compose up -d --force-recreate auth`.
+- **VoidAuth database role:** change `VOIDAUTH_DB_PASSWORD` in `.env`, run `./voidauth-init.sh` to set it on the role and `docker compose up -d --force-recreate auth`.
 - **Production database:** `PROD_DB_PASSWORD` in `.env` feeds the connection strings of `applicationprod`, `wichteln`, `pgwebprod` and `backup`, but Postgres applies `POSTGRES_PASSWORD` only on first initialization. Also change it inside the database, then recreate the users:
 
   ```bash
