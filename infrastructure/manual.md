@@ -12,7 +12,7 @@ Before the first start you need:
 
 1. **DNS.** `bind9` must resolve `ns`, `dev`, `logs`, `www`, `wichteln` and `auth` under `gutschi.site` to this host: set `HOST_IP` and point the zone of your registrar or router at the server.
 2. **Certificates.** nginx does not start without them, see [Certificates](#certificates).
-3. **Mandatory secrets.** `WICHTELN_SESSION_SECRET` (at least 32 characters, e.g. `openssl rand -hex 32`) and `WICHTELN_OIDC_CLIENT_SECRET`; `WEB_OIDC_CLIENT_SECRET`, `VOIDAUTH_STORAGE_KEY` and `VOIDAUTH_DB_PASSWORD` for VoidAuth; `VOIDAUTH_SMTP_HOST`, `VOIDAUTH_SMTP_PORT`, `VOIDAUTH_SMTP_USER` and `VOIDAUTH_SMTP_PASS` (Brevo SMTP key) for its mails. Without them the `wichteln` container is unhealthy and answers `503` and VoidAuth does not start.
+3. **Environment.** All variables in `.env` (see `env.example`) must be set; without them services such as `wichteln` and VoidAuth do not start or stay unhealthy.
 4. **VoidAuth** (`auth.gutschi.site`) keeps its data in the schema `voidauth` of the production database; create the role and schema once by hand **before the first start** (see [VoidAuth](#voidauth)), then do the one-time setup there.
 
 Local development against `postgresdev` needs only `services/.env` (see the [root README](../README.md)).
