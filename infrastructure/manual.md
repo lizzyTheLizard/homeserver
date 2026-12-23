@@ -42,19 +42,21 @@ Certbot issues and renews Let's Encrypt certificates into `./certbot/conf`. Rene
 
 nginx needs certificates to start, and they can only be issued once the names resolve to this host and port 80 is reachable. Run certbot in standalone mode while nothing else holds port 80:
 
+nginx loads one certificate per host (`certbot/conf/live/<host>/`), so each host gets its own certificate, issued with one command per host (a single command with several `-d` would put them all in the folder of the first name):
+
 ```bash
 docker compose down
-docker run --rm -v "$PWD/certbot/conf:/etc/letsencrypt" -v "$PWD/certbot/www:/var/www/certbot" -p 80:80 \
-  certbot/certbot certonly --standalone -d dev.gutschi.site -d logs.gutschi.site -d www.gutschi.site
-# Wichteln and VoidAuth each have their own certificate lineage, same command with:
-#   -d wichteln.gutschi.site      and      -d auth.gutschi.site
+for host in dev logs www wichteln auth; do
+  docker run --rm -v "$PWD/certbot/conf:/etc/letsencrypt" -v "$PWD/certbot/www:/var/www/certbot" -p 80:80 \
+    certbot/certbot certonly --standalone -d "$host.gutschi.site"
+done
 docker compose up -d
 ```
 
 The certificates land in `./certbot/conf/live/<domain>/`. When the stack is already running, issue a missing one through the running webroot instead (nginx serves `/.well-known/acme-challenge/` on port 80):
 
 ```bash
-docker compose run --rm --entrypoint certbot certbot certonly --webroot -w /var/www/certbot -d wichteln.gutschi.site
+docker compose run --rm --entrypoint certbot certbot certonly --webroot -w /var/www/certbot -d <host>.gutschi.site
 ```
 
 ### Check status
