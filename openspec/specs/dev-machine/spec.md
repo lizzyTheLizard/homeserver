@@ -100,17 +100,3 @@ The development machine SHALL provide the agent tools (opencode, Claude Code, Op
 
 - **WHEN** a developer runs the browser-dependent test suite for the first time
 - **THEN** its operating-system dependencies are already present and only the browser binaries have to be downloaded
-
-### Requirement: The opencode web server requires the development password
-
-The opencode web server SHALL require basic auth with the user `opencode` and the development password.
-
-#### Scenario: Request without or with a wrong password is refused
-
-- **WHEN** a client calls the opencode web server without credentials or with a wrong password
-- **THEN** the request is refused
-
-#### Scenario: Request with the development password is accepted
-
-- **WHEN** a client calls the opencode web server with the user `opencode` and the configured development password
-- **THEN** the request is accepted
