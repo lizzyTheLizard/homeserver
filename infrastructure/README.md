@@ -60,4 +60,4 @@ Three workflows in `.github/workflows`:
 
 - **Pull request** (`pull-request.yml`): lint, change detection, the change guard (an archived OpenSpec change named after the branch), tests and a stack start for the changed services. The only required status check is "Quality Gate".
 - **CI** (`ci.yml`, every push to `main`): builds and publishes all four images, then syncs `infrastructure/` to the server, pulls the images and recreates the whole stack with `docker compose up -d --force-recreate --remove-orphans`, serialised with `flock`.
-- **Renovate** (`renovate.yml`, policy in [`.github/renovate.json5`](../.github/renovate.json5)): dependency updates, one pull request per dependency; patch and minor updates auto-merge after the Quality Gate, major updates wait for review.
+- **Dependabot** (policy in [`.github/dependabot.yml`](../.github/dependabot.yml), `dependabot-auto-merge.yml`): dependency updates, one pull request per dependency, daily; patch and minor updates auto-merge after the Quality Gate, major updates get a label and a warning comment and wait for review (a `postgres` major carries the data migration warning).

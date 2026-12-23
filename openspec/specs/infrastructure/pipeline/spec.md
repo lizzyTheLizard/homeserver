@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the GitHub Actions pipelines of the repository: the pull request checks (change detection, lint, tests, stack start, change guard, Quality Gate), the main-branch pipeline that publishes the images and deploys the stack, and the Renovate dependency automation.
+Defines the GitHub Actions pipelines of the repository: the pull request checks (change detection, lint, tests, stack start, change guard, Quality Gate), the main-branch pipeline that publishes the images and deploys the stack, and the Dependabot dependency automation.
 
 ## Requirements
 

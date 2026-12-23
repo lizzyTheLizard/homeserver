@@ -196,4 +196,4 @@ Run `docker compose up -d` afterwards so the stack is complete, because `-a` rem
 - **The dev database password is fixed** in `docker-compose.yml`.
 - **`SKIP_GITHUB_BOOTSTRAP=1`** skips both the GitHub check and the clone of the development machine.
 - **Restoring replaces data:** the restore drops the `public` schema first; double-check the target and the file.
-- **Renovate branches:** nothing but Renovate may push to `renovate/*`, or it stops rebasing them. Do not install the hosted Renovate GitHub App on this repository, two instances fight over the same branches. The token `RENOVATE_TOKEN` (fine-grained PAT, repository only) expires: renew it with `gh secret set RENOVATE_TOKEN`.
+- **Dependabot auto-merge:** the workflow `dependabot-auto-merge.yml` runs with Dependabot's secrets, not the repository's. `AUTOMERGE_APP_CLIENT_ID` and `AUTOMERGE_APP_PRIVATE_KEY` (GitHub App `homeserver-automerge`) must exist as **Dependabot secrets** (`gh secret set <name> --app dependabot`), otherwise patch and minor updates are not merged. The app's merge, unlike one with `GITHUB_TOKEN`, starts the deploy pipeline.

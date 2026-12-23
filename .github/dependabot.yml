@@ -1,0 +1,56 @@
+version: 2
+updates:
+  # Every ecosystem: daily before 6 a.m. Zurich time, one pull request per dependency, none for releases younger than a day
+  - package-ecosystem: "npm"
+    directories:
+      - "/"
+      - "/services/web"
+      - "/services/wichteln"
+      - "/services/backup"
+      # opencode, Claude Code, OpenSpec and code-server of the development container image
+      - "/services/dev-machine"
+    schedule:
+      interval: "daily"
+      time: "05:00"
+      timezone: "Europe/Zurich"
+    open-pull-requests-limit: 30
+    cooldown:
+      default-days: 1
+
+  - package-ecosystem: "github-actions"
+    directories:
+      - "/"
+      # Dependabot does not look into composite actions in other folders
+      - "/.github/actions/setup"
+    schedule:
+      interval: "daily"
+      time: "05:00"
+      timezone: "Europe/Zurich"
+    open-pull-requests-limit: 30
+    cooldown:
+      default-days: 1
+
+  - package-ecosystem: "docker"
+    directories:
+      - "/services/web"
+      - "/services/wichteln"
+      - "/services/backup"
+      - "/services/dev-machine"
+    schedule:
+      interval: "daily"
+      time: "05:00"
+      timezone: "Europe/Zurich"
+    open-pull-requests-limit: 30
+    cooldown:
+      default-days: 1
+
+  # A major update of postgres is opened too; the auto-merge workflow marks it with a data migration warning and never merges it
+  - package-ecosystem: "docker-compose"
+    directory: "/infrastructure"
+    schedule:
+      interval: "daily"
+      time: "05:00"
+      timezone: "Europe/Zurich"
+    open-pull-requests-limit: 30
+    cooldown:
+      default-days: 1

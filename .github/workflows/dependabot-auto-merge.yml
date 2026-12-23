@@ -1,0 +1,57 @@
+name: "Dependabot auto-merge"
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+# Merging uses the GitHub App token below, labels and comments use GITHUB_TOKEN
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  auto-merge:
+    name: Auto-merge Dependabot pull requests
+    runs-on: ubuntu-latest
+    if: github.actor == 'dependabot[bot]'
+    env:
+      PR_URL: ${{ github.event.pull_request.html_url }}
+    steps:
+      - name: Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@v3
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      # A merge made with GITHUB_TOKEN starts no workflow run, so the merge to main would never run the pipeline; a merge made by the app does.
+      # A run started by Dependabot only sees Dependabot secrets (this is why the trigger is pull_request, not pull_request_target).
+      - name: Get GitHub App token
+        id: app-token
+        if: steps.metadata.outputs.update-type == 'version-update:semver-patch' || steps.metadata.outputs.update-type == 'version-update:semver-minor'
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.AUTOMERGE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Enable auto-merge
+        if: steps.app-token.outcome == 'success'
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+      # Only once, not again after every rebase
+      - name: Warn about a major update
+        if: steps.metadata.outputs.update-type == 'version-update:semver-major' && github.event.action != 'synchronize'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEPENDENCIES: ${{ steps.metadata.outputs.dependency-names }}
+        run: |
+          if [ "$DEPENDENCIES" = postgres ]; then
+            label=db-migration
+            gh label create "$label" --color B60205 --description "Needs a data migration before it is merged" || true
+            body='> [!CAUTION]
+          > **Do not merge before the data migration is done.** A new PostgreSQL major version cannot read the existing data directory. Migrate prod and dev first (dump with the backup service, start the new version on an empty volume, restore), and upgrade `postgresql16-client` in `services/backup/Dockerfile` to the same major. This pull request is never merged automatically.'
+          else
+            label=major
+            gh label create "$label" --color FBCA04 --description "Major update, manual merge required" || true
+            body='> [!WARNING]
+          > **Major update, manual merge required.** This pull request is not merged automatically. Check the release notes for breaking changes before merging.'
+          fi
+          gh pr edit "$PR_URL" --add-label "$label"
+          gh pr comment "$PR_URL" --body "$body"

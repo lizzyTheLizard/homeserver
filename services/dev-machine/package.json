@@ -1,0 +1,15 @@
+{
+  "name": "dev-machine-tools",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Tools installed into the development container image; kept here so that Dependabot updates them",
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.353",
+    "@fission-ai/openspec": "2.4.1",
+    "@opencode/cli": "2.6.5"
+  },
+  "allowScripts": {
+    "@opencode/cli": true,
+    "@anthropic-ai/claude-code": true
+  }
+}

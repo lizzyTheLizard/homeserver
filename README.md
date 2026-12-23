@@ -45,6 +45,14 @@ The rules the agents follow are in [`openspec/config.yaml`](openspec/config.yaml
 | `pnpm lint`                               | Lint and format all packages (`lint:ci` only checks) |
 | `pnpm --filter @homeserver/web storybook` | Storybook on port 6006                               |
 
+## Versions updated by hand
+
+Dependabot (policy in [`.github/dependabot.yml`](.github/dependabot.yml)) updates npm packages, GitHub Actions, Docker images and the tools in `services/dev-machine/package.json`. It cannot read the following, so bump them yourself:
+
+- `.nvmrc` (Node.js): together with the `FROM node:` lines of the web, wichteln and backup Dockerfiles, which Dependabot does update.
+- `CODE_SERVER_VERSION` in [`services/dev-machine/Dockerfile`](services/dev-machine/Dockerfile): the npm package of code-server needs Node 24, so the standalone installer is used.
+- `postgresql16-client` in [`services/backup/Dockerfile`](services/backup/Dockerfile): on a new `postgres` major, together with the data migration.
+
 ## Documentation
 
 - Per-service details: the READMEs linked above.
