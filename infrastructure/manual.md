@@ -13,7 +13,7 @@ Before the first start you need:
 1. **DNS.** `bind9` must resolve `ns`, `dev`, `logs`, `www`, `wichteln` and `auth` under `gutschi.site` to this host: set `HOST_IP` and point the zone of your registrar or router at the server.
 2. **Certificates.** nginx does not start without them, see [Certificates](#certificates).
 3. **Environment.** All variables in `.env` (see `env.example`) must be set.
-4. **VoidAuth** (`auth.gutschi.site`) keeps its data in the schema `voidauth`, you need to create the role and schema once by hand **before the first start** (see [VoidAuth](#voidauth)).
+4. **VoidAuth** (`auth.gutschi.site`) keeps its data in the schema `voidauth`. Create the role and schema once by hand **before the first start** (see [VoidAuth](#voidauth)).
 
 Local development against `postgresdev` needs only `services/.env` (see the [root README](../README.md)).
 
@@ -145,9 +145,9 @@ docker compose up -d --force-recreate dev-machine                               
 
 ## VoidAuth
 
-VoidAuth has no table prefix, so it gets its own schema `voidauth` in the production database, owned by its own role. The database role and schema must be created once, before the first start. With `VOIDAUTH_DB_PASSWORD` set in `.env`, run [`voidauth-init.sh`](voidauth-init.sh) in this directory to do this. It starts `postgresprod` if needed and is idempotent; run it again to apply a changed `VOIDAUTH_DB_PASSWORD`.
+VoidAuth has no table prefix, so it gets its own schema `voidauth` in the production database, owned by its own role. The database role and schema must be created once, before the first start. With `VOIDAUTH_DB_PASSWORD` set in `.env`, run [`voidauth-init.sh`](voidauth-init.sh) in this directory to do this. It starts `postgresprod` if needed and is idempotent; run it again to apply a changed `VOIDAUTH_DB_PASSWORD`. Then start the stack with `docker compose up -d`.
 
-The OIDC clients `web` and `wichteln` come from the environment of the `auth` service; **users, groups and ProxyAuth domains however cannot be declared by environment** and are created once in its admin UI: 
+The OIDC clients `web` and `wichteln` come from the environment of the `auth` service. Users, groups and ProxyAuth domains cannot be declared by environment and are created once in the admin UI (`https://auth.gutschi.site`, menu Admin):
 
 1. **First admin.** After the first start take the reset link from `docker compose logs auth`, set a password and rename the user. Create your own user and give it the groups below.
 2. **Groups.** Create `admin` (log viewer, database viewer), `dev` (code server, Storybook, opencode), `web` (web application) and `wichteln-admin` (Wichteln administrator). Groups are only ever assigned by an administrator here; self-registered users have none and can therefore only use Wichteln.
@@ -161,12 +161,12 @@ The OIDC clients `web` and `wichteln` come from the environment of the `auth` se
    | `dev.gutschi.site:8444/*` | `dev`   |
    | `dev.gutschi.site:8445/*` | `dev`   |
    | `*/*`                     | `admin` |
-  
-4. **Users of the web application** Created then by invitation (Admin → Invitations) with the **e-mail they have in the application**. Add the group `web`.
+
+4. **Users of the web application** are invited (Admin → Invitations) with the same e-mail address they have always used in the web application, because its data is owned by that address. Add the group `web`.
 
 ## Passwords
 
-- **Users of the log viewer, database viewer, code server, Storybook, opencode, web application and Wichteln:** there are no shared passwords any more; each person changes their own password at VoidAuth (or resets it by mail).
+- **Users of the log viewer, database viewer, code server, Storybook, opencode, web application and Wichteln** are managed in VoidAuth: each person changes their own password there or resets it by mail.
 - **VoidAuth database role:** change `VOIDAUTH_DB_PASSWORD` in `.env`, run `./voidauth-init.sh` to set it on the role and `docker compose up -d --force-recreate auth`.
 - **Production database:** `PROD_DB_PASSWORD` in `.env` feeds the connection strings of `applicationprod`, `wichteln`, `pgwebprod` and `backup`, but Postgres applies `POSTGRES_PASSWORD` only on first initialization. Also change it inside the database, then recreate the users:
 
