@@ -118,30 +118,6 @@ services:
       retries: 3
       start_period: 40s
 
-  # Prepares the schema and role of VoidAuth in the shared production database (idempotent)
-  auth-init:
-    container_name: Auth-Init
-    image: postgres:16.16-alpine3.24
-    restart: 'no'
-    environment:
-      PGHOST: postgresprod
-      PGUSER: homeserver
-      PGPASSWORD: ${PROD_DB_PASSWORD}
-      PGDATABASE: homeserver
-      VOIDAUTH_DB_PASSWORD: ${VOIDAUTH_DB_PASSWORD}
-    entrypoint: ['/bin/sh', '-c']
-    command:
-      - |
-        psql -v ON_ERROR_STOP=1 -v pw="$$VOIDAUTH_DB_PASSWORD" <<'SQL'
-        SELECT format('CREATE ROLE voidauth LOGIN PASSWORD %L', :'pw') WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'voidauth') \gexec
-        SELECT format('ALTER ROLE voidauth PASSWORD %L', :'pw') \gexec
-        CREATE SCHEMA IF NOT EXISTS voidauth AUTHORIZATION voidauth;
-        ALTER ROLE voidauth SET search_path = voidauth;
-        SQL
-    depends_on:
-      postgresprod:
-        condition: service_healthy
-
   auth:
     container_name: Auth
     image: voidauth/voidauth:1.19.5
@@ -162,8 +138,8 @@ services:
       SIGNUP: 'true'
       SIGNUP_REQUIRES_APPROVAL: 'false'
       EMAIL_VERIFICATION: 'true'
-      SMTP_HOST: smtp-relay.brevo.com
-      SMTP_PORT: 587
+      SMTP_HOST: ${VOIDAUTH_SMTP_HOST}
+      SMTP_PORT: ${VOIDAUTH_SMTP_PORT}
       SMTP_FROM: ${MAIL_FROM}
       SMTP_USER: ${VOIDAUTH_SMTP_USER}
       SMTP_PASS: ${VOIDAUTH_SMTP_PASS}
@@ -185,8 +161,6 @@ services:
     depends_on:
       postgresprod:
         condition: service_healthy
-      auth-init:
-        condition: service_completed_successfully
     healthcheck:
       test: ['CMD', 'node', '-e', "require('http').get('http://127.0.0.1:3000/',function(r){process.exit(r.statusCode<500?0:1)}).on('error',function(){process.exit(1)})"]
       interval: 30s

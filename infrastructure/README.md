@@ -9,7 +9,7 @@ The whole stack is self-hosted on one home server: no cloud provider, no Terrafo
 | App (prod)      | `applicationprod` (`Application`)            | `homeserver-web`                                                |
 | Wichteln        | `wichteln` (`Wichteln`)                      | `homeserver-wichteln`                                           |
 | WhatsApp (WAHA) | `waha` (`WAHA`), dev: `wahadev` (`DEV-WAHA`) | `devlikeapro/waha:latest-2026.10.1` (upstream, not built by us) |
-| Auth (VoidAuth) | `auth` (`Auth`), setup: `auth-init`          | `voidauth/voidauth:1.19.5`, `postgres:16.16-alpine3.24`         |
+| Auth (VoidAuth) | `auth` (`Auth`)                              | `voidauth/voidauth:1.19.5`                                      |
 | Prod database   | `postgresprod` (`Database`)                  | `postgres:16.16-alpine3.24`                                     |
 | Dev database    | `postgresdev` (`DEV-Database`)               | `postgres:16.16-alpine3.24`                                     |
 | Front TLS proxy | `nginx` (`Nginx`)                            | `nginx:1.31.9-alpine3.24`                                       |

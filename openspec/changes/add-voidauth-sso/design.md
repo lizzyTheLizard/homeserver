@@ -23,7 +23,7 @@
 
 ### VoidAuth in the shared database, own schema
 
-A one-shot service `auth-init` (postgres image, `psql`) runs idempotent SQL against `postgresprod`: create role `voidauth` (password `VOIDAUTH_DB_PASSWORD`) if missing, create schema `voidauth` owned by it and `ALTER ROLE voidauth SET search_path = voidauth`. VoidAuth connects as `voidauth` to database `homeserver`, so its tables and the knex migration tables land in the schema. `auth` waits for `auth-init` with `service_completed_successfully`. The postgres init directory is not usable because the production database already exists.
+Idempotent SQL, documented in the manual and run **by hand once before the first start** (no container), against `postgresprod`: create role `voidauth` (password `VOIDAUTH_DB_PASSWORD`) if missing, create schema `voidauth` owned by it and `ALTER ROLE voidauth SET search_path = voidauth`. VoidAuth connects as `voidauth` to database `homeserver`, so its tables and the knex migration tables land in the schema. Without this step `auth` cannot connect and stays unhealthy. The postgres init directory is not usable because the production database already exists.
 Alternatives: separate database (clean, but the user chose the schema), table prefix (not supported by VoidAuth).
 The backup's `pg_dump` has no schema filter, so the schema is included; a task verifies this and the spec states it. Risk: VoidAuth might need objects outside its schema (extensions); the first task starts it against the dev database to prove the approach before anything else is built.
 
@@ -65,7 +65,7 @@ ProxyAuth domains created once in the admin UI (documented in the manual): `logs
 
 ### Mail
 
-`SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=587`, `SMTP_FROM=${MAIL_FROM}`, plus new secrets `VOIDAUTH_SMTP_USER`/`VOIDAUTH_SMTP_PASS` (Brevo SMTP key, which differs from the existing API key). `SIGNUP=true`, `SIGNUP_REQUIRES_APPROVAL=false`, `EMAIL_VERIFICATION=true`. `APP_URL=https://auth.gutschi.site`, `STORAGE_KEY` from `.env`.
+`SMTP_FROM=${MAIL_FROM}`; host and port are configurable (`VOIDAUTH_SMTP_HOST`, `VOIDAUTH_SMTP_PORT`, example values for Brevo in `env.example`) as are the credentials `VOIDAUTH_SMTP_USER`/`VOIDAUTH_SMTP_PASS` (Brevo SMTP key, which differs from the existing API key). `SIGNUP=true`, `SIGNUP_REQUIRES_APPROVAL=false`, `EMAIL_VERIFICATION=true`. `APP_URL=https://auth.gutschi.site`, `STORAGE_KEY` from `.env`.
 
 ### Removals
 
@@ -84,7 +84,7 @@ Delete `infrastructure/caddy/`, the `caddy` service, the `auth` Casdoor service 
 
 ## Migration Plan
 
-1. Deploy the stack (CI recreates it). `auth-init` prepares the schema, VoidAuth starts and prints the admin reset link.
+1. Deploy the stack (CI recreates it). Before that, once, run the schema commands from the manual; then VoidAuth starts and prints the admin reset link.
 2. Follow the manual: set the admin password, create the groups, the ProxyAuth domains and the users (give the owner all four groups with the e-mail used in Entra).
 3. Web and Wichteln already use VoidAuth in the same deployment; the old Wichteln accounts are legacy afterwards.
 4. Rollback: revert the commit and redeploy; Caddy and the old variables come back, VoidAuth's schema stays unused.

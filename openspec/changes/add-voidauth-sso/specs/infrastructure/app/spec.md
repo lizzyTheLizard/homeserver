@@ -42,10 +42,10 @@ The web application, Wichteln and VoidAuth SHALL store their data in the one pro
 - **WHEN** VoidAuth stores users, groups, sessions or keys
 - **THEN** they are written to the schema `voidauth` of the shared database, not to the tables of the other applications
 
-#### Scenario: The schema is prepared automatically
+#### Scenario: The schema is prepared once by hand
 
-- **WHEN** the stack starts against a database that has no `voidauth` schema yet
-- **THEN** the schema and its owning role are created before VoidAuth starts, and starting again changes nothing
+- **WHEN** an operator runs the documented commands against the production database before the first start
+- **THEN** the role `voidauth` and its schema exist, running the commands again changes nothing, and VoidAuth can store its data
 
 
 ### Requirement: VoidAuth runs as the single identity provider on its public origin

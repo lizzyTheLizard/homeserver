@@ -55,7 +55,7 @@ Passwords, keys and per-host settings SHALL be read from an untracked `.env` fil
 
 ### Requirement: Services start only after their dependencies are ready
 
-nginx SHALL wait for the web application and VoidAuth to be healthy and for Wichteln to have started. The web application SHALL wait for the production database and WAHA to be healthy. Wichteln, the backup service and the database viewer SHALL wait for the production database to be healthy. VoidAuth SHALL wait for the production database to be healthy and for the preparation of its schema to have completed successfully.
+nginx SHALL wait for the web application and VoidAuth to be healthy and for Wichteln to have started. The web application SHALL wait for the production database and WAHA to be healthy. Wichteln, the backup service and the database viewer SHALL wait for the production database to be healthy. VoidAuth SHALL wait for the production database to be healthy.
 
 #### Scenario: Proxy waits for the application
 
@@ -72,7 +72,7 @@ nginx SHALL wait for the web application and VoidAuth to be healthy and for Wich
 - **WHEN** the web application starts
 - **THEN** it starts only after the production database and WAHA are healthy
 
-#### Scenario: VoidAuth waits for its schema
+#### Scenario: VoidAuth waits for the database
 
 - **WHEN** the stack starts
-- **THEN** VoidAuth starts only after the production database is healthy and its schema has been prepared
+- **THEN** VoidAuth starts only after the production database is healthy
