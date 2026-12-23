@@ -12,8 +12,8 @@ Before the first start you need:
 
 1. **DNS.** `bind9` must resolve `ns`, `dev`, `logs`, `www`, `wichteln` and `auth` under `gutschi.site` to this host: set `HOST_IP` and point the zone of your registrar or router at the server.
 2. **Certificates.** nginx does not start without them, see [Certificates](#certificates).
-3. **Environment.** All variables in `.env` (see `env.example`) must be set; without them services such as `wichteln` and VoidAuth do not start or stay unhealthy.
-4. **VoidAuth** (`auth.gutschi.site`) keeps its data in the schema `voidauth` of the production database; create the role and schema once by hand **before the first start** (see [VoidAuth](#voidauth)), then do the one-time setup there.
+3. **Environment.** All variables in `.env` (see `env.example`) must be set.
+4. **VoidAuth** (`auth.gutschi.site`) keeps its data in the schema `voidauth`, you need to create the role and schema once by hand **before the first start** (see [VoidAuth](#voidauth)).
 
 Local development against `postgresdev` needs only `services/.env` (see the [root README](../README.md)).
 
@@ -145,18 +145,13 @@ docker compose up -d --force-recreate dev-machine                               
 
 ## VoidAuth
 
-VoidAuth is the one identity provider for dev and prod. The OIDC clients `web` and `wichteln` come from the environment of the `auth` service; **users, groups and ProxyAuth domains cannot be declared by environment** and are created once in its admin UI (`https://auth.gutschi.site`, menu Admin):
+VoidAuth has no table prefix, so it gets its own schema `voidauth` in the production database, owned by its own role. The database role and schema must be created once, before the first start. With `VOIDAUTH_DB_PASSWORD` set in `.env`, run [`voidauth-init.sh`](voidauth-init.sh) in this directory to do this. It starts `postgresprod` if needed and is idempotent; run it again to apply a changed `VOIDAUTH_DB_PASSWORD`.
 
-0. **Create the database role and schema (once, before the first start).** VoidAuth has no table prefix, so it gets its own schema `voidauth` in the production database, owned by its own role. With `VOIDAUTH_DB_PASSWORD` set in `.env`, run [`voidauth-init.sh`](voidauth-init.sh) in this directory:
+The OIDC clients `web` and `wichteln` come from the environment of the `auth` service; **users, groups and ProxyAuth domains however cannot be declared by environment** and are created once in its admin UI: 
 
-   ```bash
-   ./voidauth-init.sh
-   ```
-
-   It starts `postgresprod` if needed and is idempotent; run it again to apply a changed `VOIDAUTH_DB_PASSWORD`. Without it VoidAuth cannot connect and `auth` stays unhealthy (and nginx does not start).
 1. **First admin.** After the first start take the reset link from `docker compose logs auth`, set a password and rename the user. Create your own user and give it the groups below.
 2. **Groups.** Create `admin` (log viewer, database viewer), `dev` (code server, Storybook, opencode), `web` (web application) and `wichteln-admin` (Wichteln administrator). Groups are only ever assigned by an administrator here; self-registered users have none and can therefore only use Wichteln.
-3. **ProxyAuth domains** (Admin → ProxyAuth Domains; the port is part of the domain, most specific entry wins):
+3. **ProxyAuth domains** (Admin → ProxyAuth Domains; the port is part of the domain, most specific entry wins). Add the following domains. The last entry is the fail-safe: a domain without a group would be open to every signed-in user.
 
    | Domain                    | Group   |
    | ------------------------- | ------- |
@@ -166,14 +161,8 @@ VoidAuth is the one identity provider for dev and prod. The OIDC clients `web` a
    | `dev.gutschi.site:8444/*` | `dev`   |
    | `dev.gutschi.site:8445/*` | `dev`   |
    | `*/*`                     | `admin` |
-
-   The last entry is the fail-safe: a domain without a group would be open to every signed-in user.
-4. **Users of the web application** are created by invitation (Admin → Invitations) with the **same e-mail address as in Entra**, because the web application's data is owned by the e-mail address. Add the group `web`.
-5. **Non-browser clients** (for example `opencode attach`) pass the gate with basic auth using their VoidAuth username and password.
-6. **Self-registration** is open (`SIGNUP`), needs no approval and verifies the e-mail address; password reset works by mail through Brevo SMTP.
-7. **Casdoor leftovers.** The unused tables `auth_*` of the former Casdoor remain in the database; once VoidAuth works drop them by hand (`\dt auth_*` in `docker compose exec postgresprod psql -U homeserver`).
-
-The backup dumps the whole database, so VoidAuth's schema is included; a restore brings back users and groups.
+  
+4. **Users of the web application** Created then by invitation (Admin → Invitations) with the **e-mail they have in the application**. Add the group `web`.
 
 ## Passwords
 
