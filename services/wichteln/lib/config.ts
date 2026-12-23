@@ -18,13 +18,21 @@ export function getConfig(): AppConfig {
     oidcClientId: required('OIDC_CLIENT_ID'),
     oidcClientSecret: required('OIDC_CLIENT_SECRET'),
     oidcIssuer: required('OIDC_ISSUER'),
-    sessionSecret: required('SESSION_SECRET'),
+    sessionSecret: sessionSecret(),
   }
 }
 
 function required(name: string): string {
   const value = process.env[name]
   if (!value) throw new Error(`Missing required environment variable: ${name}`)
+
+  return value
+}
+
+/** Iron-session needs a password of at least 32 characters. */
+function sessionSecret(): string {
+  const value = required('SESSION_SECRET')
+  if (value.length < 32) throw new Error('SESSION_SECRET must be at least 32 characters long')
 
   return value
 }

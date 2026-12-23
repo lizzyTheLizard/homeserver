@@ -1,9 +1,10 @@
+import { getIronSession } from 'iron-session'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getDb } from './db'
 import { findParticipant, getAccount, getGroup } from './store'
 import type { Account, Group } from './store'
-import { signPayload, verifyPayload } from './signedValue'
+import { getConfig } from './config'
 
 /** The administrator flag comes from the group `wichteln-admin` at sign-in; every session belongs to an account. */
 export interface Session {
@@ -12,25 +13,23 @@ export interface Session {
 }
 
 const COOKIE = 'wichtel_session'
+const MAX_AGE = 60 * 60 * 24 * 60
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function setSession(session: Session) {
-  const jar = await cookies()
-  jar.set(COOKIE, signPayload(session), {
-    httpOnly: true,
-    maxAge: 60 * 60 * 24 * 60,
-    path: '/',
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-  })
+  const stored = await ironSession()
+  stored.accountId = session.accountId
+  stored.role = session.role
+  await stored.save()
 }
 
 export async function clearSession() {
-  ;(await cookies()).delete(COOKIE)
+  ;(await ironSession()).destroy()
 }
 
 export async function getSession(): Promise<Session | null> {
-  return parseSession(verifyPayload((await cookies()).get(COOKIE)?.value))
+  const { accountId, role } = await ironSession()
+  return parseSession({ accountId, role })
 }
 
 export async function requireAdmin() {
@@ -81,4 +80,13 @@ function parseSession(value: unknown): Session | null {
   if (typeof candidate.accountId !== 'string') return null
   if (candidate.role === 'admin' || candidate.role === 'user') return { accountId: candidate.accountId, role: candidate.role }
   return null
+}
+
+async function ironSession() {
+  return getIronSession<Partial<Session>>(await cookies(), {
+    cookieName: COOKIE,
+    cookieOptions: { httpOnly: true, path: '/', sameSite: 'lax', secure: process.env.NODE_ENV === 'production' },
+    password: getConfig().sessionSecret,
+    ttl: MAX_AGE,
+  })
 }
