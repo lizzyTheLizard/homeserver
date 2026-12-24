@@ -22,7 +22,14 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
         </div>
       </div>
 
-      {group.phase === 'wishes' ? <WishPhase groupId={group.id} wish={user.wish} /> : <SelectionPhase group={group} user={user} />}
+      {group.phase === 'wishes' ? (
+        <WishPhase groupId={group.id} wish={user.wish} />
+      ) : (
+        <>
+          <SelectionPhase group={group} user={user} />
+          <OwnWish wish={user.wish} />
+        </>
+      )}
     </>
   )
 }
@@ -40,6 +47,20 @@ function WishPhase({ groupId, wish }: { groupId: string; wish: Wish | null }) {
           : 'Trage hier deinen Wunsch ein. Andere sehen später nur Titel und Beschreibung – nicht, von wem er stammt.'}
       </p>
       <WishForm groupId={groupId} title={wish?.title} description={wish?.description} />
+    </section>
+  )
+}
+
+function OwnWish({ wish }: { wish: Wish | null }) {
+  if (!wish) return null
+  return (
+    <section className="card">
+      <h2>Dein eingetragener Wunsch</h2>
+      <p className="muted">Diesen Wunsch hast du eingetragen. Er kann nicht mehr geändert werden.</p>
+      <div className="wish">
+        <h3>{wish.title}</h3>
+        <p>{wish.description}</p>
+      </div>
     </section>
   )
 }
