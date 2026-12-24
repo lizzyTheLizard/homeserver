@@ -11,7 +11,7 @@ ARG OPENCODE_VERSION=2.6.5
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
 ARG CLAUDE_CODE_VERSION=2.1.357
 # renovate: datasource=npm depName=@fission-ai/openspec
-ARG OPENSPEC_VERSION=2.4.1
+ARG OPENSPEC_VERSION=2.4.2
 
 # 1. System packages
 ENV DEBIAN_FRONTEND=noninteractive
