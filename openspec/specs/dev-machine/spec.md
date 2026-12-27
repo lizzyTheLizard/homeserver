@@ -114,3 +114,12 @@ The opencode web server SHALL require basic auth with the user `opencode` and th
 
 - **WHEN** a client calls the opencode web server with the user `opencode` and the configured development password
 - **THEN** the request is accepted
+
+### Requirement: The agent temporary directory is writable by the development user
+
+The development machine SHALL provide the directory `/tmp/opencode`, owned by and writable for the development user `dev`.
+
+#### Scenario: Agent writes a temporary file
+
+- **WHEN** `dev` creates a file in `/tmp/opencode` in a freshly created machine
+- **THEN** the file is created without elevated privileges
