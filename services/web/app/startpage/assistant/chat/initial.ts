@@ -178,53 +178,49 @@ function formatTime(input: string): string {
 
 async function getMicrosoft(user: UserSession): Promise<PartResult> {
   try {
-    return await summarizeMicrosoft(user)
+    // Without a token the workers can never connect, so do not wait for them
+    if (!(await getCurrentToken(user))) return { actions: [], text: 'Microsoft is not connected. ' }
+    const [mailWorker, todoWorker, calendarWorker] = await Promise.all([
+      getMicrosoftMailWorker(user),
+      getMicrosoftTodoWorker(user),
+      getMicrosoftCalendarWorker(user),
+    ])
+
+    for (let i = 0; i < 300; i += 1) {
+      const connected = [mailWorker, todoWorker, calendarWorker].reduce((p, s) => p && s.getStatus() === 'connected', true)
+      if (connected) break
+      if (i === 299) {
+        logger.error(
+          `Microsoft services not connected for user ${user.email}. Mail: ${mailWorker.getStatus()}, Todo: ${todoWorker.getStatus()}, Calendar: ${calendarWorker.getStatus()}`,
+        )
+        return { actions: [], text: `Microsoft services not connected in time. ${describeProblems([mailWorker, todoWorker, calendarWorker])}` }
+      }
+      await new Promise(resolve => setTimeout(resolve, 100))
+    }
+
+    const actions: string[] = []
+    let text = ''
+
+    const inboxCount = mailWorker.getInboxCount()
+    const totalInboxCount = inboxCount.focused + inboxCount.other
+    text += `You have **${inboxCount.focused.toString()}** focused emails (${inboxCount.focusedUnread.toString()} unread) and ${inboxCount.other.toString()} others. `
+    if (totalInboxCount > 0) actions.push('Get Outlook Overview')
+
+    const todoCount = todoWorker.getTodoCount()
+    const totalTaskCount = todoCount.tasksDueToday + todoCount.tasksDueRestOfWeek + todoCount.tasksWithoutDate
+    text += `You have **${todoCount.tasksDueToday.toString()}** tasks due today and **${(todoCount.tasksDueRestOfWeek + todoCount.tasksWithoutDate).toString()}** tasks due this week. `
+    if (totalTaskCount > 0) actions.push('Show task overview')
+
+    const eventCount = calendarWorker.getEventCount()
+    text += `You have **${eventCount.eventsToday.toString()}** events today and **${eventCount.eventsThisWeek.toString()}** in this week. `
+    text += describeProblems([mailWorker, todoWorker, calendarWorker])
+    actions.push('Show Calendar Overview')
+
+    return { actions, text }
   } catch (error: unknown) {
     logger.warn(`Could not read the Microsoft data for the greeting of user ${user.email}`, error)
     return { actions: [], text: 'Reading your Microsoft data failed. ' }
   }
-}
-
-async function summarizeMicrosoft(user: UserSession): Promise<PartResult> {
-  // Without a token the workers can never connect, so do not wait for them
-  if (!(await getCurrentToken(user))) return { actions: [], text: 'Microsoft is not connected. ' }
-  const [mailWorker, todoWorker, calendarWorker] = await Promise.all([
-    getMicrosoftMailWorker(user),
-    getMicrosoftTodoWorker(user),
-    getMicrosoftCalendarWorker(user),
-  ])
-
-  for (let i = 0; i < 300; i += 1) {
-    const connected = [mailWorker, todoWorker, calendarWorker].reduce((p, s) => p && s.getStatus() === 'connected', true)
-    if (connected) break
-    if (i === 299) {
-      logger.error(
-        `Microsoft services not connected for user ${user.email}. Mail: ${mailWorker.getStatus()}, Todo: ${todoWorker.getStatus()}, Calendar: ${calendarWorker.getStatus()}`,
-      )
-      return { actions: [], text: `Microsoft services not connected in time. ${describeProblems([mailWorker, todoWorker, calendarWorker])}` }
-    }
-    await new Promise(resolve => setTimeout(resolve, 100))
-  }
-
-  const actions: string[] = []
-  let text = ''
-
-  const inboxCount = mailWorker.getInboxCount()
-  const totalInboxCount = inboxCount.focused + inboxCount.other
-  text += `You have **${inboxCount.focused.toString()}** focused emails (${inboxCount.focusedUnread.toString()} unread) and ${inboxCount.other.toString()} others. `
-  if (totalInboxCount > 0) actions.push('Get Outlook Overview')
-
-  const todoCount = todoWorker.getTodoCount()
-  const totalTaskCount = todoCount.tasksDueToday + todoCount.tasksDueRestOfWeek + todoCount.tasksWithoutDate
-  text += `You have **${todoCount.tasksDueToday.toString()}** tasks due today and **${(todoCount.tasksDueRestOfWeek + todoCount.tasksWithoutDate).toString()}** tasks due this week. `
-  if (totalTaskCount > 0) actions.push('Show task overview')
-
-  const eventCount = calendarWorker.getEventCount()
-  text += `You have **${eventCount.eventsToday.toString()}** events today and **${eventCount.eventsThisWeek.toString()}** in this week. `
-  text += describeProblems([mailWorker, todoWorker, calendarWorker])
-  actions.push('Show Calendar Overview')
-
-  return { actions, text }
 }
 
 function describeProblems(workers: { getProblems: () => MicrosoftProblem[] }[]): string {
