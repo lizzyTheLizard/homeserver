@@ -1,8 +1,20 @@
-import { deltaResponseSchema, graphApiRequest, toGraphDateTime, toInstant, toPlainDate } from './graph'
+import {
+  deltaResponseSchema,
+  graphApiRequest,
+  identifyItem,
+  isRemovedItem,
+  listResponseSchema,
+  readItem,
+  toGraphDateTime,
+  toInstant,
+  toPlainDate,
+} from './graph'
 import { Mutex } from 'async-mutex'
-import { Temporal } from '@js-temporal/polyfill'
+import { Temporal } from 'temporal-polyfill'
 import type { UserSession } from '@/app/shared/auth/session'
 import { logger } from '@/app/shared/logger'
+import { createProblemTracker } from './problems'
+import type { MicrosoftProblem } from './problems'
 import { z } from 'zod'
 
 export interface MicrosoftTodoList {
@@ -37,6 +49,7 @@ export interface MicrosoftTodoWorker {
   getTasks: (listId: string) => MicrosoftTodoTask[]
   getAllTasks: () => MicrosoftTodoTask[]
   getStatus: () => string
+  getProblems: () => MicrosoftProblem[]
   createTask: (user: UserSession, listId: string, title: string, body?: string, reminderDateTime?: Temporal.Instant) => Promise<MicrosoftTodoTask>
   updateTask: (
     user: UserSession,
@@ -73,6 +86,7 @@ const deltaPollIntervalMs = 15 * 1000
 
 function createMicrosoftTodoWorker(user: UserSession): MicrosoftTodoWorker {
   const userId = user.email
+  const problems = createProblemTracker('tasks')
   let lists: MicrosoftTodoList[] = []
   const tasks = new Map<string, MicrosoftTodoTask[]>()
   const tasksDeltaLinks = new Map<string, string>()
@@ -104,6 +118,10 @@ function createMicrosoftTodoWorker(user: UserSession): MicrosoftTodoWorker {
 
   function getStatus(): string {
     return status
+  }
+
+  function getProblems(): MicrosoftProblem[] {
+    return problems.list()
   }
 
   function getTasks(listId: string): MicrosoftTodoTask[] {
@@ -240,10 +258,9 @@ function createMicrosoftTodoWorker(user: UserSession): MicrosoftTodoWorker {
   }
 
   async function doInitialFetch(): Promise<void> {
-    lists = await graphApiRequest(user, '/me/todo/lists', async request => {
-      const response = todoListsSchema.parse(await request.get())
-      return response.value
-    })
+    const response = await graphApiRequest(user, '/me/todo/lists', async request => listResponseSchema.parse(await request.get()))
+    problems.clearItems()
+    lists = response.value.map(item => readItem(item, problems, todoListSchema, list => list)).filter(list => list !== undefined)
     tasks.clear()
     tasksDeltaLinks.clear()
     for (const list of lists) await syncListTasks(list, `/me/todo/lists/${list.id}/tasks/delta`)
@@ -257,19 +274,18 @@ function createMicrosoftTodoWorker(user: UserSession): MicrosoftTodoWorker {
     for (const list of lists) {
       const deltaLink = tasksDeltaLinks.get(list.id)
       if (!deltaLink) throw new Error('Delta link is not set. Initial fetch must be completed before delta polling can occur.')
-      await syncListTasks(list, deltaLink)
+      await syncListTasks(list, deltaLink, true)
     }
     logger.debug(`[MicrosoftTodoWorker] Delta poll complete for user ${userId}: ${String(getAllTasks().length)} tasks`)
   }
 
-  async function syncListTasks(list: MicrosoftTodoList, url: string): Promise<void> {
+  async function syncListTasks(list: MicrosoftTodoList, url: string, isUpdate = false): Promise<void> {
     let currentUrl: string | undefined = url
     while (currentUrl) {
-      const deltaResult: z.infer<typeof todoDeltaSchema> = await graphApiRequest(user, currentUrl, async request => todoDeltaSchema.parse(await request.get()))
-      for (const rawTask of deltaResult.value) {
-        if ('@removed' in rawTask) removeTaskFromMemory(rawTask.id, list.id)
-        else addTaskToMemory({ ...convertTask(rawTask), listName: list.displayName }, list.id)
-      }
+      const deltaResult: z.infer<typeof deltaResponseSchema> = await graphApiRequest(user, currentUrl, async request =>
+        deltaResponseSchema.parse(await request.get()),
+      )
+      for (const item of deltaResult.value) applyTaskChange(item, list, isUpdate)
       if (deltaResult['@odata.nextLink']) {
         currentUrl = deltaResult['@odata.nextLink']
       } else {
@@ -279,13 +295,32 @@ function createMicrosoftTodoWorker(user: UserSession): MicrosoftTodoWorker {
     }
   }
 
+  function applyTaskChange(item: unknown, list: MicrosoftTodoList, isUpdate: boolean): void {
+    const { id } = identifyItem(item)
+    if (isRemovedItem(item)) {
+      removeTaskFromMemory(id, list.id)
+      problems.clearItem(id)
+      return
+    }
+    const task = readItem(item, problems, rawTodoTaskSchema, convertTask)
+    if (!task) {
+      // An update may carry only the changed properties, so a full fetch decides whether the task is really unreadable
+      if (isUpdate && getTasks(list.id).some(t => t.id === id)) throw new Error('A changed task could not be read')
+      removeTaskFromMemory(id, list.id)
+      return
+    }
+    addTaskToMemory({ ...task, listName: list.displayName }, list.id)
+  }
+
   status = 'connecting'
   doInitialFetch()
     .then(() => {
       status = 'connected'
+      problems.clearSync()
     })
     .catch((error: unknown) => {
       status = 'error'
+      problems.reportSync(error)
       logger.warn(`[MicrosoftTodoWorker] Initial fetch failed for user ${userId}`, error)
     })
   interval = setInterval(() => {
@@ -295,9 +330,11 @@ function createMicrosoftTodoWorker(user: UserSession): MicrosoftTodoWorker {
       doInitialFetch()
         .then(() => {
           status = 'connected'
+          problems.clearSync()
         })
         .catch((refetchError: unknown) => {
           status = 'error'
+          problems.reportSync(refetchError)
           logger.warn(`[MicrosoftTodoWorker] Re-fetch after poll crash failed for user ${userId}`, refetchError)
         })
     })
@@ -309,6 +346,7 @@ function createMicrosoftTodoWorker(user: UserSession): MicrosoftTodoWorker {
     createTask,
     deleteTask,
     getAllTasks,
+    getProblems,
     getStatus,
     getTasks,
     getTodoCount,
@@ -332,22 +370,16 @@ const rawTodoTaskSchema = z.object({
   title: z.string(),
 })
 
-const todoListsSchema = z.object({
-  value: z.array(
-    z.object({
-      displayName: z.string(),
-      id: z.string(),
-      isOwner: z.boolean(),
-      isShared: z.boolean(),
-    }) satisfies z.ZodType<MicrosoftTodoList>,
-  ),
-})
-
-const todoDeltaSchema = deltaResponseSchema(rawTodoTaskSchema)
+const todoListSchema = z.object({
+  displayName: z.string(),
+  id: z.string(),
+  isOwner: z.boolean(),
+  isShared: z.boolean(),
+}) satisfies z.ZodType<MicrosoftTodoList>
 
 type RawTodoTask = z.infer<typeof rawTodoTaskSchema>
 
-function convertTask(raw: RawTodoTask): Omit<MicrosoftTodoTask, 'listName'> {
+function convertTask(raw: RawTodoTask, onUnknownZone?: (timeZone: string) => void): Omit<MicrosoftTodoTask, 'listName'> {
   return {
     body: raw.body,
     createdDateTime: toInstant(raw.createdDateTime, ''),
@@ -355,7 +387,7 @@ function convertTask(raw: RawTodoTask): Omit<MicrosoftTodoTask, 'listName'> {
     id: raw.id,
     importance: raw.importance,
     lastModifiedDateTime: toInstant(raw.lastModifiedDateTime, ''),
-    reminderDateTime: raw.reminderDateTime ? toInstant(raw.reminderDateTime.dateTime, raw.reminderDateTime.timeZone) : undefined,
+    reminderDateTime: raw.reminderDateTime ? toInstant(raw.reminderDateTime.dateTime, raw.reminderDateTime.timeZone, onUnknownZone) : undefined,
     status: raw.status,
     title: raw.title,
   }

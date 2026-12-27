@@ -1,6 +1,6 @@
 import { DateTime } from '@/app/shared/_components/DateTime'
 import Link from 'next/link'
-import type { Temporal } from '@js-temporal/polyfill'
+import type { Temporal } from 'temporal-polyfill'
 import styles from './DashboardCard.module.css'
 
 export interface LineItem {

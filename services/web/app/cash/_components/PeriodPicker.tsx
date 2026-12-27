@@ -2,7 +2,7 @@
 import { toUrlString } from '../_helper/Period'
 import type { Period } from '../_helper/Period'
 import { Select } from '@/app/shared/_components/form/Select'
-import { Temporal } from '@js-temporal/polyfill'
+import { Temporal } from 'temporal-polyfill'
 import { useActionTitle } from '@/app/shared/_components/ActionTitleHelpers'
 
 export interface PeriodPickerProps {

@@ -1,3 +1,5 @@
+import type { MicrosoftProblem } from './problems'
+
 export interface MicrosoftUserInfo {
   id: string
   userPrincipalName: string
@@ -56,6 +58,7 @@ export interface MicrosoftConnectionStatus {
   mailStatus: string
   todoStatus: string
   calendarStatus: string
+  problems: MicrosoftProblem[]
 }
 
 export interface MicrosoftStatus extends MicrosoftConnectionStatus {

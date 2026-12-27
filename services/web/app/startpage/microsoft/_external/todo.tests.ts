@@ -1,7 +1,7 @@
 import { getMicrosoftTodoWorker } from './todo'
 import type { MicrosoftTodoWorker } from './todo'
 import { beforeAll, describe, expect, test } from 'vitest'
-import { Temporal } from '@js-temporal/polyfill'
+import { Temporal } from 'temporal-polyfill'
 import type { UserSession } from '@/app/shared/auth/session'
 import { setMicrosoftToken } from './data'
 import { transactional } from '@/app/shared/_external/db/access'

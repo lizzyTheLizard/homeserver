@@ -4,7 +4,7 @@ import { createAccountTransaction, findAllAccountTransactionsInPeriod } from '..
 import type { AccountTransactionInput } from '../_data/AccountTransaction'
 import { describe, expect, test } from 'vitest'
 import { nontransactional, transactional } from '@/app/shared/_external/db/access'
-import { Temporal } from '@js-temporal/polyfill'
+import { Temporal } from 'temporal-polyfill'
 import { createClosing } from '../_data/Closing'
 import { createOrModifyProject } from '../_data/Project'
 import { createTransaction } from '../_data/Transaction'

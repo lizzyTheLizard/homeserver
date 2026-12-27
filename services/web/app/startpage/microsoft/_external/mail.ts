@@ -1,8 +1,10 @@
-import { deltaResponseSchema, graphApiRequest, toInstant } from './graph'
+import { deltaResponseSchema, graphApiRequest, identifyItem, isRemovedItem, readItem, toInstant } from './graph'
 import { Mutex } from 'async-mutex'
-import { Temporal } from '@js-temporal/polyfill'
+import { Temporal } from 'temporal-polyfill'
 import type { UserSession } from '@/app/shared/auth/session'
 import { logger } from '@/app/shared/logger'
+import { createProblemTracker } from './problems'
+import type { MicrosoftProblem } from './problems'
 import { z } from 'zod'
 
 export type InferenceClassification = 'focused' | 'other'
@@ -34,6 +36,7 @@ export interface MicrosoftMailWorker {
   getMessage: (messageId: string) => Promise<MicrosoftMessageFull | undefined>
   getInboxCount: () => InboxCount
   getStatus: () => string
+  getProblems: () => MicrosoftProblem[]
   sendMail: (user: UserSession, to: string[], subject: string, body: string) => Promise<void>
   archiveMessage: (user: UserSession, messageId: string) => Promise<void>
   archiveMessagesFromSender: (user: UserSession, senderEmail: string) => Promise<number>
@@ -64,6 +67,7 @@ const deltaPollIntervalMs = 15 * 1000
 
 function createMicrosoftMailWorker(user: UserSession): MicrosoftMailWorker {
   const userId = user.email
+  const problems = createProblemTracker('mail')
   const messages = new Map<string, MicrosoftMessageListItem>()
   const mutex = new Mutex()
   let deltaLink: string | undefined
@@ -94,6 +98,10 @@ function createMicrosoftMailWorker(user: UserSession): MicrosoftMailWorker {
 
   function getStatus(): string {
     return status
+  }
+
+  function getProblems(): MicrosoftProblem[] {
+    return problems.list()
   }
 
   async function getMessage(messageId: string): Promise<MicrosoftMessageFull | undefined> {
@@ -181,26 +189,24 @@ function createMicrosoftMailWorker(user: UserSession): MicrosoftMailWorker {
 
   async function doInitialFetch(): Promise<void> {
     messages.clear()
+    problems.clearItems()
     await syncMessages('/me/mailFolders/inbox/messages/delta')
     logger.debug(`[MicrosoftMailWorker] Initial fetch complete for user ${userId}: ${String(messages.size)} messages`)
   }
 
   async function doDeltaPoll(): Promise<void> {
     if (!deltaLink) throw new Error('Delta link is not set. Initial fetch must be completed before delta polling can occur.')
-    await syncMessages(deltaLink)
+    await syncMessages(deltaLink, true)
     logger.debug(`[MicrosoftMailWorker] Delta poll complete for user ${userId}: ${String(messages.size)} messages`)
   }
 
-  async function syncMessages(url: string): Promise<void> {
+  async function syncMessages(url: string, isUpdate = false): Promise<void> {
     let currentUrl: string | undefined = url
     while (currentUrl) {
-      const deltaResult: z.infer<typeof messageDeltaSchema> = await graphApiRequest(user, currentUrl, async request =>
-        messageDeltaSchema.parse(await request.get()),
+      const deltaResult: z.infer<typeof deltaResponseSchema> = await graphApiRequest(user, currentUrl, async request =>
+        deltaResponseSchema.parse(await request.get()),
       )
-      for (const item of deltaResult.value) {
-        if ('@removed' in item) messages.delete(item.id)
-        else messages.set(item.id, convertMessageListItem(item))
-      }
+      for (const item of deltaResult.value) applyMessageChange(item, isUpdate)
       if (deltaResult['@odata.nextLink']) {
         currentUrl = deltaResult['@odata.nextLink']
       } else {
@@ -210,13 +216,32 @@ function createMicrosoftMailWorker(user: UserSession): MicrosoftMailWorker {
     }
   }
 
+  function applyMessageChange(item: unknown, isUpdate: boolean): void {
+    const { id } = identifyItem(item)
+    if (isRemovedItem(item)) {
+      messages.delete(id)
+      problems.clearItem(id)
+      return
+    }
+    const message = readItem(item, problems, rawMessageListItemSchema, raw => convertMessageListItem(raw))
+    if (message) {
+      messages.set(message.id, message)
+      return
+    }
+    // An update may carry only the changed properties, so a full fetch decides whether the message is really unreadable
+    if (isUpdate && messages.has(id)) throw new Error('A changed message could not be read')
+    messages.delete(id)
+  }
+
   status = 'connecting'
   doInitialFetch()
     .then(() => {
       status = 'connected'
+      problems.clearSync()
     })
     .catch((error: unknown) => {
       status = 'error'
+      problems.reportSync(error)
       logger.warn(`[MicrosoftMailWorker] Initial fetch failed for user ${userId}`, error)
     })
   interval = setInterval(() => {
@@ -226,9 +251,11 @@ function createMicrosoftMailWorker(user: UserSession): MicrosoftMailWorker {
       doInitialFetch()
         .then(() => {
           status = 'connected'
+          problems.clearSync()
         })
         .catch((refetchError: unknown) => {
           status = 'error'
+          problems.reportSync(refetchError)
           logger.warn(`[MicrosoftMailWorker] Re-fetch after poll crash failed for user ${userId}`, refetchError)
         })
     })
@@ -241,6 +268,7 @@ function createMicrosoftMailWorker(user: UserSession): MicrosoftMailWorker {
     getInboxCount,
     getInboxMessages,
     getMessage,
+    getProblems,
     getStatus,
     sendMail,
     touch,
@@ -272,8 +300,6 @@ const rawMessageListItemSchema = z.object({
 const rawMessageFullSchema = rawMessageListItemSchema.extend({
   body: z.object({ content: z.string(), contentType: z.string() }),
 })
-
-const messageDeltaSchema = deltaResponseSchema(rawMessageListItemSchema)
 
 type RawMessageListItem = z.infer<typeof rawMessageListItemSchema>
 type RawMessageFull = z.infer<typeof rawMessageFullSchema>

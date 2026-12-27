@@ -4,10 +4,13 @@ import type { GraphRequest } from '@microsoft/microsoft-graph-client'
 import { getMicrosoftToken, setMicrosoftToken } from './data'
 import type { MicrosoftToken } from './data'
 import { Mutex } from 'async-mutex'
-import { Temporal } from '@js-temporal/polyfill'
+import { Temporal } from 'temporal-polyfill'
 import type { UserSession } from '@/app/shared/auth/session'
 import { config } from '@/app/shared/config'
+import { describeError } from './problems'
+import { findIana } from 'windows-iana'
 import { logger } from '@/app/shared/logger'
+import type { ProblemTracker } from './problems'
 import { transactional } from '@/app/shared/_external/db/access'
 import { z } from 'zod'
 
@@ -90,30 +93,84 @@ async function getClientConfig(): Promise<oidc.Configuration> {
 }
 let clientConfigCache: Promise<oidc.Configuration> | undefined = undefined
 
-export function toInstant(dateTime: string, timeZone: string): Temporal.Instant {
-  if (timeZone === 'UTC' || !timeZone) {
-    const normalized = dateTime.endsWith('Z') || dateTime.includes('+') || dateTime.includes('[') ? dateTime : `${dateTime}Z`
-    return Temporal.Instant.from(normalized)
-  }
-  return Temporal.ZonedDateTime.from(`${dateTime}[${timeZone}]`).toInstant()
+// A time with its own offset is exact, whatever zone Microsoft names next to it
+export function toInstant(dateTime: string, timeZone: string, onUnknownZone?: (timeZone: string) => void): Temporal.Instant {
+  if (WITH_OFFSET.test(dateTime)) return Temporal.Instant.from(dateTime)
+  if (UTC_ZONES.has(timeZone)) return Temporal.Instant.from(`${dateTime}Z`)
+  const zone = resolveTimeZone(timeZone)
+  if (zone) return Temporal.PlainDateTime.from(dateTime).toZonedDateTime(zone).toInstant()
+  const instant = Temporal.Instant.from(`${dateTime}Z`)
+  logger.warn(`Unknown time zone "${timeZone}" from Microsoft, read as UTC`)
+  onUnknownZone?.(timeZone)
+  return instant
 }
 
+const WITH_OFFSET = /T.*(?:Z|[+-]\d{2}(?::?\d{2})?)(?:\[.*\])?$/i
+const UTC_ZONES = new Set(['', 'UTC', 'tzone://Microsoft/Utc'])
+
 export function toPlainDate(dateTime: string): Temporal.PlainDate {
-  return Temporal.PlainDate.from(dateTime)
+  return Temporal.PlainDate.from(dateTime.slice(0, 10))
 }
 
 export function toGraphDateTime(instant: Temporal.Instant): { dateTime: string; timeZone: string } {
   return { dateTime: instant.toString(), timeZone: 'UTC' }
 }
 
+// Only the envelope is validated here, the items are read one by one with readItem
+export const listResponseSchema = z.object({ value: z.array(z.unknown()) })
+
+export const deltaResponseSchema = listResponseSchema.extend({
+  '@odata.deltaLink': z.string().optional(),
+  '@odata.nextLink': z.string().optional(),
+})
+
+export function isRemovedItem(raw: unknown): boolean {
+  return removedItemSchema.safeParse(raw).success
+}
+
+export function identifyItem(raw: unknown): { id: string; name: string } {
+  const { data } = itemIdentitySchema.safeParse(raw)
+  const id = data?.id ?? crypto.randomUUID()
+  return { id, name: data?.subject ?? data?.title ?? data?.displayName ?? data?.name ?? id }
+}
+
+export function readItem<T, R>(
+  raw: unknown,
+  problems: ProblemTracker,
+  schema: z.ZodType<T>,
+  convert: (item: T, onUnknownZone: (timeZone: string) => void) => R,
+): R | undefined {
+  const { id, name } = identifyItem(raw)
+  problems.clearItem(id)
+  try {
+    return convert(schema.parse(raw), timeZone => {
+      problems.reportItem(id, 'unknownZone', `"${name}" uses the unknown time zone "${timeZone}" and is shown as UTC`)
+    })
+  } catch (error: unknown) {
+    const reason = error instanceof z.ZodError ? error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join(', ') : describeError(error)
+    logger.warn(`Skipped unreadable Microsoft ${problems.area} item ${id}: ${reason}`)
+    problems.reportItem(id, 'unreadable', `"${name}" could not be read: ${reason}`)
+    return undefined
+  }
+}
+
 const removedItemSchema = z.object({ '@removed': z.object({ reason: z.string() }), id: z.string() })
 
-export function deltaResponseSchema<T extends z.ZodType>(itemSchema: T) {
-  return z.object({
-    '@odata.deltaLink': z.string().optional(),
-    '@odata.nextLink': z.string().optional(),
-    value: z.array(z.union([removedItemSchema, itemSchema])),
-  })
+const itemIdentitySchema = z.object({
+  displayName: z.string().optional().catch(undefined),
+  id: z.string().optional().catch(undefined),
+  name: z.string().optional().catch(undefined),
+  subject: z.string().optional().catch(undefined),
+  title: z.string().optional().catch(undefined),
+})
+
+function resolveTimeZone(timeZone: string): string | undefined {
+  try {
+    Temporal.Instant.fromEpochMilliseconds(0).toZonedDateTimeISO(timeZone)
+    return timeZone
+  } catch {
+    return findIana(timeZone)[0]
+  }
 }
 
 const userInfoSchema = z.object({
