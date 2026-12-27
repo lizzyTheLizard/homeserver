@@ -98,13 +98,14 @@ export class AiChatConnection {
   private handleEvent(raw: string) {
     if (this.#terminated) return
     const data = eventSchema.parse(JSON.parse(raw))
-    this.clearStalledTimer(true)
     if (data.type === 'initialized') this.#conversationId = data.uuid
     else if (data.type === 'stream_response') this.onStreamResponse(data.chunk)
     else if (data.type === 'tool_call') this.onToolCall()
     else if (data.type === 'finished_response') this.onFinishedResponse()
     else if (data.type === 'got_actions') this.onGotActions(data.actions)
     else this.onError(new Error(data.message))
+    // Only a running answer can stall, so the event which ends it must not restart the timer
+    this.clearStalledTimer(!this.#finished)
   }
 
   private onStreamResponse(chunk: string) {
@@ -143,6 +144,7 @@ export class AiChatConnection {
     // oxlint-disable-next-line eslint/no-console This runs in the browser and we need to log to console
     console.warn('Chat request failed', error)
     this.#finished = true
+    this.clearStalledTimer()
     this.#messageBuffer = ''
     this.onIncomingMessageChange(this.#messageBuffer)
     // Without a conversation the start itself failed and there is nothing to resend to
