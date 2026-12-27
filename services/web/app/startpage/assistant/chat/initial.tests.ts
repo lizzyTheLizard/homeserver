@@ -226,14 +226,10 @@ describe('generateInitialMessages Microsoft part', () => {
     expect(message).toContain('Calendar: Reading from Microsoft failed: Graph is down')
   }, 40000)
 
-  test('an error while reading Microsoft data keeps the rest of the greeting', async () => {
+  test('an error while reading Microsoft data is handed to the caller', async () => {
     mocks.getCurrentToken.mockRejectedValue(new Error('refresh failed'))
 
-    const message = await openingMessage()
-
-    expect(message).toContain('Reading your Microsoft data failed.')
-    expect(message).toContain('Zurich')
-    expect(message).toContain('WhatsApp is not connected.')
+    await expect(openingMessage()).rejects.toThrow('refresh failed')
   })
 
   function connect(problems: unknown[], calendarStatus = 'connected'): void {

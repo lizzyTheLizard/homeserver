@@ -45,8 +45,3 @@ The assistant's first message of a conversation SHALL greet the user according t
 
 - **WHEN** a conversation starts while there are problems with the user's Microsoft data
 - **THEN** the opening message names the affected areas and what happened, and refers to the Microsoft page for details
-
-#### Scenario: Reading Microsoft data fails
-
-- **WHEN** reading the Microsoft data for the opening message fails
-- **THEN** the opening message reports the failure and still summarizes the weather and the WhatsApp state

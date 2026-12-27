@@ -26,4 +26,4 @@
 ## 5. Report problems in the greeting
 
 - [x] 5.1 Add the workers' problems to the Microsoft part of the greeting in `initial.ts`, also when the services are not ready in time, without item names; verify with tests in `initial.tests.ts` for no problem, a skipped item and a failed part
-- [x] 5.2 Report an error from reading Microsoft data in the greeting instead of failing it; verify with a test that weather and WhatsApp are still summarized
+- [ ] 5.2 Hand an error from reading Microsoft data to the caller; verify with a test that generating the greeting rejects

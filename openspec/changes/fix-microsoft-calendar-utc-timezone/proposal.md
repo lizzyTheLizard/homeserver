@@ -10,7 +10,7 @@ Microsoft marked an event time with the zone name `tzone://Microsoft/Utc`, which
 - Calendar requests ask Microsoft to answer in UTC.
 - A calendar, event, task list, task or mail message that cannot be read is skipped and logged instead of failing the whole fetch.
 - The Microsoft page tells the user about problems: skipped items, times read as UTC because of an unknown zone, the reason of a failed connection, and failed actions. The problem list is loaded and updated like the other lists on the page.
-- The assistant's greeting reports the same problems. A failure while reading Microsoft data is reported there instead of failing the whole greeting.
+- The assistant's greeting reports the same problems.
 - `@js-temporal/polyfill` (0.5.1) is replaced by `temporal-polyfill` (1.x) in the web application.
 
 ## Capabilities

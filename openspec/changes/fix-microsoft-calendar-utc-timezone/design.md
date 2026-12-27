@@ -24,7 +24,7 @@
 6. **Problems load with the page.** The status returned by the existing server actions gains `problems`. A new component on the Microsoft page renders them from the loaded status, as the other lists do. While a connection is not ready, the existing connecting component shows them from the status it already polls.
    - Own polling for the problems: rejected, they behave like the other lists.
    - Toasts: there is no toast component, and a message that vanishes is easy to miss.
-7. **The greeting summarizes, the page details.** `getMicrosoft` adds the workers' problems to its text: area, what happened and how many items, then a reference to the Microsoft page. This also applies when the services are not ready in time. An error thrown while reading Microsoft data becomes a sentence in the greeting.
+7. **The greeting summarizes, the page details.** `getMicrosoft` adds the workers' problems to its text: area, what happened and how many items, then a reference to the Microsoft page. This also applies when the services are not ready in time. An error thrown while reading Microsoft data is not caught here: the caller reports it, as for any other part of the greeting.
    - No item subjects or titles: they can be written by outsiders (invitations, mail), and the greeting is rendered as Markdown and kept in the model's history.
 
 ## Risks / Trade-offs
