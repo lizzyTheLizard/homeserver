@@ -58,6 +58,7 @@ COPY services/dev-machine/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh && mkdir -p /var/run/sshd
 
 # 8. Run as non-root user "dev" (uid 1234) with passwordless sudo
-RUN useradd -m -s /bin/bash -u 1234 dev && echo "dev ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
+RUN useradd -m -s /bin/bash -u 1234 dev && echo "dev ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers \
+    && install -d -o dev -g dev /tmp/opencode
 USER dev
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
