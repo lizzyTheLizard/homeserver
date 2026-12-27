@@ -76,6 +76,11 @@ When a chat request fails or is interrupted before its answer is complete, the c
 - **WHEN** no event arrives for a while although the assistant is answering
 - **THEN** the client shows that the answer is slow
 
+#### Scenario: An ended answer is never shown as slow
+
+- **WHEN** an answer has completed, failed or been interrupted and no further request is sent
+- **THEN** the client does not show that the answer is slow and the input stays usable
+
 ### Requirement: A conversation can be restarted
 
 When the conversation no longer exists or could not be started, the client SHALL stop sending to it, SHALL tell the user and SHALL offer to start a new conversation. The user SHALL also be able to restart the conversation at any time.
