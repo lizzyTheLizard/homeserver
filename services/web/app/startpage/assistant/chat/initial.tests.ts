@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { generateInitialMessages, getPrecipitationString } from './initial'
-import { Temporal } from '@js-temporal/polyfill'
+import { Temporal } from 'temporal-polyfill'
 
 const mocks = vi.hoisted(() => ({
   calendarWorker: vi.fn(),
@@ -21,7 +21,7 @@ vi.mock('@/app/startpage/whatsapp/_external/whatsapp', () => ({
 }))
 vi.mock('@/app/startpage/assistant/_external/openstreetmap', () => ({ getLocationDescription: vi.fn(async () => Promise.resolve('Zurich')) }))
 vi.mock('@/app/startpage/assistant/_external/openmeteo', async () => {
-  const { Temporal: T } = await import('@js-temporal/polyfill')
+  const { Temporal: T } = await import('temporal-polyfill')
   return {
     openmeteoRequest: vi.fn(async () => {
       const today = T.Now.plainDateISO().toString()
@@ -180,9 +180,21 @@ describe('generateInitialMessages Microsoft part', () => {
 
   test('with a token and connected workers it summarizes mail, tasks and events', async () => {
     mocks.getCurrentToken.mockResolvedValue({ access_token: 'a', expires_at: 1, refresh_token: 'r' })
-    mocks.mailWorker.mockResolvedValue({ getInboxCount: () => ({ focused: 3, focusedUnread: 1, other: 2 }), getStatus: () => 'connected' })
-    mocks.todoWorker.mockResolvedValue({ getStatus: () => 'connected', getTodoCount: () => ({ tasksDueRestOfWeek: 2, tasksDueToday: 1, tasksWithoutDate: 0 }) })
-    mocks.calendarWorker.mockResolvedValue({ getEventCount: () => ({ eventsThisWeek: 9, eventsToday: 4 }), getStatus: () => 'connected' })
+    mocks.mailWorker.mockResolvedValue({
+      getInboxCount: () => ({ focused: 3, focusedUnread: 1, other: 2 }),
+      getProblems: () => [],
+      getStatus: () => 'connected',
+    })
+    mocks.todoWorker.mockResolvedValue({
+      getProblems: () => [],
+      getStatus: () => 'connected',
+      getTodoCount: () => ({ tasksDueRestOfWeek: 2, tasksDueToday: 1, tasksWithoutDate: 0 }),
+    })
+    mocks.calendarWorker.mockResolvedValue({
+      getEventCount: () => ({ eventsThisWeek: 9, eventsToday: 4 }),
+      getProblems: () => [],
+      getStatus: () => 'connected',
+    })
 
     const message = await openingMessage()
 
@@ -190,4 +202,45 @@ describe('generateInitialMessages Microsoft part', () => {
     expect(message).toContain('**1** tasks due today')
     expect(message).toContain('**4** events today')
   })
+  test('without problems it mentions none', async () => {
+    connect([])
+
+    expect(await openingMessage()).not.toContain('Problems with Microsoft data')
+  })
+
+  test('it reports a skipped item without its name', async () => {
+    connect([{ area: 'calendar', itemId: '1', kind: 'unreadable', message: '"Click here" could not be read' }])
+
+    const message = await openingMessage()
+
+    expect(message).toContain('**Problems with Microsoft data:** Calendar: 1 item could not be read. See the Microsoft page')
+    expect(message).not.toContain('Click here')
+  })
+
+  test('it reports the reason of a failed part', async () => {
+    connect([{ area: 'calendar', kind: 'sync', message: 'Reading from Microsoft failed: Graph is down' }], 'error')
+
+    const message = await openingMessage()
+
+    expect(message).toContain('not connected in time')
+    expect(message).toContain('Calendar: Reading from Microsoft failed: Graph is down')
+  }, 40000)
+
+  test('an error while reading Microsoft data is handed to the caller', async () => {
+    mocks.getCurrentToken.mockRejectedValue(new Error('refresh failed'))
+
+    await expect(openingMessage()).rejects.toThrow('refresh failed')
+  })
+
+  function connect(problems: unknown[], calendarStatus = 'connected'): void {
+    const worker = { getProblems: () => [], getStatus: () => 'connected' }
+    mocks.getCurrentToken.mockResolvedValue({ access_token: 'a', expires_at: 1, refresh_token: 'r' })
+    mocks.mailWorker.mockResolvedValue({ ...worker, getInboxCount: () => ({ focused: 0, focusedUnread: 0, other: 0 }) })
+    mocks.todoWorker.mockResolvedValue({ ...worker, getTodoCount: () => ({ tasksDueRestOfWeek: 0, tasksDueToday: 0, tasksWithoutDate: 0 }) })
+    mocks.calendarWorker.mockResolvedValue({
+      getEventCount: () => ({ eventsThisWeek: 0, eventsToday: 0 }),
+      getProblems: () => problems,
+      getStatus: () => calendarStatus,
+    })
+  }
 })

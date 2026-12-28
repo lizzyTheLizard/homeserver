@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test, vi } from 'vitest'
-import { calendarsSchema, getMicrosoftCalendarWorker } from './calendar'
-import { Temporal } from '@js-temporal/polyfill'
+import { calendarSchema, getMicrosoftCalendarWorker } from './calendar'
+import { Temporal } from 'temporal-polyfill'
 import type { UserSession } from '@/app/shared/auth/session'
 import { setMicrosoftToken } from './data'
 import { transactional } from '@/app/shared/_external/db/access'
@@ -61,7 +61,7 @@ describe.skipIf(!TEST_MICROSOFT_REFRESH_TOKEN)('microsoft-calendar', () => {
   })
 })
 
-describe('calendarsSchema', () => {
+describe('calendarSchema', () => {
   const calendar = {
     canEdit: true,
     canShare: true,
@@ -75,13 +75,8 @@ describe('calendarsSchema', () => {
 
   test('accepts calendars without an owner and uses an empty owner', () => {
     const owner = { address: 'owner@test.com', name: 'Owner' }
-    const result = calendarsSchema.parse({
-      value: [
-        { ...calendar, owner },
-        { ...calendar, id: '2', owner: null },
-      ],
-    })
 
-    expect(result.value.map(c => c.owner)).toEqual([owner, { address: '', name: '' }])
+    expect(calendarSchema.parse({ ...calendar, owner }).owner).toEqual(owner)
+    expect(calendarSchema.parse({ ...calendar, owner: null }).owner).toEqual({ address: '', name: '' })
   })
 })

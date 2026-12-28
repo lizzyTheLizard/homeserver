@@ -7,7 +7,7 @@ import type { Period } from './Period'
 import { findAllTransactionsByAccount } from '../_data/Transaction'
 import type { Transaction } from '../_data/Transaction'
 import type { Queryable } from '@/app/shared/_external/db/access'
-import { Temporal } from '@js-temporal/polyfill'
+import { Temporal } from 'temporal-polyfill'
 import { logger } from '@/app/shared/logger'
 import { v4 as randomUUID } from 'uuid'
 

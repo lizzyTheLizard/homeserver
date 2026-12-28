@@ -24,6 +24,7 @@ export async function readMicrosoftStatus(user: UserSession): Promise<MicrosoftS
       events: [],
       mailStatus: 'connecting',
       messages: [],
+      problems: [],
       todoStatus: 'connecting',
       todos: [],
     }
@@ -36,8 +37,9 @@ export async function readMicrosoftStatus(user: UserSession): Promise<MicrosoftS
   const mailStatus = mailWorker.getStatus()
   const todoStatus = todoWorker.getStatus()
   const calendarStatus = calendarWorker.getStatus()
+  const problems = [mailWorker, todoWorker, calendarWorker].flatMap(w => w.getProblems())
   const allConnected = mailStatus === 'connected' && todoStatus === 'connected' && calendarStatus === 'connected'
-  if (!allConnected) return { calendarStatus, connected: true, events: [], mailStatus, messages: [], todoStatus, todos: [], userInfo }
+  if (!allConnected) return { calendarStatus, connected: true, events: [], mailStatus, messages: [], problems, todoStatus, todos: [], userInfo }
 
   const messages = mailWorker.getInboxMessages().map(serializeMessageListItem)
   const todos = todoWorker
@@ -45,18 +47,19 @@ export async function readMicrosoftStatus(user: UserSession): Promise<MicrosoftS
     .filter(t => t.status !== 'completed')
     .map(serializeTodoTask)
   const events = calendarWorker.getAllEvents().map(serializeCalendarEvent)
-  return { calendarStatus, connected: true, events, mailStatus, messages, todoStatus, todos, userInfo }
+  return { calendarStatus, connected: true, events, mailStatus, messages, problems, todoStatus, todos, userInfo }
 }
 
 export async function readMicrosoftConnectionStatus(user: UserSession): Promise<MicrosoftConnectionStatus> {
   const userInfo = await getUserInfo(user)
-  if (!userInfo) return { calendarStatus: 'connecting', mailStatus: 'connecting', todoStatus: 'connecting' }
-  const [mailStatus, todoStatus, calendarStatus] = await Promise.all([
-    getMicrosoftMailWorker(user).then(w => w.getStatus()),
-    getMicrosoftTodoWorker(user).then(w => w.getStatus()),
-    getMicrosoftCalendarWorker(user).then(w => w.getStatus()),
+  if (!userInfo) return { calendarStatus: 'connecting', mailStatus: 'connecting', problems: [], todoStatus: 'connecting' }
+  const [mailWorker, todoWorker, calendarWorker] = await Promise.all([
+    getMicrosoftMailWorker(user),
+    getMicrosoftTodoWorker(user),
+    getMicrosoftCalendarWorker(user),
   ])
-  return { calendarStatus, mailStatus, todoStatus }
+  const problems = [mailWorker, todoWorker, calendarWorker].flatMap(w => w.getProblems())
+  return { calendarStatus: calendarWorker.getStatus(), mailStatus: mailWorker.getStatus(), problems, todoStatus: todoWorker.getStatus() }
 }
 
 export async function readMicrosoftMessage(user: UserSession, messageId: string): Promise<SerializedMessageFull | undefined> {

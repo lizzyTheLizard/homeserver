@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { endDate, fromUrlString, lastDay, startDate, toUrlString, todayOrInPeriod } from './Period'
-import { Temporal } from '@js-temporal/polyfill'
+import { Temporal } from 'temporal-polyfill'
 
 describe('Period', () => {
   afterEach(() => {

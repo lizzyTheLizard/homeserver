@@ -1,8 +1,9 @@
 import type { AssistantEvent, InitialContext } from './types'
 import { ensureWhatsappStarted, getWhatsappChats, getWhatsappStatus } from '@/app/startpage/whatsapp/_external/whatsapp'
 import { openmeteoRequest, parseOpenMeteoData } from '@/app/startpage/assistant/_external/openmeteo'
+import type { MicrosoftProblem } from '@/app/startpage/microsoft/_external/problems'
 import type { ModelMessage } from 'ai'
-import { Temporal } from '@js-temporal/polyfill'
+import { Temporal } from 'temporal-polyfill'
 import type { UserSession } from '@/app/shared/auth/session'
 import fs from 'fs'
 import { getCurrentToken } from '@/app/startpage/microsoft/_external/graph'
@@ -12,6 +13,7 @@ import { getMicrosoftMailWorker } from '@/app/startpage/microsoft/_external/mail
 import { getMicrosoftTodoWorker } from '@/app/startpage/microsoft/_external/todo'
 import { join } from 'path'
 import { logger } from '@/app/shared/logger'
+import { summarizeProblems } from '@/app/startpage/microsoft/_external/problems'
 import { z } from 'zod'
 
 const SYSTEM_PROMPT_PATH = join(process.cwd(), 'app', 'startpage', 'assistant', 'chat', 'system.md')
@@ -190,7 +192,7 @@ async function getMicrosoft(user: UserSession): Promise<PartResult> {
       logger.error(
         `Microsoft services not connected for user ${user.email}. Mail: ${mailWorker.getStatus()}, Todo: ${todoWorker.getStatus()}, Calendar: ${calendarWorker.getStatus()}`,
       )
-      return { actions: [], text: 'Microsoft services not connected in time. ' }
+      return { actions: [], text: `Microsoft services not connected in time. ${describeProblems([mailWorker, todoWorker, calendarWorker])}` }
     }
     await new Promise(resolve => setTimeout(resolve, 100))
   }
@@ -209,10 +211,17 @@ async function getMicrosoft(user: UserSession): Promise<PartResult> {
   if (totalTaskCount > 0) actions.push('Show task overview')
 
   const eventCount = calendarWorker.getEventCount()
-  text += `You have **${eventCount.eventsToday.toString()}** events today and **${eventCount.eventsThisWeek.toString()}** in this week.`
+  text += `You have **${eventCount.eventsToday.toString()}** events today and **${eventCount.eventsThisWeek.toString()}** in this week. `
+  text += describeProblems([mailWorker, todoWorker, calendarWorker])
   actions.push('Show Calendar Overview')
 
   return { actions, text }
+}
+
+function describeProblems(workers: { getProblems: () => MicrosoftProblem[] }[]): string {
+  const problems = workers.flatMap(w => w.getProblems())
+  if (problems.length === 0) return ''
+  return `\n\n**Problems with Microsoft data:** ${summarizeProblems(problems)}. See the Microsoft page for details.\n\n`
 }
 
 async function getWhatsapp(user: UserSession): Promise<PartResult> {

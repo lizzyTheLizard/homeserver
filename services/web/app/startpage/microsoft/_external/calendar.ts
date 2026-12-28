@@ -1,8 +1,10 @@
-import { deltaResponseSchema, graphApiRequest, toGraphDateTime, toInstant } from './graph'
+import { deltaResponseSchema, graphApiRequest, identifyItem, isRemovedItem, listResponseSchema, readItem, toGraphDateTime, toInstant } from './graph'
 import { Mutex } from 'async-mutex'
-import { Temporal } from '@js-temporal/polyfill'
+import { Temporal } from 'temporal-polyfill'
 import type { UserSession } from '@/app/shared/auth/session'
 import { logger } from '@/app/shared/logger'
+import { syncProblem } from './problems'
+import type { MicrosoftProblem } from './problems'
 import { z } from 'zod'
 
 export interface MicrosoftCalendar {
@@ -46,6 +48,7 @@ export interface MicrosoftCalendarWorker {
   getAllEvents: (startDateTime?: Temporal.Instant, endDateTime?: Temporal.Instant) => MicrosoftCalendarEvent[]
   getEventCount: () => EventCounts
   getStatus: () => string
+  getProblems: () => MicrosoftProblem[]
   createEvent: (
     user: UserSession,
     calendarId: string,
@@ -83,6 +86,7 @@ const eventWindowMonths = 2
 
 function createMicrosoftCalendarWorker(user: UserSession): MicrosoftCalendarWorker {
   const userId = user.email
+  let problems: MicrosoftProblem[] = []
   let calendars: MicrosoftCalendar[] = []
   const events = new Map<string, MicrosoftCalendarEvent>()
   let deltaLink: string | undefined
@@ -114,6 +118,10 @@ function createMicrosoftCalendarWorker(user: UserSession): MicrosoftCalendarWork
 
   function getStatus(): string {
     return status
+  }
+
+  function getProblems(): MicrosoftProblem[] {
+    return problems
   }
 
   function getAllEvents(startDateTime?: Temporal.Instant, endDateTime?: Temporal.Instant): MicrosoftCalendarEvent[] {
@@ -164,7 +172,7 @@ function createMicrosoftCalendarWorker(user: UserSession): MicrosoftCalendarWork
       if (body) eventBody.body = { content: body, contentType: 'text' }
       if (location) eventBody.location = { displayName: location }
       const response = await graphApiRequest(createUser, `/me/calendars/${calendarId}/events`, async request =>
-        rawCalendarEventSchema.parse(await request.post(eventBody)),
+        rawCalendarEventSchema.parse(await request.header('Prefer', PREFER_UTC).post(eventBody)),
       )
       const event = convertCalendarEvent(response)
       const windowEnd = Temporal.Now.instant().toZonedDateTimeISO('UTC').add({ months: eventWindowMonths }).toInstant()
@@ -178,10 +186,9 @@ function createMicrosoftCalendarWorker(user: UserSession): MicrosoftCalendarWork
   }
 
   async function doInitialFetch(): Promise<void> {
-    calendars = await graphApiRequest(user, '/me/calendars', async request => {
-      const response = calendarsSchema.parse(await request.get())
-      return response.value
-    })
+    const response = await graphApiRequest(user, '/me/calendars', async request => listResponseSchema.parse(await request.get()))
+    problems = problems.filter(p => p.kind === 'sync')
+    calendars = response.value.map(item => read(item, calendarSchema, calendar => calendar)).filter(calendar => calendar !== undefined)
     events.clear()
     deltaLink = undefined
 
@@ -200,21 +207,22 @@ function createMicrosoftCalendarWorker(user: UserSession): MicrosoftCalendarWork
 
   async function doDeltaPoll(): Promise<void> {
     if (!deltaLink) throw new Error('Delta link is not set. Initial fetch must be completed before delta polling can occur.')
-    await syncCalendarEvents(deltaLink)
+    await syncCalendarEvents(deltaLink, undefined, true)
     logger.debug(`[MicrosoftCalendarWorker] Delta poll complete for user ${userId}: ${String(events.size)} events`)
   }
 
-  async function syncCalendarEvents(url: string, queryParams?: Record<string, string>): Promise<void> {
+  async function syncCalendarEvents(url: string, queryParams?: Record<string, string>, isUpdate = false): Promise<void> {
     let currentUrl: string | undefined = url
     let queryOnFirstCall = queryParams
 
     while (currentUrl) {
-      const deltaResult: z.infer<typeof calendarDeltaSchema> = await graphApiRequest(user, currentUrl, async request => {
+      const deltaResult: z.infer<typeof deltaResponseSchema> = await graphApiRequest(user, currentUrl, async request => {
         if (queryOnFirstCall) {
           const params = queryOnFirstCall
           queryOnFirstCall = undefined
-          return calendarDeltaSchema.parse(
+          return deltaResponseSchema.parse(
             await request
+              .header('Prefer', PREFER_UTC)
               .query(params)
               .select(
                 'id,subject,bodyPreview,body,start,end,location,isAllDay,isCancelled,showAs,importance,sensitivity,createdDateTime,lastModifiedDateTime,organizer',
@@ -222,18 +230,10 @@ function createMicrosoftCalendarWorker(user: UserSession): MicrosoftCalendarWork
               .get(),
           )
         }
-        return calendarDeltaSchema.parse(await request.get())
+        return deltaResponseSchema.parse(await request.header('Prefer', PREFER_UTC).get())
       })
 
-      for (const item of deltaResult.value) {
-        if ('@removed' in item) {
-          events.delete(item.id)
-        } else {
-          const event = convertCalendarEvent(item)
-          const windowEnd = Temporal.Now.instant().toZonedDateTimeISO('UTC').add({ months: eventWindowMonths }).toInstant()
-          if (Temporal.Instant.compare(event.start, windowEnd) <= 0) events.set(event.id, event)
-        }
-      }
+      for (const item of deltaResult.value) applyEventChange(item, isUpdate)
 
       if (deltaResult['@odata.nextLink']) {
         currentUrl = deltaResult['@odata.nextLink']
@@ -245,13 +245,40 @@ function createMicrosoftCalendarWorker(user: UserSession): MicrosoftCalendarWork
     }
   }
 
+  function applyEventChange(item: unknown, isUpdate: boolean): void {
+    const { id } = identifyItem(item)
+    if (isRemovedItem(item)) {
+      events.delete(id)
+      problems = problems.filter(p => p.itemId !== id)
+      return
+    }
+    const event = read(item, rawCalendarEventSchema, convertCalendarEvent)
+    if (!event) {
+      // An update may carry only the changed properties, so a full fetch decides whether the event is really unreadable
+      if (isUpdate && events.has(id)) throw new Error('A changed event could not be read')
+      events.delete(id)
+      return
+    }
+    const windowEnd = Temporal.Now.instant().toZonedDateTimeISO('UTC').add({ months: eventWindowMonths }).toInstant()
+    if (Temporal.Instant.compare(event.start, windowEnd) <= 0) events.set(event.id, event)
+  }
+
+  function read<T, R>(item: unknown, schema: z.ZodType<T>, convert: (raw: T, onUnknownZone: (timeZone: string) => void) => R): R | undefined {
+    const { id } = identifyItem(item)
+    const result = readItem(item, 'calendar', schema, convert)
+    problems = [...problems.filter(p => p.itemId !== id), ...result.problems]
+    return result.value
+  }
+
   status = 'connecting'
   doInitialFetch()
     .then(() => {
       status = 'connected'
+      problems = problems.filter(p => p.kind !== 'sync')
     })
     .catch((error: unknown) => {
       status = 'error'
+      problems = [syncProblem('calendar', error), ...problems.filter(p => p.kind !== 'sync')]
       logger.warn(`[MicrosoftCalendarWorker] Initial fetch failed for user ${userId}`, error)
     })
   interval = setInterval(() => {
@@ -261,16 +288,18 @@ function createMicrosoftCalendarWorker(user: UserSession): MicrosoftCalendarWork
       doInitialFetch()
         .then(() => {
           status = 'connected'
+          problems = problems.filter(p => p.kind !== 'sync')
         })
         .catch((refetchError: unknown) => {
           status = 'error'
+          problems = [syncProblem('calendar', refetchError), ...problems.filter(p => p.kind !== 'sync')]
           logger.warn(`[MicrosoftCalendarWorker] Re-fetch after poll crash failed for user ${userId}`, refetchError)
         })
     })
   }, deltaPollIntervalMs)
   timeout = setTimeout(close, inactivityTimeoutMs)
 
-  return { createEvent, getAllEvents, getCalendars, getEventCount, getStatus, touch }
+  return { createEvent, getAllEvents, getCalendars, getEventCount, getProblems, getStatus, touch }
 }
 
 const dateTimeTimeZoneSchema = z.object({ dateTime: z.string(), timeZone: z.string() })
@@ -294,36 +323,32 @@ const rawCalendarEventSchema = z.object({
   subject: z.string().optional(),
 })
 
-export const calendarsSchema = z.object({
-  value: z.array(
-    z.object({
-      canEdit: z.boolean(),
-      canShare: z.boolean(),
-      canViewPrivateItems: z.boolean(),
-      color: z.string(),
-      hexColor: z.string(),
-      id: z.string(),
-      isDefaultCalendar: z.boolean(),
-      name: z.string(),
-      owner: z
-        .object({ address: z.string(), name: z.string() })
-        .nullable()
-        .transform(owner => owner ?? { address: '', name: '' }),
-    }) satisfies z.ZodType<MicrosoftCalendar>,
-  ),
-})
+export const calendarSchema = z.object({
+  canEdit: z.boolean(),
+  canShare: z.boolean(),
+  canViewPrivateItems: z.boolean(),
+  color: z.string(),
+  hexColor: z.string(),
+  id: z.string(),
+  isDefaultCalendar: z.boolean(),
+  name: z.string(),
+  owner: z
+    .object({ address: z.string(), name: z.string() })
+    .nullable()
+    .transform(owner => owner ?? { address: '', name: '' }),
+}) satisfies z.ZodType<MicrosoftCalendar>
 
-const calendarDeltaSchema = deltaResponseSchema(rawCalendarEventSchema)
+const PREFER_UTC = 'outlook.timezone="UTC"'
 
 type RawCalendarEvent = z.infer<typeof rawCalendarEventSchema>
 
-function convertCalendarEvent(raw: RawCalendarEvent): MicrosoftCalendarEvent {
+function convertCalendarEvent(raw: RawCalendarEvent, onUnknownZone?: (timeZone: string) => void): MicrosoftCalendarEvent {
   return {
     body: raw.body ?? { content: '', contentType: 'text' },
     bodyPreview: raw.bodyPreview ?? '',
     calendarName: raw.calendarName,
     createdDateTime: raw.createdDateTime ? toInstant(raw.createdDateTime, '') : Temporal.Now.instant(),
-    end: toInstant(raw.end.dateTime, raw.end.timeZone),
+    end: toInstant(raw.end.dateTime, raw.end.timeZone, onUnknownZone),
     id: raw.id,
     importance: raw.importance ?? 'normal',
     isAllDay: raw.isAllDay ?? false,
@@ -333,7 +358,7 @@ function convertCalendarEvent(raw: RawCalendarEvent): MicrosoftCalendarEvent {
     organizer: raw.organizer ?? { emailAddress: { address: '', name: '' } },
     sensitivity: raw.sensitivity ?? 'normal',
     showAs: raw.showAs ?? 'free',
-    start: toInstant(raw.start.dateTime, raw.start.timeZone),
+    start: toInstant(raw.start.dateTime, raw.start.timeZone, onUnknownZone),
     subject: raw.subject ?? '',
   }
 }

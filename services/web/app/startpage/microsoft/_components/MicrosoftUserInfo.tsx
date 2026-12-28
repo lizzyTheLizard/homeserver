@@ -17,6 +17,7 @@ export function MicrosoftUserInfo({ connected, userInfo }: MicrosoftUserInfoPara
   const searchParams = useSearchParams()
   const [error, setError] = useState<string | undefined>(searchParams.get('error') ?? undefined)
   const [loading, setLoading] = useState(false)
+  const [disconnectError, setDisconnectError] = useState<string | undefined>(undefined)
 
   async function handleConnect() {
     setLoading(true)
@@ -32,10 +33,10 @@ export function MicrosoftUserInfo({ connected, userInfo }: MicrosoftUserInfoPara
 
   async function handleDisconnect() {
     setLoading(true)
-    setError(undefined)
+    setDisconnectError(undefined)
     const result = await disconnectMicrosoft()
     if (!result.success) {
-      setError(result.error)
+      setDisconnectError(result.error)
       setLoading(false)
       return
     }
@@ -60,12 +61,19 @@ export function MicrosoftUserInfo({ connected, userInfo }: MicrosoftUserInfoPara
   }
 
   return (
-    <ActionButton
-      onClick={() => {
-        void handleDisconnect()
-      }}
-    >
-      Disconnect ({userInfo?.mail ?? 'Unknown'})
-    </ActionButton>
+    <>
+      {disconnectError && (
+        <div className={styles.error} role="alert">
+          Disconnecting failed: {disconnectError}
+        </div>
+      )}
+      <ActionButton
+        onClick={() => {
+          void handleDisconnect()
+        }}
+      >
+        Disconnect ({userInfo?.mail ?? 'Unknown'})
+      </ActionButton>
+    </>
   )
 }

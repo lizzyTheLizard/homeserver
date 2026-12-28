@@ -1,6 +1,7 @@
 import { ActionTitle } from '@/app/shared/_components/ActionTitle'
 import { MicrosoftCalendar } from './_components/MicrosoftCalendar'
 import { MicrosoftMail } from './_components/MicrosoftMail'
+import { MicrosoftProblems } from './_components/MicrosoftProblems'
 import { MicrosoftTodo } from './_components/MicrosoftTodo'
 import { MicrosoftUserInfo } from './_components/MicrosoftUserInfo'
 import { MicrosoftWaitForConnection } from './_components/MicrosoftWaitForConnection'
@@ -22,6 +23,7 @@ export default async function Page() {
         </ActionTitle>
         {allConnected && (
           <>
+            <MicrosoftProblems problems={status.problems} />
             <MicrosoftMail messages={status.messages} />
             <MicrosoftTodo todos={status.todos} />
             <MicrosoftCalendar events={status.events} />
@@ -32,6 +34,7 @@ export default async function Page() {
             initialMailStatus={status.mailStatus}
             initialTodoStatus={status.todoStatus}
             initialCalendarStatus={status.calendarStatus}
+            initialProblems={status.problems}
           />
         )}
         <MicrosoftUserInfo connected={status.connected} userInfo={status.userInfo} />

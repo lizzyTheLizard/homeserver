@@ -12,7 +12,7 @@ import type { Transaction, TransactionInput } from '@/app/cash/_data/Transaction
 import { nontransactional, transactional } from '@/app/shared/_external/db/access'
 import { validateObject, validateString } from '@/app/shared/_helper/validation'
 import type { Period } from '@/app/cash/_helper/Period'
-import { Temporal } from '@js-temporal/polyfill'
+import { Temporal } from 'temporal-polyfill'
 import { findProjectById } from '@/app/cash/_data/Project'
 import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
 import { invalidInput } from '@/app/shared/_helper/BackendError'
