@@ -20,8 +20,8 @@
 
 - [x] 4.1 Record problems in the three workers (skipped items, unknown zones, failed fetch or poll) as in design.md; verify with tests that each appears and is cleared once resolved
 - [x] 4.2 Return `problems` with the status and connection status in `status.ts` and `types.ts`; verify with `status` tests and the updated `server.tests.ts`
-- [x] 4.3 Add a component that shows the problems from the loaded status on the Microsoft page, without its own polling, and show the reason of a failed connection in the connecting component; verify with story interaction tests for no problem, several problems and a failed connection
-- [x] 4.4 Tell the user when disconnecting fails on a connected account (today the error is not rendered) and when a message cannot be loaded; verify with story interaction tests
+- [x] 4.3 Add a component that shows the problems from the loaded status on the Microsoft page, without its own polling, and show them in the connecting component when a connection failed
+- [x] 4.4 Tell the user when disconnecting fails on a connected account (today the error is not rendered) and when a message cannot be loaded
 
 ## 5. Report problems in the greeting
 

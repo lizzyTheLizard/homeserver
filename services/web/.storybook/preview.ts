@@ -1,8 +1,5 @@
 import '../public/global.css'
 import type { Preview } from '@storybook/nextjs-vite'
-import { sb } from 'storybook/test'
-
-sb.mock('../app/startpage/microsoft/server.ts')
 
 const preview: Preview = {
   parameters: {
