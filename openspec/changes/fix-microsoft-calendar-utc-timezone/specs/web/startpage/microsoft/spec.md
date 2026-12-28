@@ -32,11 +32,11 @@ When a single calendar, event, task list, task or mail message from Microsoft ca
 
 ### Requirement: The user is informed about problems with Microsoft data
 
-The Microsoft page SHALL show every current problem with the user's Microsoft data, naming the affected area and what happened. The problems SHALL be read when the page loads, like its mail, tasks and events.
+Once mail, tasks and calendar are connected, or when one of them reports an error, the Microsoft page SHALL show every current problem with the user's Microsoft data, naming the affected area and what happened. The problems SHALL be read when the page loads, like its mail, tasks and events.
 
 #### Scenario: Current problems are shown on load
 
-- **WHEN** the Microsoft page loads while there are problems
+- **WHEN** the Microsoft page loads with all three connected, or with a failed connection, while there are problems
 - **THEN** the page shows them
 
 #### Scenario: A resolved problem is gone on the next load

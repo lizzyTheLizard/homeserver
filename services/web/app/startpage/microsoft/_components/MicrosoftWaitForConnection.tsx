@@ -42,14 +42,14 @@ export function MicrosoftWaitForConnection({ initialMailStatus, initialTodoStatu
 
   const hasError = mailStatus === 'error' || todoStatus === 'error' || calendarStatus === 'error'
 
-  return (
-    <>
-      <MicrosoftProblems problems={problems} />
-      {hasError ? (
+  if (hasError) {
+    return (
+      <>
+        <MicrosoftProblems problems={problems} />
         <div className={styles.error}>Failed to connect to Microsoft services. Please try again later.</div>
-      ) : (
-        <LoadingSpinner text="Connecting to Microsoft..." />
-      )}
-    </>
-  )
+      </>
+    )
+  }
+
+  return <LoadingSpinner text="Connecting to Microsoft..." />
 }

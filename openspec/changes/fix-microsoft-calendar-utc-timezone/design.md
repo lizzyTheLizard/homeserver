@@ -20,8 +20,9 @@
    - Luxon: different API, all date code would be rewritten.
    - Native only: not available in all browsers.
    - The library swap does not fix the bug: native Temporal rejects the zone name too.
+   - Tests alias the package to `temporal-polyfill/implementation`, because native Temporal ignores the fake clock. Tests therefore run another Temporal than the server.
 5. **Workers hold the current problems.** Each worker keeps a list (area, message, time) next to its status. Skipped items and unknown zones are keyed by item id and cleared when the item is read or removed, or by a new full fetch. A failed fetch or poll is cleared only by a successful one, not when a retry starts. A message names the item by subject, title or name if readable, else by id; only the log omits it.
-6. **Problems load with the page.** The status returned by the existing server actions gains `problems`. A new component on the Microsoft page renders them from the loaded status, as the other lists do. While a connection is not ready, the existing connecting component shows them from the status it already polls.
+6. **Problems load with the page.** The status returned by the existing server actions gains `problems`. A new component on the Microsoft page renders them from the loaded status, as the other lists do. When a connection failed, the existing connecting component shows them from the status it already polls; while connecting, none are shown.
    - Own polling for the problems: rejected, they behave like the other lists.
    - Toasts: there is no toast component, and a message that vanishes is easy to miss.
 7. **The greeting summarizes, the page details.** `getMicrosoft` adds the workers' problems to its text: area, what happened and how many items, then a reference to the Microsoft page. This also applies when the services are not ready in time. An error thrown while reading Microsoft data is not caught here: the caller reports it, as for any other part of the greeting.
