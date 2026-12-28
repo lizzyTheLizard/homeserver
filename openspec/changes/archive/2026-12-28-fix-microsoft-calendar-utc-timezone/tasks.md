@@ -2,7 +2,7 @@
 
 ## 1. Replace the Temporal library
 
-- [ ] 1.1 Replace `@js-temporal/polyfill` with `temporal-polyfill` in `services/web/package.json` and all imports; verify no reference to `@js-temporal` remains and `pnpm lint`, `pnpm build` and `pnpm test` pass
+- [x] 1.1 Replace `@js-temporal/polyfill` with `temporal-polyfill` in `services/web/package.json` and all imports; verify no reference to `@js-temporal` remains and `pnpm lint`, `pnpm build` and `pnpm test` pass
 
 ## 2. Read Microsoft times
 
@@ -26,4 +26,4 @@
 ## 5. Report problems in the greeting
 
 - [x] 5.1 Add the workers' problems to the Microsoft part of the greeting in `initial.ts`, also when the services are not ready in time, without item names; verify with tests in `initial.tests.ts` for no problem, a skipped item and a failed part
-- [ ] 5.2 Hand an error from reading Microsoft data to the caller; verify with a test that generating the greeting rejects
+- [x] 5.2 Hand an error from reading Microsoft data to the caller; verify with a test that generating the greeting rejects

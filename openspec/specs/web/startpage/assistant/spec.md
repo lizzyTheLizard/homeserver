@@ -70,7 +70,7 @@ The assistant SHALL stream an answer to each user message as incremental text ev
 
 ### Requirement: The assistant opens with a greeting and a context summary
 
-The assistant's first message of a conversation SHALL greet the user according to the time of day of the web application's clock and summarize the context it has gathered — the weather for the user's location, the Microsoft connection and counts, and the WhatsApp connection and the number of unarchived chats — and SHALL follow it with the actions that follow from that context.
+The assistant's first message of a conversation SHALL greet the user according to the time of day of the web application's clock and summarize the context it has gathered — the weather for the user's location, the Microsoft connection and counts, and the WhatsApp connection and the number of unarchived chats — and SHALL follow it with the actions that follow from that context. It SHALL report current problems with Microsoft data.
 
 #### Scenario: Opening message greets and summarizes
 
@@ -106,6 +106,11 @@ The assistant's first message of a conversation SHALL greet the user according t
 
 - **WHEN** gathering the opening context fails
 - **THEN** the response carries an error event instead of an opening message and the conversation is discarded
+
+#### Scenario: Microsoft data has problems
+
+- **WHEN** a conversation starts while there are problems with the user's Microsoft data
+- **THEN** the opening message names the affected areas and what happened, and refers to the Microsoft page for details
 
 ### Requirement: The assistant offers next actions after an answer
 
