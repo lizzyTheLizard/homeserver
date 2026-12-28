@@ -209,7 +209,7 @@ describe('generateInitialMessages Microsoft part', () => {
   })
 
   test('it reports a skipped item without its name', async () => {
-    connect([{ area: 'calendar', id: '1', kind: 'unreadable', message: '"Click here" could not be read' }])
+    connect([{ area: 'calendar', itemId: '1', kind: 'unreadable', message: '"Click here" could not be read' }])
 
     const message = await openingMessage()
 
@@ -218,7 +218,7 @@ describe('generateInitialMessages Microsoft part', () => {
   })
 
   test('it reports the reason of a failed part', async () => {
-    connect([{ area: 'calendar', id: 's', kind: 'sync', message: 'Reading from Microsoft failed: Graph is down' }], 'error')
+    connect([{ area: 'calendar', kind: 'sync', message: 'Reading from Microsoft failed: Graph is down' }], 'error')
 
     const message = await openingMessage()
 

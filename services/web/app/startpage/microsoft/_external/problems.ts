@@ -3,47 +3,15 @@ export type MicrosoftArea = 'mail' | 'tasks' | 'calendar'
 export type MicrosoftProblemKind = 'unreadable' | 'unknownZone' | 'sync'
 
 export interface MicrosoftProblem {
-  id: string
+  // Empty for a failed fetch, which belongs to no item
+  itemId?: string
   area: MicrosoftArea
   kind: MicrosoftProblemKind
   message: string
 }
 
-export interface ProblemTracker {
-  area: MicrosoftArea
-  list: () => MicrosoftProblem[]
-  reportItem: (itemId: string, kind: 'unreadable' | 'unknownZone', message: string) => void
-  reportSync: (error: unknown) => void
-  clearItem: (itemId: string) => void
-  clearItems: () => void
-  clearSync: () => void
-}
-
-export function createProblemTracker(area: MicrosoftArea): ProblemTracker {
-  const items = new Map<string, MicrosoftProblem[]>()
-  let sync: MicrosoftProblem | undefined
-
-  return {
-    area,
-    clearItem: itemId => {
-      items.delete(itemId)
-    },
-    clearItems: () => {
-      items.clear()
-    },
-    clearSync: () => {
-      sync = undefined
-    },
-    list: () => [...(sync ? [sync] : []), ...[...items.values()].flat()],
-    reportItem: (itemId, kind, message) => {
-      const id = `${area}:${kind}:${itemId}`
-      const others = (items.get(itemId) ?? []).filter(p => p.id !== id)
-      items.set(itemId, [...others, { area, id, kind, message }])
-    },
-    reportSync: error => {
-      sync = { area, id: `${area}:sync`, kind: 'sync', message: `Reading from Microsoft failed: ${describeError(error)}` }
-    },
-  }
+export function syncProblem(area: MicrosoftArea, error: unknown): MicrosoftProblem {
+  return { area, kind: 'sync', message: `Reading from Microsoft failed: ${describeError(error)}` }
 }
 
 // Leaves out item names and zone names, which outsiders can write (invitations, mail)

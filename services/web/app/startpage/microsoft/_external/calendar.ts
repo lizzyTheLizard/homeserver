@@ -3,7 +3,7 @@ import { Mutex } from 'async-mutex'
 import { Temporal } from 'temporal-polyfill'
 import type { UserSession } from '@/app/shared/auth/session'
 import { logger } from '@/app/shared/logger'
-import { createProblemTracker } from './problems'
+import { syncProblem } from './problems'
 import type { MicrosoftProblem } from './problems'
 import { z } from 'zod'
 
@@ -86,7 +86,7 @@ const eventWindowMonths = 2
 
 function createMicrosoftCalendarWorker(user: UserSession): MicrosoftCalendarWorker {
   const userId = user.email
-  const problems = createProblemTracker('calendar')
+  let problems: MicrosoftProblem[] = []
   let calendars: MicrosoftCalendar[] = []
   const events = new Map<string, MicrosoftCalendarEvent>()
   let deltaLink: string | undefined
@@ -121,7 +121,7 @@ function createMicrosoftCalendarWorker(user: UserSession): MicrosoftCalendarWork
   }
 
   function getProblems(): MicrosoftProblem[] {
-    return problems.list()
+    return problems
   }
 
   function getAllEvents(startDateTime?: Temporal.Instant, endDateTime?: Temporal.Instant): MicrosoftCalendarEvent[] {
@@ -187,8 +187,8 @@ function createMicrosoftCalendarWorker(user: UserSession): MicrosoftCalendarWork
 
   async function doInitialFetch(): Promise<void> {
     const response = await graphApiRequest(user, '/me/calendars', async request => listResponseSchema.parse(await request.get()))
-    problems.clearItems()
-    calendars = response.value.map(item => readItem(item, problems, calendarSchema, calendar => calendar)).filter(calendar => calendar !== undefined)
+    problems = problems.filter(p => p.kind === 'sync')
+    calendars = response.value.map(item => read(item, calendarSchema, calendar => calendar)).filter(calendar => calendar !== undefined)
     events.clear()
     deltaLink = undefined
 
@@ -249,10 +249,10 @@ function createMicrosoftCalendarWorker(user: UserSession): MicrosoftCalendarWork
     const { id } = identifyItem(item)
     if (isRemovedItem(item)) {
       events.delete(id)
-      problems.clearItem(id)
+      problems = problems.filter(p => p.itemId !== id)
       return
     }
-    const event = readItem(item, problems, rawCalendarEventSchema, convertCalendarEvent)
+    const event = read(item, rawCalendarEventSchema, convertCalendarEvent)
     if (!event) {
       // An update may carry only the changed properties, so a full fetch decides whether the event is really unreadable
       if (isUpdate && events.has(id)) throw new Error('A changed event could not be read')
@@ -263,15 +263,22 @@ function createMicrosoftCalendarWorker(user: UserSession): MicrosoftCalendarWork
     if (Temporal.Instant.compare(event.start, windowEnd) <= 0) events.set(event.id, event)
   }
 
+  function read<T, R>(item: unknown, schema: z.ZodType<T>, convert: (raw: T, onUnknownZone: (timeZone: string) => void) => R): R | undefined {
+    const { id } = identifyItem(item)
+    const result = readItem(item, 'calendar', schema, convert)
+    problems = [...problems.filter(p => p.itemId !== id), ...result.problems]
+    return result.value
+  }
+
   status = 'connecting'
   doInitialFetch()
     .then(() => {
       status = 'connected'
-      problems.clearSync()
+      problems = problems.filter(p => p.kind !== 'sync')
     })
     .catch((error: unknown) => {
       status = 'error'
-      problems.reportSync(error)
+      problems = [syncProblem('calendar', error), ...problems.filter(p => p.kind !== 'sync')]
       logger.warn(`[MicrosoftCalendarWorker] Initial fetch failed for user ${userId}`, error)
     })
   interval = setInterval(() => {
@@ -281,11 +288,11 @@ function createMicrosoftCalendarWorker(user: UserSession): MicrosoftCalendarWork
       doInitialFetch()
         .then(() => {
           status = 'connected'
-          problems.clearSync()
+          problems = problems.filter(p => p.kind !== 'sync')
         })
         .catch((refetchError: unknown) => {
           status = 'error'
-          problems.reportSync(refetchError)
+          problems = [syncProblem('calendar', refetchError), ...problems.filter(p => p.kind !== 'sync')]
           logger.warn(`[MicrosoftCalendarWorker] Re-fetch after poll crash failed for user ${userId}`, refetchError)
         })
     })

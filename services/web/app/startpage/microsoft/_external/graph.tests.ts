@@ -4,7 +4,7 @@ vi.mock('@/app/shared/logger', () => ({ logger: { debug: vi.fn(), error: vi.fn()
 
 import { readMicrosoftConnectionStatus, readMicrosoftStatus } from './status'
 import { getUserInfo, identifyItem, readItem, toInstant, toPlainDate } from './graph'
-import { createProblemTracker, summarizeProblems } from './problems'
+import { summarizeProblems } from './problems'
 import { logger } from '@/app/shared/logger'
 import { z } from 'zod'
 
@@ -56,21 +56,17 @@ describe('readItem', () => {
   const schema = z.object({ id: z.string(), value: z.number() })
 
   test('skips an unreadable item, logs no content and names it in the problem', () => {
-    const problems = createProblemTracker('calendar')
+    const { value, problems } = readItem({ id: '1', subject: 'Secret meeting', value: 'x' }, 'calendar', schema, item => item)
 
-    expect(readItem({ id: '1', subject: 'Secret meeting', value: 'x' }, problems, schema, item => item)).toBeUndefined()
-    expect(problems.list()).toMatchObject([{ area: 'calendar', kind: 'unreadable' }])
-    expect(problems.list()[0].message).toContain('Secret meeting')
+    expect(value).toBeUndefined()
+    expect(problems).toMatchObject([{ area: 'calendar', itemId: '1', kind: 'unreadable' }])
+    expect(problems[0].message).toContain('Secret meeting')
     expect(vi.mocked(logger.warn).mock.lastCall?.[0]).not.toContain('Secret meeting')
-    expect(summarizeProblems(problems.list())).toBe('Calendar: 1 item could not be read')
+    expect(summarizeProblems(problems)).toBe('Calendar: 1 item could not be read')
   })
 
-  test('clears the problem once the item is read', () => {
-    const problems = createProblemTracker('mail')
-    readItem({ id: '1' }, problems, schema, item => item)
-
-    expect(readItem({ id: '1', value: 2 }, problems, schema, item => item)).toEqual({ id: '1', value: 2 })
-    expect(problems.list()).toEqual([])
+  test('returns a readable item without problems', () => {
+    expect(readItem({ id: '1', value: 2 }, 'mail', schema, item => item)).toEqual({ problems: [], value: { id: '1', value: 2 } })
   })
 
   test('identifies an item without id', () => {

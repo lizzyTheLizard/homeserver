@@ -3,7 +3,7 @@ import { Mutex } from 'async-mutex'
 import { Temporal } from 'temporal-polyfill'
 import type { UserSession } from '@/app/shared/auth/session'
 import { logger } from '@/app/shared/logger'
-import { createProblemTracker } from './problems'
+import { syncProblem } from './problems'
 import type { MicrosoftProblem } from './problems'
 import { z } from 'zod'
 
@@ -67,7 +67,7 @@ const deltaPollIntervalMs = 15 * 1000
 
 function createMicrosoftMailWorker(user: UserSession): MicrosoftMailWorker {
   const userId = user.email
-  const problems = createProblemTracker('mail')
+  let problems: MicrosoftProblem[] = []
   const messages = new Map<string, MicrosoftMessageListItem>()
   const mutex = new Mutex()
   let deltaLink: string | undefined
@@ -101,7 +101,7 @@ function createMicrosoftMailWorker(user: UserSession): MicrosoftMailWorker {
   }
 
   function getProblems(): MicrosoftProblem[] {
-    return problems.list()
+    return problems
   }
 
   async function getMessage(messageId: string): Promise<MicrosoftMessageFull | undefined> {
@@ -189,7 +189,7 @@ function createMicrosoftMailWorker(user: UserSession): MicrosoftMailWorker {
 
   async function doInitialFetch(): Promise<void> {
     messages.clear()
-    problems.clearItems()
+    problems = problems.filter(p => p.kind === 'sync')
     await syncMessages('/me/mailFolders/inbox/messages/delta')
     logger.debug(`[MicrosoftMailWorker] Initial fetch complete for user ${userId}: ${String(messages.size)} messages`)
   }
@@ -220,10 +220,10 @@ function createMicrosoftMailWorker(user: UserSession): MicrosoftMailWorker {
     const { id } = identifyItem(item)
     if (isRemovedItem(item)) {
       messages.delete(id)
-      problems.clearItem(id)
+      problems = problems.filter(p => p.itemId !== id)
       return
     }
-    const message = readItem(item, problems, rawMessageListItemSchema, raw => convertMessageListItem(raw))
+    const message = read(item, rawMessageListItemSchema, raw => convertMessageListItem(raw))
     if (message) {
       messages.set(message.id, message)
       return
@@ -233,15 +233,22 @@ function createMicrosoftMailWorker(user: UserSession): MicrosoftMailWorker {
     messages.delete(id)
   }
 
+  function read<T, R>(item: unknown, schema: z.ZodType<T>, convert: (raw: T, onUnknownZone: (timeZone: string) => void) => R): R | undefined {
+    const { id } = identifyItem(item)
+    const result = readItem(item, 'mail', schema, convert)
+    problems = [...problems.filter(p => p.itemId !== id), ...result.problems]
+    return result.value
+  }
+
   status = 'connecting'
   doInitialFetch()
     .then(() => {
       status = 'connected'
-      problems.clearSync()
+      problems = problems.filter(p => p.kind !== 'sync')
     })
     .catch((error: unknown) => {
       status = 'error'
-      problems.reportSync(error)
+      problems = [syncProblem('mail', error), ...problems.filter(p => p.kind !== 'sync')]
       logger.warn(`[MicrosoftMailWorker] Initial fetch failed for user ${userId}`, error)
     })
   interval = setInterval(() => {
@@ -251,11 +258,11 @@ function createMicrosoftMailWorker(user: UserSession): MicrosoftMailWorker {
       doInitialFetch()
         .then(() => {
           status = 'connected'
-          problems.clearSync()
+          problems = problems.filter(p => p.kind !== 'sync')
         })
         .catch((refetchError: unknown) => {
           status = 'error'
-          problems.reportSync(refetchError)
+          problems = [syncProblem('mail', refetchError), ...problems.filter(p => p.kind !== 'sync')]
           logger.warn(`[MicrosoftMailWorker] Re-fetch after poll crash failed for user ${userId}`, refetchError)
         })
     })

@@ -10,7 +10,7 @@ import { config } from '@/app/shared/config'
 import { describeError } from './problems'
 import { findIana } from 'windows-iana'
 import { logger } from '@/app/shared/logger'
-import type { ProblemTracker } from './problems'
+import type { MicrosoftArea, MicrosoftProblem } from './problems'
 import { transactional } from '@/app/shared/_external/db/access'
 import { z } from 'zod'
 
@@ -136,21 +136,23 @@ export function identifyItem(raw: unknown): { id: string; name: string } {
 
 export function readItem<T, R>(
   raw: unknown,
-  problems: ProblemTracker,
+  area: MicrosoftArea,
   schema: z.ZodType<T>,
   convert: (item: T, onUnknownZone: (timeZone: string) => void) => R,
-): R | undefined {
-  const { id, name } = identifyItem(raw)
-  problems.clearItem(id)
+): { value?: R; problems: MicrosoftProblem[] } {
+  const { id: itemId, name } = identifyItem(raw)
+  const problems: MicrosoftProblem[] = []
   try {
-    return convert(schema.parse(raw), timeZone => {
-      problems.reportItem(id, 'unknownZone', `"${name}" uses the unknown time zone "${timeZone}" and is shown as UTC`)
+    const value = convert(schema.parse(raw), timeZone => {
+      // Start and end of an event name the same zone, one entry is enough
+      if (problems.length === 0)
+        problems.push({ area, itemId, kind: 'unknownZone', message: `"${name}" uses the unknown time zone "${timeZone}" and is shown as UTC` })
     })
+    return { problems, value }
   } catch (error: unknown) {
     const reason = error instanceof z.ZodError ? error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join(', ') : describeError(error)
-    logger.warn(`Skipped unreadable Microsoft ${problems.area} item ${id}: ${reason}`)
-    problems.reportItem(id, 'unreadable', `"${name}" could not be read: ${reason}`)
-    return undefined
+    logger.warn(`Skipped unreadable Microsoft ${area} item ${itemId}: ${reason}`)
+    return { problems: [{ area, itemId, kind: 'unreadable', message: `"${name}" could not be read: ${reason}` }] }
   }
 }
 

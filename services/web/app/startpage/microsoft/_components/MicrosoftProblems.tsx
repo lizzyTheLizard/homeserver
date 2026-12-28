@@ -9,7 +9,7 @@ export function MicrosoftProblems({ problems }: { problems: MicrosoftProblem[] }
       <strong>Problems with your Microsoft data</strong>
       <ul>
         {problems.map(problem => (
-          <li key={problem.id}>
+          <li key={`${problem.area}:${problem.kind}:${problem.itemId ?? ''}`}>
             {AREA_LABELS[problem.area]}: {problem.message}
           </li>
         ))}

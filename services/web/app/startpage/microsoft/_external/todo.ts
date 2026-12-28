@@ -13,7 +13,7 @@ import { Mutex } from 'async-mutex'
 import { Temporal } from 'temporal-polyfill'
 import type { UserSession } from '@/app/shared/auth/session'
 import { logger } from '@/app/shared/logger'
-import { createProblemTracker } from './problems'
+import { syncProblem } from './problems'
 import type { MicrosoftProblem } from './problems'
 import { z } from 'zod'
 
@@ -86,7 +86,7 @@ const deltaPollIntervalMs = 15 * 1000
 
 function createMicrosoftTodoWorker(user: UserSession): MicrosoftTodoWorker {
   const userId = user.email
-  const problems = createProblemTracker('tasks')
+  let problems: MicrosoftProblem[] = []
   let lists: MicrosoftTodoList[] = []
   const tasks = new Map<string, MicrosoftTodoTask[]>()
   const tasksDeltaLinks = new Map<string, string>()
@@ -121,7 +121,7 @@ function createMicrosoftTodoWorker(user: UserSession): MicrosoftTodoWorker {
   }
 
   function getProblems(): MicrosoftProblem[] {
-    return problems.list()
+    return problems
   }
 
   function getTasks(listId: string): MicrosoftTodoTask[] {
@@ -259,8 +259,8 @@ function createMicrosoftTodoWorker(user: UserSession): MicrosoftTodoWorker {
 
   async function doInitialFetch(): Promise<void> {
     const response = await graphApiRequest(user, '/me/todo/lists', async request => listResponseSchema.parse(await request.get()))
-    problems.clearItems()
-    lists = response.value.map(item => readItem(item, problems, todoListSchema, list => list)).filter(list => list !== undefined)
+    problems = problems.filter(p => p.kind === 'sync')
+    lists = response.value.map(item => read(item, todoListSchema, list => list)).filter(list => list !== undefined)
     tasks.clear()
     tasksDeltaLinks.clear()
     for (const list of lists) await syncListTasks(list, `/me/todo/lists/${list.id}/tasks/delta`)
@@ -299,10 +299,10 @@ function createMicrosoftTodoWorker(user: UserSession): MicrosoftTodoWorker {
     const { id } = identifyItem(item)
     if (isRemovedItem(item)) {
       removeTaskFromMemory(id, list.id)
-      problems.clearItem(id)
+      problems = problems.filter(p => p.itemId !== id)
       return
     }
-    const task = readItem(item, problems, rawTodoTaskSchema, convertTask)
+    const task = read(item, rawTodoTaskSchema, convertTask)
     if (!task) {
       // An update may carry only the changed properties, so a full fetch decides whether the task is really unreadable
       if (isUpdate && getTasks(list.id).some(t => t.id === id)) throw new Error('A changed task could not be read')
@@ -312,15 +312,22 @@ function createMicrosoftTodoWorker(user: UserSession): MicrosoftTodoWorker {
     addTaskToMemory({ ...task, listName: list.displayName }, list.id)
   }
 
+  function read<T, R>(item: unknown, schema: z.ZodType<T>, convert: (raw: T, onUnknownZone: (timeZone: string) => void) => R): R | undefined {
+    const { id } = identifyItem(item)
+    const result = readItem(item, 'tasks', schema, convert)
+    problems = [...problems.filter(p => p.itemId !== id), ...result.problems]
+    return result.value
+  }
+
   status = 'connecting'
   doInitialFetch()
     .then(() => {
       status = 'connected'
-      problems.clearSync()
+      problems = problems.filter(p => p.kind !== 'sync')
     })
     .catch((error: unknown) => {
       status = 'error'
-      problems.reportSync(error)
+      problems = [syncProblem('tasks', error), ...problems.filter(p => p.kind !== 'sync')]
       logger.warn(`[MicrosoftTodoWorker] Initial fetch failed for user ${userId}`, error)
     })
   interval = setInterval(() => {
@@ -330,11 +337,11 @@ function createMicrosoftTodoWorker(user: UserSession): MicrosoftTodoWorker {
       doInitialFetch()
         .then(() => {
           status = 'connected'
-          problems.clearSync()
+          problems = problems.filter(p => p.kind !== 'sync')
         })
         .catch((refetchError: unknown) => {
           status = 'error'
-          problems.reportSync(refetchError)
+          problems = [syncProblem('tasks', refetchError), ...problems.filter(p => p.kind !== 'sync')]
           logger.warn(`[MicrosoftTodoWorker] Re-fetch after poll crash failed for user ${userId}`, refetchError)
         })
     })
