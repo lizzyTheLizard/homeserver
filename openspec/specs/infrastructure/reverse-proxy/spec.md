@@ -99,24 +99,19 @@ The zone SHALL publish CAA records that allow only Let's Encrypt to issue certif
 - **WHEN** a certificate authority queries the CAA records of the apex
 - **THEN** only `letsencrypt.org` is allowed to issue and issue wildcards
 
-### Requirement: The opencode web interface is published on its own port behind the dev group
+### Requirement: The opencode web interface is published on its own port with its own login
 
-nginx SHALL publish the opencode web interface on port 8444 of the development hostname over TLS, forward it to the development machine and let only signed-in members of the group `dev` reach it.
+nginx SHALL publish the opencode web interface on port 8444 of the development hostname over TLS and forward it to the development machine without asking VoidAuth; opencode's own authentication protects it.
 
 #### Scenario: A developer reaches opencode
 
-- **WHEN** a signed-in member of the group `dev` opens the development hostname on port 8444
-- **THEN** the opencode web interface of the development machine is served over TLS
+- **WHEN** a developer without a VoidAuth session opens the development hostname on port 8444
+- **THEN** the request is forwarded to opencode without a redirect to `auth.gutschi.site`
 
-#### Scenario: Opencode is refused without the group
+#### Scenario: The opencode credentials reach opencode
 
-- **WHEN** a visitor who is not signed in, or a user outside the group `dev`, opens port 8444
-- **THEN** the opencode web interface is not served; a visitor who is not signed in is sent to the VoidAuth sign-in, a user outside the group is refused
-
-#### Scenario: A client without a browser signs in with basic auth
-
-- **WHEN** a client calls port 8444 with the VoidAuth username and password of a member of the group `dev` as basic auth
-- **THEN** the request is forwarded to opencode
+- **WHEN** a client calls port 8444 with the user `opencode` and the opencode password as basic auth
+- **THEN** opencode accepts the request
 
 ### Requirement: Internal tools are gated by VoidAuth groups
 
