@@ -1,5 +1,5 @@
 import type { Period } from './Period'
-import { Temporal } from '@js-temporal/polyfill'
+import { Temporal } from 'temporal-polyfill'
 
 export interface MonthlyPeriod extends Period {
   year: number

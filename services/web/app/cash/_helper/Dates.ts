@@ -1,4 +1,4 @@
-import { Temporal } from '@js-temporal/polyfill'
+import { Temporal } from 'temporal-polyfill'
 
 export function getStartOfMonth(): string {
   return `${Temporal.Now.plainDateISO('UTC')

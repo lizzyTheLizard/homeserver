@@ -1,7 +1,7 @@
 import { tool } from 'ai'
 import type { ToolSet } from 'ai'
 import { openmeteoRequest, parseOpenMeteoData } from '../_external/openmeteo'
-import { Temporal } from '@js-temporal/polyfill'
+import { Temporal } from 'temporal-polyfill'
 import { logger } from '@/app/shared/logger'
 import { z } from 'zod/v4'
 

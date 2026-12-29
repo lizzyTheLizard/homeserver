@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Temporal } from '@js-temporal/polyfill'
+import { Temporal } from 'temporal-polyfill'
 import { isBackendError } from './BackendError'
 import { logEvent } from '../_data/Event'
 import { logger } from '../logger'

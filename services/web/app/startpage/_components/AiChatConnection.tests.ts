@@ -6,6 +6,7 @@ const originalFetch = globalThis.fetch
 afterEach(() => {
   globalThis.fetch = originalFetch
   vi.restoreAllMocks()
+  vi.useRealTimers()
 })
 
 function streamOf(lines: string[], chunkSize = 7): Response {
@@ -81,6 +82,29 @@ describe('AiChatConnection', () => {
     await vi.waitFor(() => expect(states.at(-1)).toEqual({ type: 'ready' }))
     connection.sendMessage('hello')
     await vi.waitFor(() => expect(states.at(-1)).toEqual({ type: 'reconnect-impossible' }))
+  })
+
+  test.each([
+    ['completed answer', opening],
+    ['error event', [opening[0], JSON.stringify({ message: 'boom', type: 'error' })]],
+    ['interrupted stream', opening.slice(0, 2)],
+  ])('no stall is reported after a %s', async (_name, lines) => {
+    vi.useFakeTimers()
+    const { connection, states } = setup(streamOf(lines))
+    connection.start()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(states).not.toContainEqual({ stalled: true, type: 'waiting-for-response' })
+    expect(states.at(-1)?.type).not.toBe('waiting-for-response')
+  })
+
+  test('a running answer without events is reported as stalled', async () => {
+    vi.useFakeTimers()
+    const stream = new ReadableStream({ start: controller => controller.enqueue(new TextEncoder().encode(`${opening[0]}\n`)) })
+    const { connection, states } = setup(new Response(stream))
+    connection.start()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(states.at(-1)).toEqual({ stalled: true, type: 'waiting-for-response' })
+    connection.terminate()
   })
 
   test('terminate aborts the request without reporting an error', async () => {

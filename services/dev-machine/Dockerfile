@@ -7,11 +7,11 @@ ARG GH_VERSION=2.108.0
 # renovate: datasource=github-releases depName=coder/code-server extractVersion=^v(?<version>.+)$
 ARG CODE_SERVER_VERSION=4.151.0
 # renovate: datasource=npm depName=@opencode/cli
-ARG OPENCODE_VERSION=2.6.5
+ARG OPENCODE_VERSION=2.6.7
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
-ARG CLAUDE_CODE_VERSION=2.1.353
+ARG CLAUDE_CODE_VERSION=2.1.358
 # renovate: datasource=npm depName=@fission-ai/openspec
-ARG OPENSPEC_VERSION=2.4.1
+ARG OPENSPEC_VERSION=2.4.2
 
 # 1. System packages
 ENV DEBIAN_FRONTEND=noninteractive
@@ -58,6 +58,7 @@ COPY services/dev-machine/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh && mkdir -p /var/run/sshd
 
 # 8. Run as non-root user "dev" (uid 1234) with passwordless sudo
-RUN useradd -m -s /bin/bash -u 1234 dev && echo "dev ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
+RUN useradd -m -s /bin/bash -u 1234 dev && echo "dev ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers \
+    && install -d -o dev -g dev /tmp/opencode
 USER dev
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

@@ -1,6 +1,6 @@
 'use client'
 
-import { Temporal } from '@js-temporal/polyfill'
+import { Temporal } from 'temporal-polyfill'
 import { useIsClient } from '../_helper/useIsClient'
 
 export interface DateProps {

@@ -23,6 +23,7 @@ const mockStatus = {
   events: [],
   mailStatus: 'connected',
   messages: [],
+  problems: [],
   todoStatus: 'connected',
   todos: [],
   userInfo: { displayName: 'Test User', id: 'user-123', mail: 'user@example.com', userPrincipalName: 'user@example.com' },
@@ -67,7 +68,7 @@ describe('loadMicrosoftStatus', () => {
 describe('checkMicrosoftStatus and loadMessage', () => {
   test('check reads the connection status', async ({ task }) => {
     const user = signIn(task.id)
-    const status = { calendarStatus: 'connected', mailStatus: 'connected', todoStatus: 'connecting' }
+    const status = { calendarStatus: 'connected', mailStatus: 'connected', problems: [], todoStatus: 'connecting' }
     vi.mocked(readMicrosoftConnectionStatus).mockResolvedValue(status)
 
     expect(await checkMicrosoftStatus()).toEqual(status)

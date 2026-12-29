@@ -10,7 +10,11 @@ const dirname = typeof __dirname !== 'undefined' ? __dirname : path.dirname(file
 // More info at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon
 export default defineConfig({
   plugins: [react()],
-  resolve: { tsconfigPaths: true },
+  resolve: {
+    // Node's built-in Temporal ignores the fake clock of vi.setSystemTime, so tests use the polyfill's own implementation
+    alias: [{ find: /^temporal-polyfill$/, replacement: 'temporal-polyfill/implementation' }],
+    tsconfigPaths: true,
+  },
   test: {
     environment: 'jsdom',
     onConsoleLog() {
