@@ -240,6 +240,10 @@ jobs:
           [ "$DEV_MACHINE" = true ] && built="$built dev-machine"
           services=$(docker compose config --services | grep -vxF -f <(printf '%s\n' $built) || true)
           docker compose pull --ignore-buildable $services
+      - name: Create the VoidAuth database role and schema
+        # The stack needs them before the first start, see infrastructure/manual.md
+        working-directory: infrastructure
+        run: ./voidauth-init.sh
       - name: Start the stack and wait until every container is healthy
         working-directory: infrastructure
         # The images built above already exist locally, so compose keeps them instead of pulling the published ones

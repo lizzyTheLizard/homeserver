@@ -2,23 +2,9 @@
 
 ## Purpose
 
-Defines the backing services and shared runtime behaviour of the deployed applications: the production database shared by the web application, Wichteln and Casdoor, the schema migrations of the web application and Wichteln, Casdoor as the sign-in service and the Wichteln settings.
+Defines the backing services and shared runtime behaviour of the deployed applications: the production database shared by the web application, Wichteln and VoidAuth, the schema migrations of the web application and Wichteln, VoidAuth as the single sign-in service with its declared clients, self-registration and groups, and the Wichteln settings.
 
 ## Requirements
-
-### Requirement: Applications share one production database with table prefixes
-
-The web application, Wichteln and Casdoor SHALL store their data in the one production PostgreSQL database `homeserver`; Wichteln SHALL use tables prefixed `wichteln_` and Casdoor tables prefixed `auth_`.
-
-#### Scenario: Wichteln keeps its data under a prefix
-
-- **WHEN** Wichteln stores a group, participant, wish or selection
-- **THEN** it is written to `wichteln_` tables of the shared database
-
-#### Scenario: Casdoor keeps its data under a prefix
-
-- **WHEN** Casdoor stores users, organizations, applications or sessions
-- **THEN** they are written to `auth_` tables of the shared database
 
 ### Requirement: Schema migrations run at application start from append-only files
 
@@ -49,20 +35,86 @@ The web application and Wichteln SHALL apply the pending SQL files of their own 
 - **WHEN** two Wichteln instances start at the same time
 - **THEN** the migrations are applied once, one instance after the other
 
-### Requirement: Casdoor runs in production mode on its public origin
+### Requirement: Wichteln needs a session secret and identity provider settings
 
-The stack SHALL run Casdoor as service `auth` in production mode on the shared production database, with its public origin `https://auth.gutschi.site`.
-
-#### Scenario: Casdoor is served on its public origin
-
-- **WHEN** a client opens `https://auth.gutschi.site`
-- **THEN** the Casdoor sign-in service answers
-
-### Requirement: Wichteln needs a session secret and administrator account
-
-Wichteln SHALL be unhealthy and answer 503 while its session secret or its administrator user and password are not configured.
+Wichteln SHALL be unhealthy and answer 503 while its session secret or its identity provider settings (issuer, client id and client secret) are not configured.
 
 #### Scenario: Wichteln without its settings
 
-- **WHEN** the Wichteln service starts without a session secret or administrator user and password
+- **WHEN** the Wichteln service starts without a session secret or without the issuer, client id or client secret
 - **THEN** it reports unhealthy and answers 503
+
+### Requirement: Applications share one production database
+
+The web application, Wichteln and VoidAuth SHALL store their data in the one production PostgreSQL database `homeserver`; Wichteln SHALL use tables prefixed `wichteln_` and VoidAuth SHALL use its own schema `voidauth`.
+
+#### Scenario: Wichteln keeps its data under a prefix
+
+- **WHEN** Wichteln stores a group, participant, wish or selection
+- **THEN** it is written to `wichteln_` tables of the shared database
+
+#### Scenario: VoidAuth keeps its data in its own schema
+
+- **WHEN** VoidAuth stores users, groups, sessions or keys
+- **THEN** they are written to the schema `voidauth` of the shared database, not to the tables of the other applications
+
+#### Scenario: The schema is prepared once by hand
+
+- **WHEN** an operator runs the documented commands against the production database before the first start
+- **THEN** the role `voidauth` and its schema exist, running the commands again changes nothing, and VoidAuth can store its data
+
+### Requirement: VoidAuth runs as the single identity provider on its public origin
+
+The stack SHALL run exactly one VoidAuth instance as service `auth`, serving `https://auth.gutschi.site`, for development and production alike.
+
+#### Scenario: VoidAuth is served on its public origin
+
+- **WHEN** a client opens `https://auth.gutschi.site`
+- **THEN** the VoidAuth sign-in page answers
+
+#### Scenario: One instance serves both environments
+
+- **WHEN** the development machine's application or Wichteln signs a user in
+- **THEN** the same VoidAuth instance as in production is used
+
+### Requirement: OIDC clients are declared by the stack's configuration
+
+The OIDC clients `web` and `wichteln` SHALL be declared by environment variables of the VoidAuth service, with their production and development redirect addresses, and need no manual setup in VoidAuth's interface. The client `web` SHALL be restricted to the group `web`.
+
+#### Scenario: A client works on a fresh instance
+
+- **WHEN** VoidAuth is started for the first time with the declared clients
+- **THEN** the web application and Wichteln can sign users in without any client being created by hand
+
+#### Scenario: Development redirect addresses are accepted
+
+- **WHEN** the application or Wichteln started on the development machine redirects to VoidAuth with its development callback address
+- **THEN** VoidAuth accepts the request for the same client as in production
+
+### Requirement: Visitors can register themselves and reset their password
+
+VoidAuth SHALL let visitors register themselves with a username, an e-mail address and a password without approval by an administrator, SHALL verify the e-mail address by mail and SHALL let users reset a forgotten password by mail. A self-registered user SHALL belong to no group.
+
+#### Scenario: Self-registration needs no approval
+
+- **WHEN** a visitor registers with a username, an e-mail address and a password and confirms the e-mail address
+- **THEN** the user can sign in without any administrator action
+
+#### Scenario: A self-registered user has no privileges
+
+- **WHEN** a user has registered themselves
+- **THEN** they are in no group, so they can use Wichteln but not the web application and not the internal tools
+
+#### Scenario: Password reset by mail
+
+- **WHEN** a user asks to reset a forgotten password
+- **THEN** they receive a mail with a link to set a new one
+
+### Requirement: Group membership is managed by administrators in VoidAuth
+
+The groups `admin`, `dev`, `web` and `wichteln-admin` SHALL be assigned to users only by a VoidAuth administrator.
+
+#### Scenario: A user cannot grant themselves a group
+
+- **WHEN** a user registers or edits their own profile
+- **THEN** their groups do not change

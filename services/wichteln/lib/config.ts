@@ -1,8 +1,10 @@
 interface AppConfig {
   dbConnectionString: string
   sessionSecret: string
-  adminUser: string
-  adminPassword: string
+  appUrl: string
+  oidcIssuer: string
+  oidcClientId: string
+  oidcClientSecret: string
 }
 
 /**
@@ -11,9 +13,11 @@ interface AppConfig {
  */
 export function getConfig(): AppConfig {
   return {
-    adminPassword: required('ADMIN_PASSWORD'),
-    adminUser: required('ADMIN_USER'),
+    appUrl: required('APP_URL').replace(/\/+$/, ''),
     dbConnectionString: required('DB_CONNECTION_STRING'),
+    oidcClientId: required('OIDC_CLIENT_ID'),
+    oidcClientSecret: required('OIDC_CLIENT_SECRET'),
+    oidcIssuer: required('OIDC_ISSUER'),
     sessionSecret: required('SESSION_SECRET'),
   }
 }

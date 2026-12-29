@@ -7,9 +7,3 @@ const ALLOWED = /^\/(?:g\/[a-z0-9-]{1,80}|(?:gruppen|verwaltung)\/[0-9a-f]{8}-[0
 export function safeContinuePath(value: string | null | undefined): string {
   return value && ALLOWED.test(value) ? value : '/'
 }
-
-/** Path of the change-password page that continues to `target` afterwards. */
-export function changePasswordPath(target: string): string {
-  const safe = safeContinuePath(target)
-  return safe === '/' ? '/passwort' : `/passwort?weiter=${encodeURIComponent(safe)}`
-}

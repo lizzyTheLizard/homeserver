@@ -166,7 +166,7 @@ The application SHALL record notable changes and failures as events carrying a t
 
 ### Requirement: Users sign in and out through the identity provider
 
-The application SHALL sign users in through the identity provider's OIDC authorization-code flow with PKCE and an account selection prompt, SHALL require an e-mail claim, SHALL keep the session in a signed cookie that expires after one week, and SHALL return the browser to the originally requested address after sign-in.
+The application SHALL sign users in through the identity provider's OIDC authorization-code flow with PKCE, SHALL require an e-mail claim, SHALL keep the session in a signed cookie that expires after one week, and SHALL return the browser to the originally requested address after sign-in. The identity provider is VoidAuth; the Microsoft account is used only for mail, tasks and files.
 
 #### Scenario: The requested address is restored after sign-in
 
@@ -187,6 +187,11 @@ The application SHALL sign users in through the identity provider's OIDC authori
 
 - **WHEN** the user signs out
 - **THEN** the session is cleared and the browser shows a logged-out page offering to sign in again
+
+#### Scenario: Data stays with the e-mail address
+
+- **WHEN** a user signs in with the same e-mail address that owned data before the change of identity provider
+- **THEN** they see that data
 
 ### Requirement: Amounts are shown in the configured locale and currency
 
@@ -334,3 +339,22 @@ In the chat input, Arrow Up SHALL recall the previously sent messages, most rece
 
 - **WHEN** the user presses Arrow Up or Arrow Down outside history navigation and the caret is not at the corresponding start or end of the input
 - **THEN** the caret moves within the multi-line text and no history navigation occurs
+
+### Requirement: Only members of the group web may sign in
+
+The application SHALL create a session only for a user who is a member of the group `web`; the group is granted manually by an administrator in the identity provider.
+
+#### Scenario: A member of the group signs in
+
+- **WHEN** a user in the group `web` completes the sign-in
+- **THEN** a session is created and the requested page is served
+
+#### Scenario: A user without the group is refused
+
+- **WHEN** a registered user who is not in the group `web` completes the sign-in, or tries to
+- **THEN** no session is created and the browser shows that access is not allowed
+
+#### Scenario: Removing the group takes effect at the next sign-in
+
+- **WHEN** an administrator removes a user from the group `web` while their session is valid
+- **THEN** the user must sign in again after the session ends and is then refused

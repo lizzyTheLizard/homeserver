@@ -17,7 +17,7 @@ pnpm --filter @homeserver/web vitest run path/to/file.tests.ts   # single test f
 pnpm --filter @homeserver/web vitest run --project unit          # single vitest project
 ```
 
-Development happens inside the `dev-machine` container (repo at `/home/dev/workspace`, dev Postgres already running, no local docker compose). Dev scripts load `services/.env`; Wichteln reads unprefixed `SESSION_SECRET`/`ADMIN_USER`/`ADMIN_PASSWORD` there. The `storybook` test project needs Chromium: run `pnpm exec playwright install --with-deps` once if it is missing.
+Development happens inside the `dev-machine` container (repo at `/home/dev/workspace`, dev Postgres already running, no local docker compose). Dev scripts load `services/.env`; Wichteln reads unprefixed `SESSION_SECRET`, `APP_URL` and `OIDC_*` there (VoidAuth client `wichteln`). The `storybook` test project needs Chromium: run `pnpm exec playwright install --with-deps` once if it is missing.
 
 ## Development workflow (OpenSpec)
 

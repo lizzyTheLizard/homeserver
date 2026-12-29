@@ -8,6 +8,7 @@ import { getActualUrl } from '../_helper/UrlHelper'
 import { logEvent } from '@/app/shared/_data/Event'
 import { logger } from '@/app/shared/logger'
 import { cookies as nextCookies } from 'next/headers'
+import { claimsIncomplete, userFromClaims } from './claims'
 import { nontransactional } from '@/app/shared/_external/db/access'
 
 export async function getUserSession(alreadyParsedCookies?: CookieStore): Promise<UserSession | undefined> {
@@ -31,9 +32,8 @@ export async function startLogin(urlOrRequest: URL | Request, alreadyParsedCooki
   const parameters: Record<string, string> = {
     code_challenge,
     code_challenge_method: 'S256',
-    prompt: 'select_account',
     redirect_uri: `${config.APP_URL}/shared/auth/callback`,
-    scope: 'openid profile email',
+    scope: 'openid profile email groups',
     state: client.randomState(),
   }
 
@@ -56,11 +56,12 @@ export async function callback(urlOrRequest: URL | Request): Promise<string> {
     expectedState: session.state,
     pkceCodeVerifier: session.code_verifier,
   })
-  const claims = tokenSet.claims()
-  if (!claims) throw authenticationFailed(`No claims found in token set during callback`)
-  const { email } = claims
-  if (typeof email !== 'string' || !email) throw authenticationFailed(`No email claim found in token set during callback`)
-  const name = typeof claims.given_name === 'string' ? claims.given_name : email
+  const idClaims = tokenSet.claims()
+  if (!idClaims) throw authenticationFailed(`No claims found in token set during callback`)
+  const claims: Record<string, unknown> = { ...idClaims }
+  // The provider may deliver profile and groups only through the userinfo endpoint
+  if (claimsIncomplete(claims)) Object.assign(claims, await client.fetchUserInfo(clientConfig, tokenSet.access_token, idClaims.sub))
+  const { email, name } = userFromClaims(claims)
   const applications = await getApplications(email)
   const result = session.originalUrlRelative ?? '/'
   const user = { applications, email, name }

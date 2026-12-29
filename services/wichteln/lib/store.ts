@@ -1,9 +1,7 @@
-import { randomBytes, randomUUID } from 'crypto'
+import { randomUUID } from 'crypto'
 import type { Queryable } from './db'
 import { selectableWishOwners } from './matching'
 import { createInviteToken } from './inviteToken'
-import { hashPassword, verifyPassword } from './password'
-import { NAME_TAKEN } from './registration'
 
 export interface Wish {
   title: string
@@ -42,13 +40,24 @@ export interface UserRecord {
 export interface Account {
   id: string
   name: string
-  mustChangePassword: boolean
+  email: string | null
+  /** An account from before the identity provider: it has no subject and nobody can sign in to it. */
+  legacy: boolean
 }
 
-/** An account as the administrator sees it: its name and the names of its groups. */
+/** What the identity provider tells us about a user. */
+export interface Profile {
+  subject: string
+  name: string
+  email: string
+}
+
+/** An account as the administrator sees it: its name, e-mail address and the names of its groups. */
 export interface AccountSummary {
   id: string
   name: string
+  email: string | null
+  legacy: boolean
   groups: string[]
 }
 
@@ -124,12 +133,9 @@ export async function getGroupByInviteToken(db: Queryable, token: string): Promi
 }
 
 export async function getAccount(db: Queryable, accountId: string): Promise<Account | null> {
-  const rows = await db.query<{ id: string; name: string; must_change_password: boolean }>(
-    'SELECT id, name, must_change_password FROM wichteln_accounts WHERE id = $1',
-    [accountId],
-  )
+  const rows = await db.query<AccountRow>('SELECT id, name, email, legacy FROM wichteln_accounts WHERE id = $1', [accountId])
   const row = rows.at(0)
-  return row ? { id: row.id, mustChangePassword: row.must_change_password, name: row.name } : null
+  return row ? { email: row.email, id: row.id, legacy: row.legacy, name: row.name } : null
 }
 
 /** The account's participation in a group, or `null` if it is not a member. */
@@ -167,28 +173,41 @@ export async function setGroupOwner(db: Queryable, groupId: string, accountId: s
 /** Every account with the names of its groups, ordered by name ignoring case. */
 export async function listAccounts(db: Queryable): Promise<AccountSummary[]> {
   return db.query<AccountSummary>(
-    `SELECT a.id, a.name, array_remove(array_agg(g.name ORDER BY lower(g.name), g.created_at), NULL) AS groups
+    `SELECT a.id, a.name, a.email, a.legacy, array_remove(array_agg(g.name ORDER BY lower(g.name), g.created_at), NULL) AS groups
      FROM wichteln_accounts a
      LEFT JOIN wichteln_participants p ON p.account_id = a.id
      LEFT JOIN wichteln_groups g ON g.id = p.group_id
-     GROUP BY a.id, a.name
+     GROUP BY a.id, a.name, a.email, a.legacy
      ORDER BY lower(a.name), a.created_at`,
   )
 }
 
 /**
- * Signs an account in by name and password. Unknown names still pay for a hash
- * check so the response time does not reveal which names exist.
+ * Finds the account of an identity provider user by its subject or creates it,
+ * and takes over the current username and e-mail address. Never matches an
+ * account by name, so nobody inherits a legacy account. If the username is
+ * already used by another account, the account keeps (or gets) a name with a
+ * suffix of the subject.
  */
-export async function authenticateAccount(db: Queryable, name: string, password: string): Promise<Account | null> {
-  const rows = await db.query<{ id: string; password_hash: string }>('SELECT id, password_hash FROM wichteln_accounts WHERE lower(name) = lower($1)', [name])
-  const row = rows.at(0)
-  if (!row) {
-    await verifyPassword(password, await dummyHash())
-    return null
+export async function upsertAccount(db: Queryable, profile: Profile): Promise<Account> {
+  const existing = await db.query<AccountRow>('SELECT id, name, email, legacy FROM wichteln_accounts WHERE subject = $1', [profile.subject])
+  const row = existing.at(0)
+  if (row) return updateProfile(db, row, profile)
+
+  const id = randomUUID()
+  for (const name of [profile.name, suffixed(profile)]) {
+    try {
+      await db.query('INSERT INTO wichteln_accounts (id, name, email, subject) VALUES ($1, $2, $3, $4)', [id, name, profile.email, profile.subject])
+      return { email: profile.email, id, legacy: false, name }
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error
+      // A concurrent first sign-in of the same user created the account
+      const raced = await db.query<AccountRow>('SELECT id, name, email, legacy FROM wichteln_accounts WHERE subject = $1', [profile.subject])
+      const winner = raced.at(0)
+      if (winner) return { email: winner.email, id: winner.id, legacy: winner.legacy, name: winner.name }
+    }
   }
-  if (!(await verifyPassword(password, row.password_hash))) return null
-  return getAccount(db, row.id)
+  throw new Error('Could not create the account')
 }
 
 /** Creates a group in the wish phase; without `ownerAccountId` only the administrator manages it. */
@@ -211,32 +230,6 @@ export async function createGroup(db: Queryable, name: string, ownerAccountId: s
   return { ok: true, value: group }
 }
 
-/**
- * Creates an account and makes it a participant of the group, both or nothing.
- * `passwordHash` comes from `hashPassword`. Run inside a transaction.
- */
-export async function registerAccount(db: Queryable, groupId: string, name: string, passwordHash: string): Promise<StoreResult<Account>> {
-  const locked = await lockGroup(db, groupId)
-  if (!locked) return { error: 'Gruppe nicht gefunden.', ok: false }
-
-  const group = await getGroup(db, groupId)
-  if (!group) return { error: 'Gruppe nicht gefunden.', ok: false }
-  if (group.phase !== 'wishes') return { error: 'Die Auswahlphase läuft bereits. Eine Registrierung ist nicht mehr möglich.', ok: false }
-
-  const existing = await db.query<{ id: string }>('SELECT id FROM wichteln_accounts WHERE lower(name) = lower($1)', [name])
-  if (existing.length > 0) return { error: NAME_TAKEN, ok: false }
-
-  const accountId = randomUUID()
-  try {
-    await db.query('INSERT INTO wichteln_accounts (id, name, password_hash) VALUES ($1, $2, $3)', [accountId, name, passwordHash])
-  } catch (error) {
-    if (isUniqueViolation(error)) return { error: NAME_TAKEN, ok: false }
-    throw error
-  }
-  await db.query('INSERT INTO wichteln_participants (id, group_id, account_id) VALUES ($1, $2, $3)', [randomUUID(), groupId, accountId])
-  return { ok: true, value: { id: accountId, mustChangePassword: false, name } }
-}
-
 /** Adds the account to the group during the wish phase; joining twice changes nothing. */
 export async function joinGroup(db: Queryable, groupId: string, accountId: string): Promise<StoreResult> {
   const locked = await lockGroup(db, groupId)
@@ -253,30 +246,6 @@ export async function joinGroup(db: Queryable, groupId: string, accountId: strin
     accountId,
   ])
   return { ok: true, value: undefined }
-}
-
-/** Sets a self-chosen password and ends a pending forced change. `passwordHash` comes from `hashPassword`. */
-export async function changePassword(db: Queryable, accountId: string, passwordHash: string): Promise<StoreResult> {
-  const rows = await db.query<{ id: string }>('UPDATE wichteln_accounts SET password_hash = $1, must_change_password = FALSE WHERE id = $2 RETURNING id', [
-    passwordHash,
-    accountId,
-  ])
-  if (rows.length === 0) return { error: 'Konto nicht gefunden.', ok: false }
-  return { ok: true, value: undefined }
-}
-
-/**
- * Replaces the account's password with a generated one, forces a change on the
- * next sign-in and returns the password in plain text, once.
- */
-export async function resetPassword(db: Queryable, accountId: string): Promise<StoreResult<string>> {
-  const password = generatePassword()
-  const rows = await db.query<{ id: string }>('UPDATE wichteln_accounts SET password_hash = $1, must_change_password = TRUE WHERE id = $2 RETURNING id', [
-    await hashPassword(password),
-    accountId,
-  ])
-  if (rows.length === 0) return { error: 'Konto nicht gefunden.', ok: false }
-  return { ok: true, value: password }
 }
 
 export async function removeParticipant(db: Queryable, groupId: string, userId: string): Promise<void> {
@@ -376,21 +345,31 @@ function toIso(value: Date | string): string {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString()
 }
 
-// No ambiguous characters (0/O, 1/l/I)
-const PW_CHARS = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-
-function generatePassword(length = 10): string {
-  const bytes = randomBytes(length)
-  return Array.from(bytes, byte => PW_CHARS[byte % PW_CHARS.length]).join('')
-}
-
-let dummy: Promise<string> | undefined
-
-async function dummyHash(): Promise<string> {
-  dummy ??= hashPassword(randomBytes(16).toString('hex'))
-  return dummy
-}
-
 function isUniqueViolation(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { code?: string }).code === '23505'
+}
+
+interface AccountRow {
+  id: string
+  name: string
+  email: string | null
+  legacy: boolean
+}
+
+async function updateProfile(db: Queryable, row: AccountRow, profile: Profile): Promise<Account> {
+  let name = profile.name
+  if (row.name !== name) {
+    try {
+      await db.query('UPDATE wichteln_accounts SET name = $1 WHERE id = $2', [name, row.id])
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error
+      name = row.name
+    }
+  }
+  await db.query('UPDATE wichteln_accounts SET email = $1 WHERE id = $2', [profile.email, row.id])
+  return { email: profile.email, id: row.id, legacy: false, name }
+}
+
+function suffixed(profile: Profile): string {
+  return `${profile.name} (${profile.subject.slice(0, 6)})`
 }

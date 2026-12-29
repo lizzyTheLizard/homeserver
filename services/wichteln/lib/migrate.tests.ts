@@ -38,7 +38,13 @@ describe('database migrations', () => {
     expect(names).not.toContain('wichteln_users')
 
     const applied = await queryable.query<{ name: string }>('SELECT name FROM wichteln_migrations ORDER BY name')
-    expect(applied.map(row => row.name)).toEqual(['001_init.sql', '002_invite_registration.sql', '003_accounts.sql', '004_group_owner.sql'])
+    expect(applied.map(row => row.name)).toEqual([
+      '001_init.sql',
+      '002_invite_registration.sql',
+      '003_accounts.sql',
+      '004_group_owner.sql',
+      '005_oidc_accounts.sql',
+    ])
   })
 
   test('does not apply a migration twice', async () => {
@@ -49,7 +55,7 @@ describe('database migrations', () => {
     await applyMigrations(queryable)
 
     const applied = await queryable.query<{ name: string }>('SELECT name FROM wichteln_migrations')
-    expect(applied).toHaveLength(4)
+    expect(applied).toHaveLength(5)
   })
 
   test('enforces unique account names, ignoring case', async () => {
@@ -161,8 +167,8 @@ describe('database migrations', () => {
     await applyOnly(queryable, ['001_init.sql', '002_invite_registration.sql', '003_accounts.sql'])
 
     const groupId = await insertGroup(queryable, 'token')
-    const annaId = await insertAccount(queryable, 'Anna')
-    const benId = await insertAccount(queryable, 'Ben')
+    const annaId = await insertPasswordAccount(queryable, 'Anna')
+    const benId = await insertPasswordAccount(queryable, 'Ben')
     const annaParticipant = randomUUID()
     const benParticipant = randomUUID()
     await queryable.query('INSERT INTO wichteln_participants (id, group_id, account_id, wish_title, wish_description) VALUES ($1, $2, $3, $4, $5)', [
@@ -188,6 +194,25 @@ describe('database migrations', () => {
       { id: benParticipant, selected_wish_of: annaParticipant, wish_title: null },
     ])
   })
+  test('marks existing accounts as legacy without a subject when moving to the identity provider', async () => {
+    db = new PGlite()
+    const queryable = pgliteQueryable(db)
+    await applyOnly(queryable, ['001_init.sql', '002_invite_registration.sql', '003_accounts.sql', '004_group_owner.sql'])
+    const groupId = await insertGroup(queryable, 'token')
+    const annaId = await insertPasswordAccount(queryable, 'Anna')
+    await insertParticipant(queryable, groupId, annaId)
+
+    await applyMigrations(queryable)
+
+    expect(await queryable.query('SELECT id, name, subject, email, legacy FROM wichteln_accounts')).toEqual([
+      { email: null, id: annaId, legacy: true, name: 'Anna', subject: null },
+    ])
+    expect(await queryable.query('SELECT COUNT(*)::text AS count FROM wichteln_participants')).toEqual([{ count: '1' }])
+    const columns = await queryable.query<{ column_name: string }>("SELECT column_name FROM information_schema.columns WHERE table_name = 'wichteln_accounts'")
+    expect(columns.map(row => row.column_name)).not.toContain('password_hash')
+    await queryable.query("INSERT INTO wichteln_accounts (id, name, subject) VALUES ($1, 'anna', 's1')", [randomUUID()])
+    await expect(queryable.query("INSERT INTO wichteln_accounts (id, name, subject) VALUES ($1, 'ANNA', 's2')", [randomUUID()])).rejects.toThrow()
+  })
 })
 
 async function insertGroup(db: Queryable, token: string): Promise<string> {
@@ -197,6 +222,13 @@ async function insertGroup(db: Queryable, token: string): Promise<string> {
 }
 
 async function insertAccount(db: Queryable, name: string): Promise<string> {
+  const id = randomUUID()
+  await db.query('INSERT INTO wichteln_accounts (id, name, subject) VALUES ($1, $2, $3)', [id, name, `sub-${name}`])
+  return id
+}
+
+/** An account as it exists before the identity provider migration. */
+async function insertPasswordAccount(db: Queryable, name: string): Promise<string> {
   const id = randomUUID()
   await db.query('INSERT INTO wichteln_accounts (id, name, password_hash) VALUES ($1, $2, $3)', [id, name, 'secret'])
   return id
