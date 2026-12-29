@@ -161,30 +161,16 @@ The OIDC clients `web` and `wichteln` come from the environment of the `auth` se
    | `dev.gutschi.site:8445/*` | `dev`   |
    | `*/*`                     | `admin` |
 
-   Port 8444 (opencode) is not protected by VoidAuth and has no domain. Delete `dev.gutschi.site:8444/*` if it still exists.
-
 4. **Users of the web application** are invited (Admin → Invitations) with the same e-mail address they have always used in the web application, because its data is owned by that address. Add the group `web`.
 
 ### Client secrets
 
 A client secret must consist of printable ASCII characters only. With anything else (for example `ü`, `§` or a tab) the sign-in fails with `invalid_client_metadata: invalid client_secret value`. Generate one with `openssl rand -hex 32`.
 
-To check the secret in use without printing it (`true` means it is invalid; use `OIDC_wichteln_CLIENT_SECRET` for Wichteln):
-
-```bash
-docker compose exec auth node -e 'console.log(/[^\x20-\x7E]/.test(process.env.OIDC_web_CLIENT_SECRET.trim()))'
-```
-
-After changing a secret in `.env`, run `docker compose up -d --force-recreate auth applicationprod` (or `auth wichteln`). Development uses the same secrets, so change them in `services/.env` on the development machine too.
-
 ## Passwords
 
 - **Users of the log viewer, database viewer, code server, Storybook, web application and Wichteln** are managed in VoidAuth: each person changes their own password there or resets it by mail.
 - **opencode** (user `opencode`): change `OPENCODE_PASSWORD` in `.env`, then `docker compose up -d --force-recreate dev-machine`. Without it opencode does not start. It is the only protection of a public tool that runs shell commands: use a long random value (`openssl rand -hex 32`).
-- **OIDC client secrets** (`WEB_OIDC_CLIENT_SECRET`, `WICHTELN_OIDC_CLIENT_SECRET`): see [Client secrets](#client-secrets).
-- **VoidAuth database role:** change `VOIDAUTH_DB_PASSWORD` in `.env`, run `./voidauth-init.sh` to set it on the role and `docker compose up -d --force-recreate auth`.
-- **Production database:** `PROD_DB_PASSWORD` in `.env` feeds the connection strings of `applicationprod`, `wichteln`, `pgwebprod` and `backup`, but Postgres applies `POSTGRES_PASSWORD` only on first initialization. Also change it inside the database, then recreate the users:
-
   ```bash
   docker compose exec postgresprod psql -U homeserver -c "ALTER USER homeserver WITH PASSWORD '<new-prod-password>';"
   docker compose up -d --force-recreate applicationprod wichteln auth pgwebprod backup
