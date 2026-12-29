@@ -11,7 +11,6 @@ export class AccessNotAllowedError extends Error {
 export interface ClaimUser {
   email: string
   name: string
-  /** Member of the group `web_admin` */
   admin: boolean
 }
 
@@ -32,7 +31,6 @@ export function userFromClaims(claims: Record<string, unknown>): ClaimUser {
   return { admin: groups.includes(ADMIN_GROUP), email, name: pickName(claims) ?? email }
 }
 
-/** The name shown for an account that was refused. */
 export function refusedName(claims: Record<string, unknown>): string {
   const email = typeof claims.email === 'string' && claims.email ? claims.email : undefined
   return pickName(claims) ?? email ?? 'Account'

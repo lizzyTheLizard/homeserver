@@ -94,7 +94,6 @@ export async function callback(urlOrRequest: URL | Request): Promise<string> {
   return result
 }
 
-/** Ends the application session and returns the address that ends the session at the identity provider. */
 export async function logout(): Promise<URL> {
   const session = await getSession(await nextCookies())
   const name = session.userInfo?.email ?? session.refusedUser?.name ?? 'unknown'
@@ -122,7 +121,6 @@ let clientConfigCache: Promise<client.Configuration> | undefined = undefined
 async function getApplications(email: string, admin: boolean): Promise<string[]> {
   // Everyone can access startpage and coeditor
   const result = ['startpage', 'coeditor']
-  // Only members of the admin group can access admin pages
   if (admin) result.push('admin')
   // Only if you have a project you can access cash
   const projects = await nontransactional(async c => findProjectsByOwner(c, email))

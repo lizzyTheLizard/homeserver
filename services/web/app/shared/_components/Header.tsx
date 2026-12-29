@@ -35,9 +35,7 @@ export function Header({ accessibleApplications, accountUrl, path, userName }: H
   const isStartPage = effectivePath === '/'
   const currentApplication = applications.filter(app => accessibleApplications.includes(app.key)).find(app => startWithIgnoreCase(effectivePath, app))
   const showPortalLink = currentApplication !== undefined && accessibleApplications.length > 1
-  // A failed sign-in leaves no name, but the user still needs a way to sign out
   const menuName = userName ?? (effectivePath === '/shared/auth/error' ? 'Account' : undefined)
-  // The key closes the menu on navigation
   const userMenu = menuName !== undefined && <UserMenu key={effectivePath} accountUrl={accountUrl} userName={menuName} />
 
   function linkClass(href: string, isMobile: boolean) {

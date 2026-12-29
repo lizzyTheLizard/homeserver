@@ -16,7 +16,6 @@ export interface CookieStore {
 
 export interface SessionData {
   userInfo?: UserSession
-  /** Who was refused at the last sign-in, only to label the user menu. Grants nothing. */
   refusedUser?: { name: string }
   code_verifier?: string
   state?: string
