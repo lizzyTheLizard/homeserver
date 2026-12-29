@@ -18,7 +18,6 @@ export async function getUserSession(alreadyParsedCookies?: CookieStore): Promis
   return session.userInfo
 }
 
-/** The name for the user menu: the signed-in user, or else the account refused at the last sign-in. */
 export async function getMenuUserName(): Promise<string | undefined> {
   const session = await getSession(await nextCookies())
   return session.userInfo?.name ?? session.refusedUser?.name
