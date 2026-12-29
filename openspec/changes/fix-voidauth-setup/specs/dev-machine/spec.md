@@ -4,7 +4,7 @@
 
 ### Requirement: The opencode web server requires the opencode password
 
-The development machine SHALL protect the opencode API with basic auth, user `opencode` and the configured opencode password. Without a configured password it SHALL NOT start opencode. A changed password SHALL apply after the machine is re-created.
+The development machine SHALL protect the opencode API with basic auth, user `opencode` and the configured opencode password. Without a configured password it SHALL still require one, generated at random. A changed password SHALL apply after the machine is re-created.
 
 #### Scenario: Request with the password is accepted
 
@@ -19,4 +19,4 @@ The development machine SHALL protect the opencode API with basic auth, user `op
 #### Scenario: No password is configured
 
 - **WHEN** the machine starts without an opencode password
-- **THEN** opencode does not listen and the log says why
+- **THEN** the opencode API still refuses requests without credentials

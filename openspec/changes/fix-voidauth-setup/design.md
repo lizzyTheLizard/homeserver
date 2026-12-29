@@ -22,7 +22,7 @@ Remove `auth-location.conf` and `proxy-auth.conf` from the 8444 server block and
 
 ### The service in the foreground
 
-`opencode service start` detaches and returns, but supervisord needs a foreground process. supervisord therefore runs `opencode serve --service`, the command `service start` itself launches, after `opencode service set` for `hostname` (`0.0.0.0`), `port` (`4096`) and `password`. An empty `OPENCODE_PASSWORD` stops the command with a message.
+`opencode service start` detaches and returns, but supervisord needs a foreground process. supervisord therefore runs `opencode serve --service`, the command `service start` itself launches, after `opencode service set` for `hostname` (`0.0.0.0`), `port` (`4096`) and `password`. Hostname and port have to be set, the defaults are `127.0.0.1` and `49374`. With an empty `OPENCODE_PASSWORD` opencode generates a random password, so no check is needed. The variable stays in the environment: other shells of the machine see it anyway.
 
 Alternative: a script that runs `service start` and polls `service status`. Rejected, it is more code and supervises the server only indirectly. `--service` has no description in the help, so an update of opencode could change it.
 
@@ -49,7 +49,7 @@ A user without the group `web` who is not a VoidAuth administrator is normally s
 - [The opencode password is the only protection of a public shell-capable tool, without rate limiting] → Use a long random password; the manual says so.
 - [The password is on the command line of `service set` for a moment and stored in `service.json`] → Both are inside the single-user development machine.
 - [Someone runs `opencode service stop` or `restart` by hand] → The server process exits and supervisord starts it again.
-- [The new password is missing on the server] → opencode does not start; the other services of the machine run.
+- [The new password is missing on the server] → opencode runs with a random password; setting the variable and re-creating the machine fixes it.
 
 ## Migration Plan
 

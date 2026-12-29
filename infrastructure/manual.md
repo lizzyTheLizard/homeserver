@@ -170,7 +170,7 @@ A client secret must consist of printable ASCII characters only. With anything e
 ## Passwords
 
 - **Users of the log viewer, database viewer, code server, Storybook, web application and Wichteln** are managed in VoidAuth: each person changes their own password there or resets it by mail.
-- **opencode** (user `opencode`): change `OPENCODE_PASSWORD` in `.env`, then `docker compose up -d --force-recreate dev-machine`. Without it opencode does not start. It is the only protection of a public tool that runs shell commands: use a long random value (`openssl rand -hex 32`).
+- **opencode** (user `opencode`): change `OPENCODE_PASSWORD` in `.env`, then `docker compose up -d --force-recreate dev-machine`. Without it opencode generates a random password. It is the only protection of a public tool that runs shell commands: use a long random value (`openssl rand -hex 32`).
   ```bash
   docker compose exec postgresprod psql -U homeserver -c "ALTER USER homeserver WITH PASSWORD '<new-prod-password>';"
   docker compose up -d --force-recreate applicationprod wichteln auth pgwebprod backup
