@@ -149,14 +149,12 @@ services:
       OIDC_web_CLIENT_AUTH_METHOD: client_secret_post
       OIDC_web_CLIENT_GROUPS: web
       OIDC_web_CLIENT_REDIRECT_URLS: https://www.gutschi.site/shared/auth/callback, https://dev.gutschi.site/shared/auth/callback, http://localhost:3000/shared/auth/callback
-      OIDC_web_CLIENT_POST_LOGOUT_URLS: https://www.gutschi.site/shared/auth/out, https://dev.gutschi.site/shared/auth/out, http://localhost:3000/shared/auth/out
       OIDC_web_CLIENT_SKIP_CONSENT: 'true'
       # OIDC client "wichteln": every registered user
       OIDC_wichteln_CLIENT_DISPLAY_NAME: Wichteln
       OIDC_wichteln_CLIENT_SECRET: ${WICHTELN_OIDC_CLIENT_SECRET}
       OIDC_wichteln_CLIENT_AUTH_METHOD: client_secret_post
       OIDC_wichteln_CLIENT_REDIRECT_URLS: https://wichteln.gutschi.site/auth/callback, http://localhost:3001/auth/callback
-      OIDC_wichteln_CLIENT_POST_LOGOUT_URLS: https://wichteln.gutschi.site, http://localhost:3001
       OIDC_wichteln_CLIENT_SKIP_CONSENT: 'true'
     depends_on:
       postgresprod:
@@ -267,6 +265,8 @@ services:
       GIT_USER_EMAIL: '${GIT_MAIL}'
       DEV_SSH_KEY_PUB: '${DEV_SSH_KEY_PUB}'
       DEV: 'true'
+      # basic-auth password of the opencode service (user: opencode)
+      OPENCODE_PASSWORD: '${OPENCODE_PASSWORD}'
       # 1 skips the GitHub SSH check and repository clone (used by the pipeline start-up check)
       SKIP_GITHUB_BOOTSTRAP: '${SKIP_GITHUB_BOOTSTRAP:-0}'
     volumes:

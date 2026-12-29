@@ -19,8 +19,8 @@ describe('userFromClaims', () => {
     expect(() => userFromClaims({ email: 'a@b.ch' })).toThrow(AccessNotAllowedError)
   })
 
-  it('refuses a token without e-mail', () => {
-    expect(() => userFromClaims({ groups: ['web'] })).toThrow('No email claim')
+  it('refuses a token without e-mail as not allowed', () => {
+    expect(() => userFromClaims({ groups: ['web'] })).toThrow(AccessNotAllowedError)
     expect(() => userFromClaims({ email: '', groups: ['web'] })).toThrow('No email claim')
   })
 })

@@ -55,7 +55,8 @@ RUN PNPM_VERSION="$(node -p "require('/tmp/package.json').devEngines.packageMana
 COPY services/dev-machine/supervisord.conf /etc/supervisor/supervisord.conf
 COPY services/dev-machine/sshd_config /etc/ssh/sshd_config
 COPY services/dev-machine/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh && mkdir -p /var/run/sshd
+COPY services/dev-machine/opencode-service.sh /usr/local/bin/opencode-service.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/opencode-service.sh && mkdir -p /var/run/sshd
 
 # 8. Run as non-root user "dev" (uid 1234) with passwordless sudo
 RUN useradd -m -s /bin/bash -u 1234 dev && echo "dev ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers \
