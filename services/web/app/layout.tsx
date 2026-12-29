@@ -1,7 +1,8 @@
 import { Header } from './shared/_components/Header'
 import { PwaManager } from './shared/_components/PwaManager'
 import { SidebarContainer } from './shared/_components/sidebar/SidebarContainer'
-import { getUserSession } from './shared/auth/auth'
+import { config } from './shared/config'
+import { getMenuUserName, getUserSession } from './shared/auth/auth'
 
 export const metadata = {
   title: 'Gutschi.site',
@@ -15,12 +16,14 @@ export const viewport = {
 
 export default async function RootLayout({ children }: React.PropsWithChildren) {
   const user = await getUserSession()
+  const userName = await getMenuUserName()
+  const accountUrl = new URL(config.OIDC.ISSUER).origin
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
         <link rel="stylesheet" href="/global.css" />
         <PwaManager />
-        <Header accessibleApplications={user?.applications ?? []} hasSession={Boolean(user)} />
+        <Header accessibleApplications={user?.applications ?? []} accountUrl={accountUrl} userName={userName} />
         <SidebarContainer>{children}</SidebarContainer>
       </body>
     </html>

@@ -4,7 +4,6 @@ export interface Config {
   LOG_URL: string
   APP_URL: string
   DB_CONNECTION_STRING: string
-  ADMIN_EMAIL: string
   AI: {
     API_KEY: string
     LOG_REQUEST_RESPONSE: boolean
@@ -60,7 +59,6 @@ function optional(name: string, defaultValue: string): string {
 }
 
 export const config: Config = {
-  ADMIN_EMAIL: required('ADMIN_EMAIL', 'admin@example.com'),
   AI: {
     API_KEY: required('AI_API_KEY', 'dev-only-key'),
     LOG_REQUEST_RESPONSE: optional('AI_LOG_REQUEST_RESPONSE', 'false').toLowerCase() === 'true',
