@@ -15,6 +15,10 @@ Shared code lives in `app/shared/`. Each app's own specification is in [`openspe
 
 `proxy.ts` runs before every route. It validates the iron-session cookie and sends unauthenticated users to the OIDC provider, VoidAuth (`startLogin()` in `app/shared/auth/auth.ts`; scope `openid profile email groups`, only members of the group `web` get a session, see `claims.ts`); AJAX requests get `401` instead. `/shared/auth/*`, `/shared/ping`, static assets and Next.js internals bypass it. There is no users table: rows are owned by the user's email (`owner_email`, from the OIDC `email` claim, so a user's VoidAuth e-mail must equal the one used before).
 
+The admin application is granted to members of the VoidAuth group `web_admin`. The granted applications are stored in the session, so a change takes effect at the next sign-in.
+
+A refused sign-in creates no session; the cookie only keeps the account's name (`refusedUser`) for the user menu, which also offers "Settings" (the VoidAuth account page). "Logout" (`/shared/auth/logout`) clears the cookie and then ends the VoidAuth session, where the user confirms. VoidAuth returns to `/shared/auth/out`, which is allowed by `OIDC_web_CLIENT_POST_LOGOUT_URLS` in [`docker-compose.yml`](../../infrastructure/docker-compose.yml); without https (localhost) no return address is sent and VoidAuth shows its default page.
+
 ## Assistant and WhatsApp
 
 The startpage hosts the assistant: the streaming chat endpoint `POST /startpage/assistant/chat` (newline-delimited JSON, conversations live in the memory of the web process) with its model, skills and tools in `startpage/assistant/`. Microsoft Graph logic (token, mail, todo, calendar workers) is in `startpage/microsoft/_external/`.
@@ -37,7 +41,7 @@ Wichteln has its own `db/` folder and runner with the same rules.
 
 ## Configuration
 
-Read in `app/shared/config.ts`; production fails fast on a missing value, development has defaults. The variables are `APP_URL`, `DB_CONNECTION_STRING`, `ADMIN_EMAIL`, the VoidAuth OIDC client `web` (`CLIENT_ID`, `CLIENT_SECRET`, `LOGIN_ISSUER` = `https://auth.gutschi.site/oidc`; in production compose sets them from `WEB_OIDC_CLIENT_SECRET`), the session cookie (`COOKIE_NAME`, `SESSION_PASSWORD`), `AI_API_KEY`, the `MICROSOFT_GRAPH_*` credentials (Entra, only for mail, tasks and OneDrive), `WAHA_URL`/`WAHA_API_KEY` and `LOG_URL`. The full list with comments is [`infrastructure/env.example`](../../infrastructure/env.example); in development everything is read from `services/.env`.
+Read in `app/shared/config.ts`; production fails fast on a missing value, development has defaults. The variables are `APP_URL`, `DB_CONNECTION_STRING`, the VoidAuth OIDC client `web` (`CLIENT_ID`, `CLIENT_SECRET`, `LOGIN_ISSUER` = `https://auth.gutschi.site/oidc`; in production compose sets them from `WEB_OIDC_CLIENT_SECRET`), the session cookie (`COOKIE_NAME`, `SESSION_PASSWORD`), `AI_API_KEY`, the `MICROSOFT_GRAPH_*` credentials (Entra, only for mail, tasks and OneDrive), `WAHA_URL`/`WAHA_API_KEY` and `LOG_URL`. The full list with comments is [`infrastructure/env.example`](../../infrastructure/env.example); in development everything is read from `services/.env`.
 
 ## Tests
 

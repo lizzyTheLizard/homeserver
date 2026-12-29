@@ -16,6 +16,7 @@ export interface CookieStore {
 
 export interface SessionData {
   userInfo?: UserSession
+  refusedUser?: { name: string }
   code_verifier?: string
   state?: string
   originalUrlRelative?: string

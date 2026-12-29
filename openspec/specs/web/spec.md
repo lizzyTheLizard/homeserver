@@ -27,7 +27,7 @@ Every request SHALL be authenticated before it is served, except for the paths u
 
 ### Requirement: Features are gated by the applications granted to the session
 
-The application SHALL record the applications a user may access in their session at sign-in and SHALL reject a request for a feature the session does not carry. The StartPage and CoEditor applications SHALL be granted to every user, the admin application only to the configured administrator's e-mail address, and the cash application only to a user who owns at least one cash project.
+The application SHALL record the applications a user may access in their session at sign-in and SHALL reject a request for a feature the session does not carry. The StartPage and CoEditor applications SHALL be granted to every user, the admin application only to a member of the group `web_admin`, and the cash application only to a user who owns at least one cash project.
 
 #### Scenario: Granted feature is served
 
@@ -43,6 +43,16 @@ The application SHALL record the applications a user may access in their session
 
 - **WHEN** any user signs in
 - **THEN** their session carries the StartPage and CoEditor applications
+
+#### Scenario: Admin follows the group
+
+- **WHEN** a member of the groups `web` and `web_admin` signs in
+- **THEN** their session carries the admin application
+
+#### Scenario: No admin without the group
+
+- **WHEN** a user who is not in the group `web_admin` signs in
+- **THEN** their session does not carry the admin application, whatever their e-mail address
 
 #### Scenario: Cash follows project ownership
 
@@ -185,8 +195,13 @@ The application SHALL sign users in through the identity provider's OIDC authori
 
 #### Scenario: Signing out ends the session
 
-- **WHEN** the user signs out
-- **THEN** the session is cleared and the browser shows a logged-out page offering to sign in again
+- **WHEN** the user signs out and confirms at the identity provider
+- **THEN** the application session and the identity provider session are ended and the browser shows a logged-out page offering to sign in again
+
+#### Scenario: Another account can sign in after signing out
+
+- **WHEN** a user signs in again after signing out
+- **THEN** the identity provider asks for credentials
 
 #### Scenario: Data stays with the e-mail address
 
@@ -367,3 +382,51 @@ The application SHALL NOT create a session for an account without an e-mail addr
 
 - **WHEN** a user whose account has no e-mail address completes the sign-in
 - **THEN** no session is created and the browser shows "Access Not Allowed"
+
+### Requirement: The header offers a user menu
+
+For a signed-in user the header SHALL offer, on every page and screen size, a menu showing the user's name and an account symbol. Its dropdown SHALL offer "Settings", which opens the account management of the identity provider, and "Logout", which signs the user out.
+
+#### Scenario: The menu opens
+
+- **WHEN** a signed-in user activates the menu
+- **THEN** a dropdown offers "Settings" and "Logout"
+
+#### Scenario: The menu closes
+
+- **WHEN** the menu is open and the user activates it again, presses Escape, selects elsewhere or navigates to another page
+- **THEN** the dropdown is closed
+
+#### Scenario: Settings opens the account management
+
+- **WHEN** the user chooses "Settings"
+- **THEN** the browser opens the identity provider's account page
+
+#### Scenario: Error pages offer the menu
+
+- **WHEN** a signed-in user sees a not-found, forbidden or failing page
+- **THEN** the header shows the menu
+
+#### Scenario: No menu after signing out
+
+- **WHEN** the logged-out page is shown
+- **THEN** the header shows no menu
+
+### Requirement: A refused or failed sign-in offers the user menu
+
+The pages for a refused or failed sign-in SHALL offer the same user menu although no session exists. It SHALL show the name of the refused account, or "Account" when the account is not known. Knowing that name SHALL NOT grant any access.
+
+#### Scenario: A refused account can sign out
+
+- **WHEN** the browser shows "Access Not Allowed"
+- **THEN** the menu shows the refused account's name and offers "Settings" and "Logout"
+
+#### Scenario: A failed sign-in can sign out
+
+- **WHEN** the browser shows "Authentication Failed"
+- **THEN** the menu shows "Account" and offers "Settings" and "Logout"
+
+#### Scenario: A refused account stays refused
+
+- **WHEN** a refused account requests a page other than the sign-in pages
+- **THEN** it is treated as unauthenticated

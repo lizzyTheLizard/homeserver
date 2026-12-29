@@ -3,6 +3,7 @@
 import { applications } from '@/app/shared/Application'
 import type { Application } from '@/app/shared/Application'
 import { Icon } from '@/app/shared/_components/Icon'
+import { UserMenu } from '@/app/shared/_components/UserMenu'
 import Link from 'next/link'
 import style from './Header.module.css'
 import { usePathname } from 'next/navigation'
@@ -22,16 +23,19 @@ function isActiveLink(href: string, currentPath: string): boolean {
 
 export interface HeaderProps {
   accessibleApplications: string[]
-  hasSession: boolean
+  accountUrl: string
   path?: string
+  userName?: string
 }
 
-export function Header({ accessibleApplications, hasSession, path }: HeaderProps) {
+export function Header({ accessibleApplications, accountUrl, path, userName }: HeaderProps) {
   const pathname = usePathname()
   const effectivePath = path ?? pathname
   const isStartPage = effectivePath === '/'
   const currentApplication = applications.filter(app => accessibleApplications.includes(app.key)).find(app => startWithIgnoreCase(effectivePath, app))
   const showPortalLink = currentApplication !== undefined && accessibleApplications.length > 1
+  const menuName = userName ?? (effectivePath === '/shared/auth/error' ? 'Account' : undefined)
+  const userMenu = menuName !== undefined && <UserMenu key={effectivePath} accountUrl={accountUrl} userName={menuName} />
 
   function linkClass(href: string, isMobile: boolean) {
     return [style.link, isMobile ? style.mobileLink : '', isActiveLink(href, effectivePath) ? style.activeLink : ''].join(' ')
@@ -66,16 +70,7 @@ export function Header({ accessibleApplications, hasSession, path }: HeaderProps
                 ))}
             </nav>
             <div className={style.spacer} />
-            {hasSession && (
-              <>
-                <a href="/shared/auth/logout" className={linkClass('/shared/auth/logout', false)}>
-                  Logout
-                </a>
-                <a href="/shared/auth/logout" className={linkClass('/shared/auth/logout', true)}>
-                  <Icon className={style.actionIcon} name="logout" />
-                </a>
-              </>
-            )}
+            {userMenu}
           </div>
           <div className={style.mobileTabs}>
             {applications
@@ -108,16 +103,7 @@ export function Header({ accessibleApplications, hasSession, path }: HeaderProps
                 </Link>
               </>
             )}
-            {hasSession && (
-              <>
-                <a href="/shared/auth/logout" className={linkClass('/shared/auth/logout', false)}>
-                  Logout
-                </a>
-                <a href="/shared/auth/logout" className={linkClass('/shared/auth/logout', true)}>
-                  <Icon className={style.actionIcon} name="logout" />
-                </a>
-              </>
-            )}
+            {userMenu}
           </div>
           <div className={style.mobileContainer}>
             {(currentApplication?.getLinks(effectivePath) ?? [])

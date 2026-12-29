@@ -4,11 +4,12 @@ import { logout } from '../auth'
 import { redirect } from 'next/navigation'
 
 export async function GET() {
+  let endSessionUrl: URL
   try {
-    await logout()
+    endSessionUrl = await logout()
   } catch (error) {
     logger.warn('Error during logout', error)
     return redirect(`${config.APP_URL}/shared/auth/error`)
   }
-  return redirect(`${config.APP_URL}/shared/auth/out`)
+  return redirect(endSessionUrl.href)
 }
