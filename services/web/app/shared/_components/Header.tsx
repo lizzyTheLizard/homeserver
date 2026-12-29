@@ -25,7 +25,6 @@ export interface HeaderProps {
   accessibleApplications: string[]
   accountUrl: string
   path?: string
-  /** The signed-in user or the refused account, undefined when nobody is known */
   userName?: string
 }
 
