@@ -20,17 +20,11 @@ Findings from VoidAuth 1.19.5, oidc-provider 9.13 and opencode 2.6.7:
 
 Remove `auth-location.conf` and `proxy-auth.conf` from the 8444 server block and keep `proxy.conf`. The `Authorization` header reaches opencode unchanged.
 
-### A foreground script around the service
+### The service in the foreground
 
-supervisord needs a foreground process, so a new script `services/dev-machine/opencode-service.sh` replaces the `opencode serve` command. It:
+`opencode service start` detaches and returns, but supervisord needs a foreground process. supervisord therefore runs `opencode serve --service`, the command `service start` itself launches, after `opencode service set` for `hostname` (`0.0.0.0`), `port` (`4096`) and `password`. An empty `OPENCODE_PASSWORD` stops the command with a message.
 
-1. exits with an error if `OPENCODE_PASSWORD` is empty,
-2. runs `opencode service set` for `hostname` (`0.0.0.0`), `port` (`4096`) and `password`,
-3. runs `opencode service start`,
-4. waits while `opencode service status` does not report `stopped`, then exits so supervisord starts it again,
-5. stops the service on `TERM`.
-
-Alternative: keep `opencode serve` in the foreground. Rejected, the request is to use the service.
+Alternative: a script that runs `service start` and polls `service status`. Rejected, it is more code and supervises the server only indirectly. `--service` has no description in the help, so an update of opencode could change it.
 
 ### Variable name
 
@@ -54,7 +48,7 @@ A user without the group `web` who is not a VoidAuth administrator is normally s
 
 - [The opencode password is the only protection of a public shell-capable tool, without rate limiting] → Use a long random password; the manual says so.
 - [The password is on the command line of `service set` for a moment and stored in `service.json`] → Both are inside the single-user development machine.
-- [Someone runs `opencode service stop` or `restart` by hand] → The script exits or keeps waiting; supervisord brings the service back.
+- [Someone runs `opencode service stop` or `restart` by hand] → The server process exits and supervisord starts it again.
 - [The new password is missing on the server] → opencode does not start; the other services of the machine run.
 
 ## Migration Plan

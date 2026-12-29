@@ -1,6 +1,6 @@
 # Development machine
 
-The development container on the home server and the only supported place to develop. It runs, managed by `supervisord`: an SSH server, code-server (VS Code in the browser), opencode (as its background service, started by `opencode-service.sh`) and, when started, Storybook. The image carries Node, pnpm, the GitHub CLI, the PostgreSQL client tools, opencode, Claude Code and OpenSpec; the Playwright OS dependencies are installed, the browser binaries are not.
+The development container on the home server and the only supported place to develop. It runs, managed by `supervisord`: an SSH server, code-server (VS Code in the browser), opencode (as its background service, `opencode serve --service`) and, when started, Storybook. The image carries Node, pnpm, the GitHub CLI, the PostgreSQL client tools, opencode, Claude Code and OpenSpec; the Playwright OS dependencies are installed, the browser binaries are not.
 
 ## Connect
 
