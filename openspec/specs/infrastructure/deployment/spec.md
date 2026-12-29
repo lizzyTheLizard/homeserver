@@ -68,7 +68,7 @@ The web application, Wichteln, backup and development machine services SHALL use
 
 ### Requirement: Secrets and settings come from the stack's environment file
 
-Passwords, keys and per-host settings SHALL be read from an untracked `.env` file next to the compose file; the repository provides only a placeholder template. These include the VoidAuth storage key, its database password, its OIDC client secrets and its SMTP credentials. The stack SHALL define no shared administrative, development or Wichteln administrator password. Only the unpublished development database and development WAHA use fixed values.
+Passwords, keys and per-host settings SHALL be read from an untracked `.env` file next to the compose file; the repository provides only a placeholder template. These include the VoidAuth storage key, its database password, its OIDC client secrets, its SMTP credentials and the opencode password. The stack SHALL define no shared administrative, development or Wichteln administrator password. The opencode password is used by opencode alone. Only the unpublished development database and development WAHA use fixed values.
 
 #### Scenario: The placeholder template starts the stack
 

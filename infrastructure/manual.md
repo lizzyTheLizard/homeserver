@@ -150,7 +150,7 @@ VoidAuth has no table prefix, so it gets its own schema `voidauth` in the produc
 The OIDC clients `web` and `wichteln` come from the environment of the `auth` service. Users, groups and ProxyAuth domains cannot be declared by environment and are created once in the admin UI (`https://auth.gutschi.site`, menu Admin):
 
 1. **First admin.** After the first start take the reset link from `docker compose logs auth`, set a password and rename the user. Create your own user and give it the groups below.
-2. **Groups.** Create `admin` (log viewer, database viewer), `dev` (code server, Storybook, opencode), `web` (web application) and `wichteln-admin` (Wichteln administrator). Groups are only ever assigned by an administrator here; self-registered users have none and can therefore only use Wichteln.
+2. **Groups.** Create `admin` (log viewer, database viewer), `dev` (code server, Storybook), `web` (web application) and `wichteln-admin` (Wichteln administrator). Groups are only ever assigned by an administrator here; self-registered users have none and can therefore only use Wichteln.
 3. **ProxyAuth domains** (Admin → ProxyAuth Domains; the port is part of the domain, most specific entry wins). Add the following domains. The last entry is the fail-safe: a domain without a group would be open to every signed-in user.
 
    | Domain                    | Group   |
@@ -158,18 +158,19 @@ The OIDC clients `web` and `wichteln` come from the environment of the `auth` se
    | `logs.gutschi.site/*`     | `admin` |
    | `www.gutschi.site:8443/*` | `admin` |
    | `dev.gutschi.site:8443/*` | `dev`   |
-   | `dev.gutschi.site:8444/*` | `dev`   |
    | `dev.gutschi.site:8445/*` | `dev`   |
    | `*/*`                     | `admin` |
 
 4. **Users of the web application** are invited (Admin → Invitations) with the same e-mail address they have always used in the web application, because its data is owned by that address. Add the group `web`.
 
+### Client secrets
+
+A client secret must consist of printable ASCII characters only. With anything else (for example `ü`, `§` or a tab) the sign-in fails with `invalid_client_metadata: invalid client_secret value`. Generate one with `openssl rand -hex 32`.
+
 ## Passwords
 
-- **Users of the log viewer, database viewer, code server, Storybook, opencode, web application and Wichteln** are managed in VoidAuth: each person changes their own password there or resets it by mail.
-- **VoidAuth database role:** change `VOIDAUTH_DB_PASSWORD` in `.env`, run `./voidauth-init.sh` to set it on the role and `docker compose up -d --force-recreate auth`.
-- **Production database:** `PROD_DB_PASSWORD` in `.env` feeds the connection strings of `applicationprod`, `wichteln`, `pgwebprod` and `backup`, but Postgres applies `POSTGRES_PASSWORD` only on first initialization. Also change it inside the database, then recreate the users:
-
+- **Users of the log viewer, database viewer, code server, Storybook, web application and Wichteln** are managed in VoidAuth: each person changes their own password there or resets it by mail.
+- **opencode** (user `opencode`): change `OPENCODE_PASSWORD` in `.env`, then `docker compose up -d --force-recreate dev-machine`. Without it opencode generates a random password. It is the only protection of a public tool that runs shell commands: use a long random value (`openssl rand -hex 32`).
   ```bash
   docker compose exec postgresprod psql -U homeserver -c "ALTER USER homeserver WITH PASSWORD '<new-prod-password>';"
   docker compose up -d --force-recreate applicationprod wichteln auth pgwebprod backup
@@ -215,7 +216,7 @@ Run `docker compose up -d` afterwards so the stack is complete, because `-a` rem
 - **`.env` holds every secret**: back it up securely; it is not in the database backup.
 - **Postgres reads the password only at first initialization**, changing `PROD_DB_PASSWORD` alone breaks the connection (see [Passwords](#passwords)).
 - **VoidAuth prints the password-reset link of its first admin in its log** (`docker compose logs auth`), only on the very first start. Use it immediately.
-- **VoidAuth down means no log viewer, database viewer, code server, Storybook or opencode.** SSH to the development machine (key based) is the way in; `docker compose` on the host still works.
+- **VoidAuth down means no log viewer, database viewer, code server or Storybook.** SSH to the development machine (key based) is the way in; `docker compose` on the host still works.
 - **`STORAGE_KEY` must never be lost or changed**, VoidAuth cannot decrypt its stored secrets without it. It is in `.env`, which is not in the database backup.
 - **Not backed up:** the WAHA sessions (a lost one is re-paired by scanning the QR code).
 - **Keys removed from `DEV_SSH_KEY_PUB` are not removed from `authorized_keys`**, prune the file by hand.

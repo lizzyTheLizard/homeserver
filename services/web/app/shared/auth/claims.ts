@@ -1,10 +1,8 @@
-import { authenticationFailed } from '@/app/shared/_helper/BackendError'
-
 export const WEB_GROUP = 'web'
 
 export class AccessNotAllowedError extends Error {
-  constructor(email: string) {
-    super(`User ${email} is not a member of the group ${WEB_GROUP}`)
+  constructor(message: string) {
+    super(message)
     this.name = 'AccessNotAllowedError'
   }
 }
@@ -20,14 +18,14 @@ export function claimsIncomplete(claims: Record<string, unknown>): boolean {
 }
 
 /**
- * Reads the signed-in user from OIDC claims. Requires an e-mail claim and the
+ * Reads the signed-in user from OIDC claims. Refuses access without an e-mail claim or
  * membership in the group `web`; the group is granted manually in VoidAuth.
  */
 export function userFromClaims(claims: Record<string, unknown>): ClaimUser {
   const { email } = claims
-  if (typeof email !== 'string' || !email) throw authenticationFailed(`No email claim found in token set during callback`)
+  if (typeof email !== 'string' || !email) throw new AccessNotAllowedError(`No email claim found in token set during callback`)
   const groups = Array.isArray(claims.groups) ? claims.groups : []
-  if (!groups.includes(WEB_GROUP)) throw new AccessNotAllowedError(email)
+  if (!groups.includes(WEB_GROUP)) throw new AccessNotAllowedError(`User ${email} is not a member of the group ${WEB_GROUP}`)
   return { email, name: pickName(claims) ?? email }
 }
 

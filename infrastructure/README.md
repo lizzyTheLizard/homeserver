@@ -22,7 +22,7 @@ The whole stack is self-hosted on one home server: no cloud provider, no Terrafo
 
 ## How it is reached
 
-`bind9` is the authoritative DNS for `gutschi.site`: `www`, `dev`, `logs`, `wichteln` and `auth` resolve to the home server (the zone template `bind9/db.gutschi.site` gets `HOST_IP` at start). `nginx` terminates TLS with Let's Encrypt certificates that `certbot` issues and renews into `./certbot/conf`, and routes to the backends. Where a login is needed nginx asks `auth` (VoidAuth ProxyAuth, `auth_request`) before it forwards the request; access is decided by the user's group.
+`bind9` is the authoritative DNS for `gutschi.site`: `www`, `dev`, `logs`, `wichteln` and `auth` resolve to the home server (the zone template `bind9/db.gutschi.site` gets `HOST_IP` at start). `nginx` terminates TLS with Let's Encrypt certificates that `certbot` issues and renews into `./certbot/conf`, and routes to the backends. Where a login is needed nginx asks `auth` (VoidAuth ProxyAuth, `auth_request`) before it forwards the request; access is decided by the user's group. opencode is the exception: it has its own login.
 
 | Public URL / port           | Login                    | Backend                  | Purpose                        |
 | --------------------------- | ------------------------ | ------------------------ | ------------------------------ |
@@ -31,7 +31,7 @@ The whole stack is self-hosted on one home server: no cloud provider, no Terrafo
 | `auth.gutschi.site:443`     | -                        | `auth:3000`              | VoidAuth (login/SSO)           |
 | `dev.gutschi.site:443`      | none                     | `dev-machine:3000`       | Development app (when running) |
 | `dev.gutschi.site:8443`     | group `dev`              | `dev-machine:8080`       | VS Code (code-server)          |
-| `dev.gutschi.site:8444`     | group `dev`              | `dev-machine:4096`       | opencode                       |
+| `dev.gutschi.site:8444`     | opencode's own           | `dev-machine:4096`       | opencode                       |
 | `dev.gutschi.site:8445`     | group `dev`              | `dev-machine:6006`       | Storybook                      |
 | `logs.gutschi.site:443`     | group `admin`            | `dozzle:8080`            | Container logs                 |
 | `www.gutschi.site:8443`     | group `admin`            | `pgwebprod:8081`         | Prod DB web UI                 |
