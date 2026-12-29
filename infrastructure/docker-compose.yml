@@ -149,7 +149,6 @@ services:
       OIDC_web_CLIENT_AUTH_METHOD: client_secret_post
       OIDC_web_CLIENT_GROUPS: web
       OIDC_web_CLIENT_REDIRECT_URLS: https://www.gutschi.site/shared/auth/callback, https://dev.gutschi.site/shared/auth/callback, http://localhost:3000/shared/auth/callback
-      # One value only; the wildcard covers www and dev
       OIDC_web_CLIENT_POST_LOGOUT_URLS: https://*.gutschi.site/shared/auth/out
       OIDC_web_CLIENT_SKIP_CONSENT: 'true'
       # OIDC client "wichteln": every registered user
