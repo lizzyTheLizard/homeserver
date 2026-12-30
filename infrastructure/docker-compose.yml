@@ -120,7 +120,7 @@ services:
 
   auth:
     container_name: Auth
-    image: voidauth/voidauth:1.19.7
+    image: voidauth/voidauth:1.19.8
     restart: unless-stopped
     environment:
       APP_URL: https://auth.gutschi.site
