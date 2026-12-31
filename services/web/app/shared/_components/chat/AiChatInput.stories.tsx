@@ -303,3 +303,12 @@ export const NoStatusIndicatorWhenReady: Story = {
     await expect(within(canvasElement).queryByText(/Connection/)).toBeNull()
   },
 }
+
+export const SendButtonCentered: Story = {
+  args: { value: 'one\ntwo\nthree\nfour' },
+  play: async ({ canvasElement }) => {
+    const send = within(canvasElement).getByRole('button', { name: 'Send' }).getBoundingClientRect()
+    const input = getInput(canvasElement).getBoundingClientRect()
+    await expect(Math.abs(send.top + send.height / 2 - (input.top + input.height / 2))).toBeLessThan(2)
+  },
+}
