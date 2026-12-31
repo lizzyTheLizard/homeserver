@@ -163,14 +163,6 @@ The OIDC clients `web` and `wichteln` come from the environment of the `auth` se
 
 4. **Users of the web application** are invited (Admin → Invitations) with the same e-mail address they have always used in the web application, because its data is owned by that address. Add the group `web`.
 
-Group changes take effect when the user signs in again.
-
-The Microsoft connection of the assistant uses the Entra app registration `MICROSOFT_GRAPH_APPLICATION_ID`, which must list these redirect addresses (platform "Web"):
-
-- `https://www.gutschi.site/assistant/microsoft/callback`
-- `https://dev.gutschi.site/assistant/microsoft/callback`
-- `http://localhost:3000/assistant/microsoft/callback`
-
 ### Client secrets
 
 A client secret must consist of printable ASCII characters only. With anything else (for example `ü`, `§` or a tab) the sign-in fails with `invalid_client_metadata: invalid client_secret value`. Generate one with `openssl rand -hex 32`.

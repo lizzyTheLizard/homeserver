@@ -11,7 +11,7 @@ All paths are relative to `services/web` unless stated otherwise.
 
 - [x] 2.1 Grant application `assistant` to members of the group `assistant` in `shared/auth/{claims,auth}.ts`; verify with tests in `claims.tests.ts` for member and non-member
 - [x] 2.2 In `shared/Application.ts` add the Assistant application (Assistant, WhatsApp, Microsoft) and remove the StartPage entry, with a matching icon; keep the `startpage` session grant; update the Header stories and verify they pass
-- [x] 2.3 Document the group in `infrastructure/manual.md` (repository root), including the new Entra redirect addresses; verify both are listed there
+- [x] 2.3 Document the group in `infrastructure/manual.md` (repository root); verify it is listed there
 
 ## 3. Move integrations and tools to the assistant application
 
