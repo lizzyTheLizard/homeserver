@@ -9,7 +9,16 @@ import { POST as handler } from './route'
 
 const mocks = vi.hoisted(() => ({ getUserSession: vi.fn(), send: vi.fn(), settings: {} as Record<string, unknown> }))
 
-vi.mock('@/app/shared/auth/auth', () => ({ getUserSession: mocks.getUserSession }))
+vi.mock('@/app/shared/auth/auth', async () => {
+  const { authenticationFailed } = await import('@/app/shared/_helper/BackendError')
+  return {
+    getAuthenticatedUserSession: async (app: string) => {
+      const user = (await mocks.getUserSession()) as { applications: string[] } | undefined
+      if (!user?.applications.includes(app)) throw authenticationFailed('Refused')
+      return user
+    },
+  }
+})
 vi.mock('@/app/shared/logger', () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() } }))
 vi.mock('../../_external/groq', () => ({ MAX_TOOL_ITERATIONS: 10, agentSettings: mocks.settings }))
 vi.mock('../../_chat/tools', () => ({
@@ -52,7 +61,7 @@ describe('POST /assistant/chat/api', () => {
     mocks.getUserSession.mockResolvedValue({ applications: ['assistant'], email: 'other@test.com', name: 'O' })
     expect((await post({ chatId, location, message: 'x' })).status).toBe(404)
     mocks.getUserSession.mockResolvedValue({ applications: ['startpage'], email, name: 'A' })
-    expect((await post({ chatId, location, message: 'x' })).status).toBe(403)
+    expect((await post({ chatId, location, message: 'x' })).status).toBe(401)
     mocks.getUserSession.mockResolvedValue(undefined)
     expect((await post({ chatId, location, message: 'x' })).status).toBe(401)
     expect(model.doStreamCalls).toHaveLength(0)

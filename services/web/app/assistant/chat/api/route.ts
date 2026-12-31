@@ -17,7 +17,8 @@ import { systemPrompt } from '../../_chat/systemPrompt'
 import { createChatTools, toolApproval } from '../../_chat/tools'
 import { MAX_TOOL_ITERATIONS, agentSettings } from '../../_external/groq'
 import { nontransactional } from '@/app/shared/_external/db/access'
-import { getUserSession } from '@/app/shared/auth/auth'
+import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
+import { isBackendError } from '@/app/shared/_helper/BackendError'
 import type { UserSession } from '@/app/shared/auth/session'
 import { logger } from '@/app/shared/logger'
 
@@ -25,9 +26,14 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 300
 
 export async function POST(request: Request): Promise<Response> {
-  const user = await getUserSession()
-  if (!user) return refuse(401, 'Not signed in')
-  if (!user.applications.includes('assistant')) return refuse(403, 'Not allowed')
+  let user: UserSession
+  try {
+    user = await getAuthenticatedUserSession('assistant')
+  } catch (error) {
+    if (!isBackendError(error)) throw error
+    logger.warn(error.message)
+    return refuse(error.statusCode, error.userMessage)
+  }
   const body = bodySchema.safeParse(await readJson(request))
   if (!body.success) return refuse(400, 'Invalid request')
 
