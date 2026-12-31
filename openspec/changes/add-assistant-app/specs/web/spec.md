@@ -4,7 +4,7 @@
 
 ### Requirement: Features are gated by the applications granted to the session
 
-The application SHALL record the applications a user may access in their session at sign-in and SHALL reject a request for a feature the session does not carry. The StartPage and CoEditor applications SHALL be granted to every user, the admin application only to a member of the group `web_admin`, the assistant application only to a member of the group `web_assistant`, and the cash application only to a user who owns at least one cash project.
+The application SHALL record the applications a user may access in their session at sign-in and SHALL reject a request for a feature the session does not carry. The StartPage and CoEditor applications SHALL be granted to every user, the admin application only to a member of the group `web_admin`, the assistant application only to a member of the group `assistant`, and the cash application only to a user who owns at least one cash project.
 
 #### Scenario: Granted feature is served
 
@@ -48,12 +48,12 @@ The application SHALL record the applications a user may access in their session
 
 #### Scenario: Assistant follows the group
 
-- **WHEN** a member of the groups `web` and `web_assistant` signs in
+- **WHEN** a member of the groups `web` and `assistant` signs in
 - **THEN** their session carries the assistant application
 
 #### Scenario: No assistant without the group
 
-- **WHEN** a user who is not in the group `web_assistant` signs in
+- **WHEN** a user who is not in the group `assistant` signs in
 - **THEN** their session does not carry the assistant application
 
 ### Requirement: Each application offers its pages as header links

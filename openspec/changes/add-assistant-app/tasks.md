@@ -9,7 +9,7 @@ All paths are relative to `services/web` unless stated otherwise.
 
 ## 2. Access role and navigation
 
-- [x] 2.1 Grant application `assistant` to members of `web_assistant` in `shared/auth/{claims,auth}.ts`; verify with tests in `claims.tests.ts` for member and non-member
+- [x] 2.1 Grant application `assistant` to members of the group `assistant` in `shared/auth/{claims,auth}.ts`; verify with tests in `claims.tests.ts` for member and non-member
 - [x] 2.2 In `shared/Application.ts` add the Assistant application (Assistant, WhatsApp, Microsoft) and remove the StartPage entry, with a matching icon; keep the `startpage` session grant; update the Header stories and verify they pass
 - [x] 2.3 Document the group in `infrastructure/manual.md` (repository root), including the new Entra redirect addresses; verify both are listed there
 
@@ -46,5 +46,5 @@ All paths are relative to `services/web` unless stated otherwise.
 
 ## Workflow follow-up
 
-- Before merging: create the VoidAuth group `web_assistant`, assign it, and register the Entra redirect addresses.
+- Before merging: create the VoidAuth group `assistant`, assign it, and register the Entra redirect addresses.
 - At archive, the retired start page specs are removed (`retire_capabilities`); check that their folders are gone.

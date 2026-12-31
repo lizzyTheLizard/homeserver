@@ -1,6 +1,6 @@
 export const WEB_GROUP = 'web'
 export const ADMIN_GROUP = 'web_admin'
-export const ASSISTANT_GROUP = 'web_assistant'
+export const ASSISTANT_GROUP = 'assistant'
 
 export class AccessNotAllowedError extends Error {
   constructor(message: string) {

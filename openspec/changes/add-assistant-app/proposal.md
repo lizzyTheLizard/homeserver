@@ -7,7 +7,7 @@ The start page mixes a landing page, favorites, personal-data pages and a chat w
 ## What Changes
 
 - **BREAKING** Favorites are removed, including the database table. All saved favorites are permanently deleted (confirmed by the user).
-- New application "Assistant" at `/assistant`, granted only to members of the new VoidAuth group `web_assistant` (in addition to `web`).
+- New application "Assistant" at `/assistant`, granted only to members of the new VoidAuth group `assistant` (in addition to `web`).
 - **BREAKING** The Microsoft and WhatsApp pages move from `/startpage/...` to `/assistant/...`, together with their specs. Old addresses are not redirected.
 - **BREAKING** The Microsoft sign-in callback address becomes `/assistant/microsoft/callback` and must be registered in Entra.
 - New main page of the application: a chat built on AI SDK UI, one address per chat, chats and messages stored in the database.
@@ -36,12 +36,12 @@ The category `web/assistant` is new. It is requested explicitly ("move the specs
 - `web/startpage/favorites`: retired.
 - `web/startpage/microsoft`: retired (moved).
 - `web/startpage/whatsapp`: retired (moved).
-- `infrastructure/app`: the new group `web_assistant`.
+- `infrastructure/app`: the new group `assistant`.
 
 ## Impact
 
 - Code: `services/web/app/{assistant,startpage,shared}`, `shared/auth`, `shared/Application.ts`, `proxy`-independent route handlers.
 - Database: new table for chats, favorites table dropped (two migrations).
 - Dependencies: adds `@ai-sdk/react`.
-- Operations, **before the merge** (a merge deploys): create the group `web_assistant` in VoidAuth and assign it; register the new redirect addresses in Entra. Signed-in users must sign in again to get the application.
+- Operations, **before the merge** (a merge deploys): create the group `assistant` in VoidAuth and assign it; register the new redirect addresses in Entra. Signed-in users must sign in again to get the application.
 - Docs: `services/web/README.md`, `README.md`, `AGENTS.md`, `infrastructure/manual.md`.

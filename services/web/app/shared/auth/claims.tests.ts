@@ -14,13 +14,13 @@ describe('userFromClaims', () => {
     expect(userFromClaims({ email: 'a@b.ch', groups: ['web', 'admin'] }).admin).toBe(false)
   })
 
-  it('grants the assistant to a member of the group web_assistant only', () => {
-    expect(userFromClaims({ email: 'a@b.ch', groups: ['web', 'web_assistant'] }).assistant).toBe(true)
-    expect(userFromClaims({ email: 'a@b.ch', groups: ['web', 'assistant', 'web_admin'] }).assistant).toBe(false)
+  it('grants the assistant to a member of the group assistant only', () => {
+    expect(userFromClaims({ email: 'a@b.ch', groups: ['web', 'assistant'] }).assistant).toBe(true)
+    expect(userFromClaims({ email: 'a@b.ch', groups: ['web', 'web_assistant', 'web_admin'] }).assistant).toBe(false)
   })
 
-  it('refuses web_assistant without the group web', () => {
-    expect(() => userFromClaims({ email: 'a@b.ch', groups: ['web_assistant'] })).toThrow(AccessNotAllowedError)
+  it('refuses the group assistant without the group web', () => {
+    expect(() => userFromClaims({ email: 'a@b.ch', groups: ['assistant'] })).toThrow(AccessNotAllowedError)
   })
 
   it('refuses web_admin without the group web', () => {

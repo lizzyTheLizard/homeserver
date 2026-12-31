@@ -64,7 +64,7 @@ A new short prompt as a TypeScript string (plain text answers, date, location, d
 
 ### Access
 
-`ASSISTANT_GROUP = 'web_assistant'` grants the application key `assistant`. Assistant pages, server actions, the chat route and the Microsoft callback check `assistant`. The start page route keeps checking `startpage`, and the `startpage` key stays in the session; only its navigation entry is removed.
+`ASSISTANT_GROUP = 'assistant'` grants the application key `assistant`. Assistant pages, server actions, the chat route and the Microsoft callback check `assistant`. The start page route keeps checking `startpage`, and the `startpage` key stays in the session; only its navigation entry is removed.
 
 ## Risks / Trade-offs
 
@@ -77,7 +77,7 @@ A new short prompt as a TypeScript string (plain text answers, date, location, d
 
 ## Migration Plan
 
-1. Before merging: create the VoidAuth group `web_assistant` and assign it; add `/assistant/microsoft/callback` redirect addresses (production and development) to the Entra app registration.
+1. Before merging: create the VoidAuth group `assistant` and assign it; add `/assistant/microsoft/callback` redirect addresses (production and development) to the Entra app registration.
 2. Merge. Migrations `190_assistant_chat.sql` and `200_drop_favorites.sql` run on first database use.
 3. Sign out and in again.
 
