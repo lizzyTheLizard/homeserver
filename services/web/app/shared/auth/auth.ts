@@ -79,8 +79,8 @@ export async function callback(urlOrRequest: URL | Request): Promise<string> {
     }
     throw error
   }
-  const { admin, email, name } = claimUser
-  const applications = await getApplications(email, admin)
+  const { email, name } = claimUser
+  const applications = await getApplications(claimUser)
   const result = session.originalUrlRelative ?? '/'
   const user = { applications, email, name }
   session.code_verifier = undefined
@@ -118,10 +118,11 @@ async function getClientConfig(): Promise<client.Configuration> {
 }
 let clientConfigCache: Promise<client.Configuration> | undefined = undefined
 
-async function getApplications(email: string, admin: boolean): Promise<string[]> {
+async function getApplications({ admin, assistant, email }: ClaimUser): Promise<string[]> {
   // Everyone can access startpage and coeditor
   const result = ['startpage', 'coeditor']
   if (admin) result.push('admin')
+  if (assistant) result.push('assistant')
   // Only if you have a project you can access cash
   const projects = await nontransactional(async c => findProjectsByOwner(c, email))
   if (projects.length > 0) result.push('cash')

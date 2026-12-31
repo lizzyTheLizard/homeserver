@@ -3,7 +3,7 @@ import { AccessNotAllowedError, claimsIncomplete, refusedName, userFromClaims } 
 
 describe('userFromClaims', () => {
   it('accepts a member of the group web', () => {
-    expect(userFromClaims({ email: 'a@b.ch', groups: ['web', 'dev'], name: 'Anna' })).toEqual({ admin: false, email: 'a@b.ch', name: 'Anna' })
+    expect(userFromClaims({ email: 'a@b.ch', groups: ['web', 'dev'], name: 'Anna' })).toEqual({ admin: false, assistant: false, email: 'a@b.ch', name: 'Anna' })
   })
 
   it('makes a member of the group web_admin an administrator', () => {
@@ -12,6 +12,15 @@ describe('userFromClaims', () => {
 
   it('does not take the VoidAuth group admin as web_admin', () => {
     expect(userFromClaims({ email: 'a@b.ch', groups: ['web', 'admin'] }).admin).toBe(false)
+  })
+
+  it('grants the assistant to a member of the group web_assistant only', () => {
+    expect(userFromClaims({ email: 'a@b.ch', groups: ['web', 'web_assistant'] }).assistant).toBe(true)
+    expect(userFromClaims({ email: 'a@b.ch', groups: ['web', 'assistant', 'web_admin'] }).assistant).toBe(false)
+  })
+
+  it('refuses web_assistant without the group web', () => {
+    expect(() => userFromClaims({ email: 'a@b.ch', groups: ['web_assistant'] })).toThrow(AccessNotAllowedError)
   })
 
   it('refuses web_admin without the group web', () => {

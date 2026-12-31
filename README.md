@@ -4,7 +4,7 @@ A personal, self-hosted multi-service application on a home server. Each service
 
 | Service                                        | What it is                                                                                                                                 |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`services/web`](services/web)                 | Next.js portal: Cash, CoEditor, Admin and the Startpage with the assistant and WhatsApp                                                    |
+| [`services/web`](services/web)                 | Next.js portal: Cash, CoEditor, Admin, the Assistant with Microsoft and WhatsApp, and the Startpage                                                    |
 | [`services/wichteln`](services/wichteln)       | Standalone Secret Santa app                                                                                                                |
 | [`services/backup`](services/backup)           | Nightly production database dump with OneDrive upload                                                                                      |
 | [`services/dev-machine`](services/dev-machine) | Development container: VS Code, opencode, Storybook, SSH                                                                                   |

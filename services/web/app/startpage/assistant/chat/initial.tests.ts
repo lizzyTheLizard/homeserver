@@ -10,17 +10,17 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/app/shared/logger', () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() } }))
-vi.mock('@/app/startpage/microsoft/_external/graph', () => ({ getCurrentToken: mocks.getCurrentToken }))
-vi.mock('@/app/startpage/microsoft/_external/mail', () => ({ getMicrosoftMailWorker: mocks.mailWorker }))
-vi.mock('@/app/startpage/microsoft/_external/todo', () => ({ getMicrosoftTodoWorker: mocks.todoWorker }))
-vi.mock('@/app/startpage/microsoft/_external/calendar', () => ({ getMicrosoftCalendarWorker: mocks.calendarWorker }))
-vi.mock('@/app/startpage/whatsapp/_external/whatsapp', () => ({
+vi.mock('@/app/assistant/_external/microsoft-graph', () => ({ getCurrentToken: mocks.getCurrentToken }))
+vi.mock('@/app/assistant/microsoft/_external/mail', () => ({ getMicrosoftMailWorker: mocks.mailWorker }))
+vi.mock('@/app/assistant/microsoft/_external/todo', () => ({ getMicrosoftTodoWorker: mocks.todoWorker }))
+vi.mock('@/app/assistant/microsoft/_external/calendar', () => ({ getMicrosoftCalendarWorker: mocks.calendarWorker }))
+vi.mock('@/app/assistant/_external/waha', () => ({
   ensureWhatsappStarted: vi.fn(),
   getWhatsappChats: vi.fn(),
   getWhatsappStatus: vi.fn(async () => Promise.resolve({ type: 'closed' })),
 }))
-vi.mock('@/app/startpage/assistant/_external/openstreetmap', () => ({ getLocationDescription: vi.fn(async () => Promise.resolve('Zurich')) }))
-vi.mock('@/app/startpage/assistant/_external/openmeteo', async () => {
+vi.mock('@/app/assistant/_external/openstreetmap', () => ({ getLocationDescription: vi.fn(async () => Promise.resolve('Zurich')) }))
+vi.mock('@/app/assistant/_external/openmeteo', async () => {
   const { Temporal: T } = await import('temporal-polyfill')
   return {
     openmeteoRequest: vi.fn(async () => {

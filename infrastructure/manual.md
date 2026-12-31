@@ -150,7 +150,7 @@ VoidAuth has no table prefix, so it gets its own schema `voidauth` in the produc
 The OIDC clients `web` and `wichteln` come from the environment of the `auth` service. Users, groups and ProxyAuth domains cannot be declared by environment and are created once in the admin UI (`https://auth.gutschi.site`, menu Admin):
 
 1. **First admin.** After the first start take the reset link from `docker compose logs auth`, set a password and rename the user. Create your own user and give it the groups below.
-2. **Groups.** Create `admin` (log viewer, database viewer), `dev` (code server, Storybook), `web` (web application), `web_admin` (admin pages of the web application, in addition to `web`) and `wichteln-admin` (Wichteln administrator). Groups are only ever assigned by an administrator here; self-registered users have none and can therefore only use Wichteln.
+2. **Groups.** Create `admin` (log viewer, database viewer), `dev` (code server, Storybook), `web` (web application), `web_admin` (admin pages of the web application, in addition to `web`), `web_assistant` (assistant application with chat, Microsoft and WhatsApp, in addition to `web`) and `wichteln-admin` (Wichteln administrator). Groups are only ever assigned by an administrator here; self-registered users have none and can therefore only use Wichteln.
 3. **ProxyAuth domains** (Admin → ProxyAuth Domains; the port is part of the domain, most specific entry wins). Add the following domains. The last entry is the fail-safe: a domain without a group would be open to every signed-in user.
 
    | Domain                    | Group   |
@@ -162,6 +162,14 @@ The OIDC clients `web` and `wichteln` come from the environment of the `auth` se
    | `*/*`                     | `admin` |
 
 4. **Users of the web application** are invited (Admin → Invitations) with the same e-mail address they have always used in the web application, because its data is owned by that address. Add the group `web`.
+
+Group changes take effect when the user signs in again.
+
+The Microsoft connection of the assistant uses the Entra app registration `MICROSOFT_GRAPH_APPLICATION_ID`, which must list these redirect addresses (platform "Web"):
+
+- `https://www.gutschi.site/assistant/microsoft/callback`
+- `https://dev.gutschi.site/assistant/microsoft/callback`
+- `http://localhost:3000/assistant/microsoft/callback`
 
 ### Client secrets
 

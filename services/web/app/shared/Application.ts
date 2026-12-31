@@ -1,6 +1,6 @@
 export interface Application {
   key: string
-  icon: 'startpage' | 'cash' | 'admin' | 'coeditor'
+  icon: 'assistant' | 'cash' | 'admin' | 'coeditor'
   name: string
   link: string
   description: string
@@ -9,16 +9,16 @@ export interface Application {
 
 export const applications: Application[] = [
   {
-    description: 'Browser start page with personal favorites',
+    description: 'Personal assistant with Microsoft and WhatsApp',
     getLinks: () => [
-      { href: '/startpage/favorites', text: 'Favorites' },
-      { href: '/startpage/whatsapp', text: 'WhatsApp' },
-      { href: '/startpage/microsoft', text: 'Microsoft' },
+      { href: '/assistant/chat', text: 'Assistant' },
+      { href: '/assistant/whatsapp', text: 'WhatsApp' },
+      { href: '/assistant/microsoft', text: 'Microsoft' },
     ],
-    icon: 'startpage',
-    key: 'startpage',
-    link: '/startpage/favorites',
-    name: 'StartPage',
+    icon: 'assistant',
+    key: 'assistant',
+    link: '/assistant/chat',
+    name: 'Assistant',
   },
   {
     description: 'Double bookkeeping application for privates',

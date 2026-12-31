@@ -1,0 +1,24 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 0.6rem;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 0.75rem 0;
+}
+
+/* Items keep their height, the list scrolls instead */
+.list > * {
+  flex-shrink: 0;
+}
+
+.working {
+  font-size: 0.8rem;
+  opacity: 0.6;
+}
+
+.error {
+  color: var(--danger-background-color);
+  overflow-wrap: anywhere;
+}

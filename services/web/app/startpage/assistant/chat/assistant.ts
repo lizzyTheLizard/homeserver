@@ -3,7 +3,7 @@ import type { ModelMessage, ToolSet } from 'ai'
 import type { UserSession } from '@/app/shared/auth/session'
 import { generateInitialMessages } from './initial'
 import { getTools } from './tools'
-import { send as groqSend } from '../_external/groq'
+import { send as groqSend } from '@/app/assistant/_external/groq'
 import { logger } from '@/app/shared/logger'
 import { z } from 'zod'
 

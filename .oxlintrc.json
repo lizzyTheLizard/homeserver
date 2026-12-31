@@ -76,7 +76,7 @@
         "services/web/app/shared/_external/db/migrate.ts",
         "services/web/app/startpage/assistant/_tools/skills-tools.ts",
         "services/web/app/startpage/assistant/chat/initial.ts",
-        "services/web/app/startpage/whatsapp/_external/whatsapp.ts"
+        "services/web/app/assistant/_external/waha.ts"
       ],
       "rules": {
         "import/no-nodejs-modules": "off" // server-side code and test setup that reads files or uses crypto

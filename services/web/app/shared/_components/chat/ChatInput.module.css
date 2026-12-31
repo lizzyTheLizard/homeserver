@@ -1,0 +1,51 @@
+.form {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0.3rem 0.3rem 0.3rem 1.25rem;
+  border: 1.5px solid var(--default-border-color);
+  border-radius: 1.75rem;
+  background: var(--default-background-color);
+}
+
+.input {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  max-height: 8rem;
+  margin: 0;
+  padding: 0.45rem 0;
+  border: none;
+  outline: none;
+  resize: none;
+  font-family: inherit;
+  /* At least 16px, otherwise iOS zooms into the input */
+  font-size: 1rem;
+  line-height: 1.4;
+  background: transparent;
+}
+
+.send {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: none;
+  border-radius: 50%;
+  background: var(--primary-background-color);
+  color: var(--primary-text-color);
+  cursor: pointer;
+}
+
+.send:disabled {
+  background: var(--disabled-transparent-color);
+  color: var(--disabled-border-color);
+  cursor: default;
+}
+
+.icon {
+  width: 1rem;
+  height: 1rem;
+}

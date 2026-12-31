@@ -7,23 +7,28 @@ The Next.js portal at [www.gutschi.site](https://www.gutschi.site) (dev: `http:/
 | **Cash**      | Double-entry bookkeeping for private finances: projects, journals, accounts, reports, monthly closing |
 | **CoEditor**  | AI-powered document editor backed by an OpenAI-compatible model                                       |
 | **Admin**     | Administration dashboard: metrics, configuration, project management                                  |
-| **Startpage** | Browser start page with favourites, the AI assistant chat, Microsoft mail/tasks/calendar and WhatsApp |
+| **Assistant** | Stored AI chats with tools and approval, Microsoft mail/tasks/calendar and WhatsApp                   |
+| **Startpage** | Browser start page with a clock and a quick assistant chat                                            |
 
 Shared code lives in `app/shared/`. Each app's own specification is in [`openspec/specs/web`](../../openspec/specs/web/spec.md).
 
 ## Authentication
 
-`proxy.ts` runs before every route. It validates the iron-session cookie and sends unauthenticated users to the OIDC provider, VoidAuth (`startLogin()` in `app/shared/auth/auth.ts`; scope `openid profile email groups`, only members of the group `web` get a session, see `claims.ts`); AJAX requests get `401` instead. `/shared/auth/*`, `/shared/ping`, static assets and Next.js internals bypass it. There is no users table: rows are owned by the user's email (`owner_email`, from the OIDC `email` claim, so a user's VoidAuth e-mail must equal the one used before).
+`proxy.ts` runs before every route. It validates the iron-session cookie and sends unauthenticated users to the OIDC provider, VoidAuth (`startLogin()` in `app/shared/auth/auth.ts`; scope `openid profile email groups`, only members of the group `web` get a session; `web_admin` and `web_assistant` additionally grant Admin and Assistant, see `claims.ts`); AJAX requests get `401` instead. `/shared/auth/*`, `/shared/ping`, static assets and Next.js internals bypass it. There is no users table: rows are owned by the user's email (`owner_email`, from the OIDC `email` claim, so a user's VoidAuth e-mail must equal the one used before).
 
 The admin application is granted to members of the VoidAuth group `web_admin`. The granted applications are stored in the session, so a change takes effect at the next sign-in.
 
 A refused sign-in creates no session; the cookie only keeps the account's name (`refusedUser`) for the user menu, which also offers "Settings" (the VoidAuth account page). "Logout" (`/shared/auth/logout`) clears the cookie and then ends the VoidAuth session, where the user confirms. VoidAuth returns to `/shared/auth/out`, which is allowed by `OIDC_web_CLIENT_POST_LOGOUT_URLS` in [`docker-compose.yml`](../../infrastructure/docker-compose.yml); without https (localhost) no return address is sent and VoidAuth shows its default page.
 
-## Assistant and WhatsApp
+## Assistant and Startpage
 
-The startpage hosts the assistant: the streaming chat endpoint `POST /startpage/assistant/chat` (newline-delimited JSON, conversations live in the memory of the web process) with its model, skills and tools in `startpage/assistant/`. Microsoft Graph logic (token, mail, todo, calendar workers) is in `startpage/microsoft/_external/`.
+The assistant application (`app/assistant/`) is only for members of `web_assistant`. Its chat is built with AI SDK UI: `POST /assistant/chat/api` streams the answer and stores the chat in the table `assistant_chat`, one address per chat. The browser only sends new messages and approval decisions, the history lives on the server. Which tools need approval is listed in `assistant/_chat/tools.ts`; a new tool has to be classified there.
 
-WhatsApp goes directly to a [WAHA](https://waha.devlike.pro) container over its REST API (`WAHA_URL`, `WAHA_API_KEY`), with one WAHA session per user. The sessions live in a Docker volume that is deliberately not part of the backup; a lost session is re-paired by scanning the QR code again. The client is in `startpage/whatsapp/_external/`.
+The startpage (`/`) has its own chat, `POST /startpage/assistant/chat` (newline-delimited JSON, conversations in the memory of the web process) with its skills in `startpage/assistant/`. It is open to every user and uses the assistant's tools without that approval step. The assistant application never imports start page code.
+
+Clients of external services are in `assistant/_external/`: the language model, Microsoft Graph, WAHA, Open-Meteo and OpenStreetMap. The mail, todo and calendar workers built on Graph are in `assistant/microsoft/_external/`.
+
+WhatsApp goes directly to a [WAHA](https://waha.devlike.pro) container over its REST API (`WAHA_URL`, `WAHA_API_KEY`), with one WAHA session per user. The sessions live in a Docker volume that is deliberately not part of the backup; a lost session is re-paired by scanning the QR code again.
 
 ## Database and migrations
 

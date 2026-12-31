@@ -1,5 +1,6 @@
 export const WEB_GROUP = 'web'
 export const ADMIN_GROUP = 'web_admin'
+export const ASSISTANT_GROUP = 'web_assistant'
 
 export class AccessNotAllowedError extends Error {
   constructor(message: string) {
@@ -12,6 +13,7 @@ export interface ClaimUser {
   email: string
   name: string
   admin: boolean
+  assistant: boolean
 }
 
 /** True when the ID token alone is not enough and the userinfo endpoint has to be asked. */
@@ -28,7 +30,7 @@ export function userFromClaims(claims: Record<string, unknown>): ClaimUser {
   if (typeof email !== 'string' || !email) throw new AccessNotAllowedError(`No email claim found in token set during callback`)
   const groups = Array.isArray(claims.groups) ? claims.groups : []
   if (!groups.includes(WEB_GROUP)) throw new AccessNotAllowedError(`User ${email} is not a member of the group ${WEB_GROUP}`)
-  return { admin: groups.includes(ADMIN_GROUP), email, name: pickName(claims) ?? email }
+  return { admin: groups.includes(ADMIN_GROUP), assistant: groups.includes(ASSISTANT_GROUP), email, name: pickName(claims) ?? email }
 }
 
 export function refusedName(claims: Record<string, unknown>): string {
