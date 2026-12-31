@@ -1,7 +1,7 @@
 import { tool } from 'ai'
 import type { ToolSet } from 'ai'
 import type { UserSession } from '@/app/shared/auth/session'
-import { getMicrosoftMailWorker } from '@/app/assistant/microsoft/_external/mail'
+import { getMicrosoftMailWorker } from '@/app/assistant/microsoft/_graph/mail'
 import { z } from 'zod/v4'
 
 export default function getTools(user: UserSession): ToolSet {

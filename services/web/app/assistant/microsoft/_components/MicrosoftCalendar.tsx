@@ -2,7 +2,7 @@
 import { dateColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
 import { DataTable } from '@/app/shared/_components/table/DataTable'
 import { DateTime } from '@/app/shared/_components/DateTime'
-import type { SerializedCalendarEvent } from '@/app/assistant/microsoft/_external/calendar'
+import type { SerializedCalendarEvent } from '@/app/assistant/microsoft/_graph/calendar'
 import { Sidebar } from '@/app/shared/_components/sidebar/Sidebar'
 import styles from './MicrosoftCalendar.module.css'
 import { useSidebar } from '@/app/shared/_components/sidebar/SidebarContext'

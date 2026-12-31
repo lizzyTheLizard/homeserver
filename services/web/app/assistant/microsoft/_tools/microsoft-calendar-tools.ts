@@ -1,5 +1,5 @@
-import { getMicrosoftCalendarWorker } from '@/app/assistant/microsoft/_external/calendar'
-import type { MicrosoftCalendarEvent } from '@/app/assistant/microsoft/_external/calendar'
+import { getMicrosoftCalendarWorker } from '@/app/assistant/microsoft/_graph/calendar'
+import type { MicrosoftCalendarEvent } from '@/app/assistant/microsoft/_graph/calendar'
 import { tool } from 'ai'
 import type { ToolSet } from 'ai'
 import type { UserSession } from '@/app/shared/auth/session'

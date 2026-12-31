@@ -1,5 +1,5 @@
-import { getMicrosoftTodoWorker } from '@/app/assistant/microsoft/_external/todo'
-import type { MicrosoftTodoTask } from '@/app/assistant/microsoft/_external/todo'
+import { getMicrosoftTodoWorker } from '@/app/assistant/microsoft/_graph/todo'
+import type { MicrosoftTodoTask } from '@/app/assistant/microsoft/_graph/todo'
 import { tool } from 'ai'
 import type { ToolSet } from 'ai'
 import type { Temporal } from 'temporal-polyfill'

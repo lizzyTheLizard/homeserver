@@ -11,9 +11,9 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/app/shared/logger', () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() } }))
 vi.mock('@/app/assistant/_external/microsoft-graph', () => ({ getCurrentToken: mocks.getCurrentToken }))
-vi.mock('@/app/assistant/microsoft/_external/mail', () => ({ getMicrosoftMailWorker: mocks.mailWorker }))
-vi.mock('@/app/assistant/microsoft/_external/todo', () => ({ getMicrosoftTodoWorker: mocks.todoWorker }))
-vi.mock('@/app/assistant/microsoft/_external/calendar', () => ({ getMicrosoftCalendarWorker: mocks.calendarWorker }))
+vi.mock('@/app/assistant/microsoft/_graph/mail', () => ({ getMicrosoftMailWorker: mocks.mailWorker }))
+vi.mock('@/app/assistant/microsoft/_graph/todo', () => ({ getMicrosoftTodoWorker: mocks.todoWorker }))
+vi.mock('@/app/assistant/microsoft/_graph/calendar', () => ({ getMicrosoftCalendarWorker: mocks.calendarWorker }))
 vi.mock('@/app/assistant/_external/waha', () => ({
   ensureWhatsappStarted: vi.fn(),
   getWhatsappChats: vi.fn(),

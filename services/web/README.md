@@ -26,7 +26,7 @@ The assistant application (`app/assistant/`) is only for members of the group `a
 
 The startpage (`/`) has its own chat, `POST /startpage/assistant/chat` (newline-delimited JSON, conversations in the memory of the web process) with its skills in `startpage/assistant/`. It is open to every user and uses the assistant's tools without that approval step. The assistant application never imports start page code.
 
-Clients of external services are in `assistant/_external/`: the language model, Microsoft Graph, WAHA, Open-Meteo and OpenStreetMap. The mail, todo and calendar workers built on Graph are in `assistant/microsoft/_external/`.
+Clients of external services are in `assistant/_external/`: the language model, Microsoft Graph, WAHA, Open-Meteo and OpenStreetMap. The mail, todo and calendar workers built on Graph are in `assistant/microsoft/_graph/`.
 
 WhatsApp goes directly to a [WAHA](https://waha.devlike.pro) container over its REST API (`WAHA_URL`, `WAHA_API_KEY`), with one WAHA session per user. The sessions live in a Docker volume that is deliberately not part of the backup; a lost session is re-paired by scanning the QR code again.
 

@@ -27,14 +27,14 @@ app/assistant/
   chat/api/route.ts             POST stream
   _chat/                        tools registry, system prompt, approval policy, store
   _external/                    all clients of external services, flat (moved), see below
-  microsoft/{page,server,callback,_components,_external,_tools}   _external: mail, todo, calendar, status
+  microsoft/{page,server,callback,_components,_graph,_tools}      _graph: mail, todo, calendar, status
   whatsapp/{page,server,_components,_tools}
   _tools/                       weather and geolocation tools, location (flat)
 ```
 
 Files move with `git mv` together with their tests.
 
-`app/assistant/_external` holds the clients of external services: `groq.ts`, `openmeteo.ts`, `openstreetmap.ts`, `microsoft-graph.ts` (today `graph.ts`) and `waha.ts` (today `whatsapp.ts`). What these two themselves import moves along, so `_external` does not depend on an area folder. As the folder is flat, those files get specific names: `data.ts` → `microsoft-token.ts`, `problems.ts` → `microsoft-problems.ts`, `types.ts` → `waha-types.ts`. The mail, todo, calendar and status logic built on Graph stays in `microsoft/_external`. Weather and geolocation share one flat `_tools` folder without subfolders: the two tool files and `location.ts`. The clients they use, `openmeteo.ts` and `openstreetmap.ts`, go into `app/assistant/_external`. Skills, their loader, the greeting and the NDJSON protocol stay in `startpage`. The start page's `send()` stays in the moved `groq.ts`, so model settings exist once.
+`app/assistant/_external` holds the clients of external services: `groq.ts`, `openmeteo.ts`, `openstreetmap.ts`, `microsoft-graph.ts` (today `graph.ts`) and `waha.ts` (today `whatsapp.ts`). What these two themselves import moves along, so `_external` does not depend on an area folder. As the folder is flat, those files get specific names: `data.ts` → `microsoft-token.ts`, `problems.ts` → `microsoft-problems.ts`, `types.ts` → `waha-types.ts`. The mail, todo, calendar and status logic built on Graph stays in `microsoft/_graph`. Weather and geolocation share one flat `_tools` folder without subfolders: the two tool files and `location.ts`. The clients they use, `openmeteo.ts` and `openstreetmap.ts`, go into `app/assistant/_external`. Skills, their loader, the greeting and the NDJSON protocol stay in `startpage`. The start page's `send()` stays in the moved `groq.ts`, so model settings exist once.
 
 ### Approval lives on the endpoint, not on the tools
 

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { checkMicrosoftStatus, connectMicrosoft, disconnectMicrosoft, loadMessage, loadMicrosoftStatus } from './server'
 import { getMicrosoftToken, setMicrosoftToken } from '../_external/microsoft-token'
-import { readMicrosoftConnectionStatus, readMicrosoftMessage, readMicrosoftStatus } from './_external/status'
+import { readMicrosoftConnectionStatus, readMicrosoftMessage, readMicrosoftStatus } from './_graph/status'
 import type { UserSession } from '@/app/shared/auth/session'
 import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
 import { getLoginRedirectUrl } from '../_external/microsoft-graph'
@@ -12,7 +12,7 @@ vi.mock('@/app/shared/auth/auth', async () => {
   return { ...actual, getAuthenticatedUserSession: vi.fn() }
 })
 vi.mock('../_external/microsoft-graph', () => ({ getLoginRedirectUrl: vi.fn() }))
-vi.mock('./_external/status', () => ({ readMicrosoftConnectionStatus: vi.fn(), readMicrosoftMessage: vi.fn(), readMicrosoftStatus: vi.fn() }))
+vi.mock('./_graph/status', () => ({ readMicrosoftConnectionStatus: vi.fn(), readMicrosoftMessage: vi.fn(), readMicrosoftStatus: vi.fn() }))
 
 const { mockWarn } = vi.hoisted(() => ({ mockWarn: vi.fn<(message: string) => void>() }))
 vi.mock('@/app/shared/logger', () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: mockWarn } }))

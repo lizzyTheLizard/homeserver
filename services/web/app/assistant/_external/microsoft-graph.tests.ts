@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest'
 
 vi.mock('@/app/shared/logger', () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), silly: vi.fn(), warn: vi.fn() } }))
 
-import { readMicrosoftConnectionStatus, readMicrosoftStatus } from '../microsoft/_external/status'
+import { readMicrosoftConnectionStatus, readMicrosoftStatus } from '../microsoft/_graph/status'
 import { getUserInfo, identifyItem, readItem, toInstant, toPlainDate } from './microsoft-graph'
 import { summarizeProblems } from './microsoft-problems'
 import { logger } from '@/app/shared/logger'
