@@ -43,6 +43,21 @@ export interface MicrosoftMailWorker {
   touch: () => void
 }
 
+export interface SerializedMessageListItem {
+  id: string
+  subject: string
+  from: { emailAddress: { address: string; name?: string } }
+  toRecipients: { emailAddress: { address: string; name?: string } }[]
+  receivedDateTime: string
+  isRead: boolean
+  bodyPreview: string
+  inferenceClassification?: 'focused' | 'other'
+}
+
+export type SerializedMessageFull = SerializedMessageListItem & {
+  body: { contentType: string; content: string }
+}
+
 export async function getMicrosoftMailWorker(user: UserSession): Promise<MicrosoftMailWorker> {
   return await facadeMutex.runExclusive(() => {
     const existing = globalThis.microsoftMailWorkers?.get(user.email)

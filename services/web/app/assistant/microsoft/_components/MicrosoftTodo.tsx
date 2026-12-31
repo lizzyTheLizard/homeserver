@@ -2,7 +2,7 @@
 import { dateColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
 import { DataTable } from '@/app/shared/_components/table/DataTable'
 import { DateTime } from '@/app/shared/_components/DateTime'
-import type { SerializedTodoTask } from '@/app/assistant/microsoft/_external/types'
+import type { SerializedTodoTask } from '@/app/assistant/microsoft/_external/todo'
 import { Sidebar } from '@/app/shared/_components/sidebar/Sidebar'
 import styles from './MicrosoftTodo.module.css'
 import { useSidebar } from '@/app/shared/_components/sidebar/SidebarContext'

@@ -1,19 +1,28 @@
 import { getMicrosoftCalendarWorker } from './calendar'
-import type { MicrosoftCalendarEvent } from './calendar'
-import type {
-  MicrosoftConnectionStatus,
-  MicrosoftStatus,
-  SerializedCalendarEvent,
-  SerializedMessageFull,
-  SerializedMessageListItem,
-  SerializedTodoTask,
-} from './types'
+import type { MicrosoftCalendarEvent, SerializedCalendarEvent } from './calendar'
 import { getMicrosoftMailWorker } from './mail'
-import type { MicrosoftMessageFull, MicrosoftMessageListItem } from './mail'
+import type { MicrosoftMessageFull, MicrosoftMessageListItem, SerializedMessageFull, SerializedMessageListItem } from './mail'
 import { getMicrosoftTodoWorker } from './todo'
-import type { MicrosoftTodoTask } from './todo'
+import type { MicrosoftTodoTask, SerializedTodoTask } from './todo'
 import type { UserSession } from '@/app/shared/auth/session'
 import { getUserInfo } from '@/app/assistant/_external/microsoft-graph'
+import type { MicrosoftUserInfo } from '@/app/assistant/_external/microsoft-graph'
+import type { MicrosoftProblem } from '@/app/assistant/_external/microsoft-problems'
+
+export interface MicrosoftConnectionStatus {
+  mailStatus: string
+  todoStatus: string
+  calendarStatus: string
+  problems: MicrosoftProblem[]
+}
+
+export interface MicrosoftStatus extends MicrosoftConnectionStatus {
+  connected: boolean
+  userInfo?: MicrosoftUserInfo
+  messages: SerializedMessageListItem[]
+  todos: SerializedTodoTask[]
+  events: SerializedCalendarEvent[]
+}
 
 export async function readMicrosoftStatus(user: UserSession): Promise<MicrosoftStatus> {
   const userInfo = await getUserInfo(user)

@@ -70,6 +70,25 @@ export interface MicrosoftCalendarWorker {
   touch: () => void
 }
 
+export interface SerializedCalendarEvent {
+  id: string
+  subject: string
+  bodyPreview: string
+  body: { contentType: 'text' | 'html'; content: string }
+  start: string
+  end: string
+  location: { displayName: string; uniqueIdType: string }
+  isAllDay: boolean
+  isCancelled: boolean
+  showAs: 'free' | 'tentative' | 'busy' | 'oof' | 'workingElsewhere' | 'unknown'
+  importance: 'low' | 'normal' | 'high'
+  sensitivity: 'normal' | 'private' | 'personal' | 'confidential'
+  createdDateTime: string
+  lastModifiedDateTime: string
+  organizer: { emailAddress: { name: string; address: string } }
+  calendarName?: string
+}
+
 export async function getMicrosoftCalendarWorker(user: UserSession): Promise<MicrosoftCalendarWorker> {
   return facadeMutex.runExclusive(() => {
     const existing = globalThis.calendarWorkers?.get(user.email)

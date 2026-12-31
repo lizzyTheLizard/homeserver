@@ -1,5 +1,5 @@
 'use client'
-import type { SerializedMessageFull, SerializedMessageListItem } from '@/app/assistant/microsoft/_external/types'
+import type { SerializedMessageFull, SerializedMessageListItem } from '@/app/assistant/microsoft/_external/mail'
 import { boolColumn, dateColumn, textColumn } from '@/app/shared/_components/table/DataTableColumnBuilders'
 import { DataTable } from '@/app/shared/_components/table/DataTable'
 import { DateTime } from '@/app/shared/_components/DateTime'

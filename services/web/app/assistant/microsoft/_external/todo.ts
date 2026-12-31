@@ -62,6 +62,19 @@ export interface MicrosoftTodoWorker {
   touch: () => void
 }
 
+export interface SerializedTodoTask {
+  id: string
+  title: string
+  status: 'notStarted' | 'inProgress' | 'completed' | 'waitingOnOthers' | 'deferred'
+  body?: { content: string; contentType: 'text' | 'html' }
+  dueDate?: string
+  reminderDateTime?: string
+  createdDateTime: string
+  lastModifiedDateTime: string
+  importance: 'low' | 'normal' | 'high'
+  listName: string
+}
+
 export async function getMicrosoftTodoWorker(user: UserSession): Promise<MicrosoftTodoWorker> {
   return await facadeMutex.runExclusive(() => {
     const existing = globalThis.msTodoWorkers?.get(user.email)
