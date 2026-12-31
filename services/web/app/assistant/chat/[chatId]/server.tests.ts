@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import { createChat } from '../../_chat/store'
+import { createChat } from '../../_data/Chat'
 import { loadChat } from './server'
 import { nontransactional } from '@/app/shared/_external/db/access'
 import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'

@@ -1,6 +1,6 @@
 'use server'
 import type { UIMessage } from 'ai'
-import { findChatMessages } from '../../_chat/store'
+import { findChatMessages } from '../../_data/Chat'
 import { nontransactional } from '@/app/shared/_external/db/access'
 import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
 

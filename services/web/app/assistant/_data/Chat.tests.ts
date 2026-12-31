@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { createChat, findChatMessages, saveChatMessages } from './store'
+import { createChat, findChatMessages, saveChatMessages } from './Chat'
 import { nontransactional } from '@/app/shared/_external/db/access'
 import type { UIMessage } from 'ai'
 

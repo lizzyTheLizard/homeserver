@@ -3,7 +3,7 @@ import { tool } from 'ai'
 import type { UIMessage } from 'ai'
 import { MockLanguageModelV4, simulateReadableStream } from 'ai/test'
 import { z } from 'zod'
-import { createChat, findChatMessages } from '../../_chat/store'
+import { createChat, findChatMessages } from '../../_data/Chat'
 import { nontransactional } from '@/app/shared/_external/db/access'
 import { POST as handler } from './route'
 
