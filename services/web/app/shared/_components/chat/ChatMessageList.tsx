@@ -36,8 +36,10 @@ export function ChatMessageList({ children, working, error, followKey }: ChatMes
     <div ref={ref} className={styles.list} onScroll={handleScroll}>
       {children}
       {working && (
-        <div className={styles.working} role="status">
-          Working…
+        <div className={styles.working} role="status" aria-label="Working…">
+          <span className={styles.dot} />
+          <span className={styles.dot} />
+          <span className={styles.dot} />
         </div>
       )}
       {error && (
