@@ -29,11 +29,10 @@ app/assistant/
   _external/groq.ts             model provider (moved)
   microsoft/{page,server,callback,_components,_external,_tools}
   whatsapp/{page,server,_components,_external,_tools}
-  _meteo/{_external/openmeteo,_tools}
-  _geolocation/{_external/openstreetmap,_tools,_helper/location}
+  _tools/                       weather and geolocation tools, openmeteo, openstreetmap, location (flat)
 ```
 
-Files move with `git mv` together with their tests. `_meteo` and `_geolocation` have no routes, hence the `_` prefix. Skills, their loader, the greeting and the NDJSON protocol stay in `startpage`. The start page's `send()` stays in the moved `groq.ts`, so model settings exist once.
+Files move with `git mv` together with their tests. Weather and geolocation share one flat `_tools` folder without subfolders: the two tool files, the clients they use (`openmeteo.ts`, `openstreetmap.ts`) and `location.ts`. Skills, their loader, the greeting and the NDJSON protocol stay in `startpage`. The start page's `send()` stays in the moved `groq.ts`, so model settings exist once.
 
 ### Approval lives on the endpoint, not on the tools
 
