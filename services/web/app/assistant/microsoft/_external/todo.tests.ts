@@ -1,10 +1,13 @@
 import { getMicrosoftTodoWorker } from './todo'
 import type { MicrosoftTodoWorker } from './todo'
-import { beforeAll, describe, expect, test } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
 import type { UserSession } from '@/app/shared/auth/session'
 import { setMicrosoftToken } from '@/app/assistant/_external/microsoft-token'
 import { transactional } from '@/app/shared/_external/db/access'
+import { connectedUser, graph } from './fakeGraph'
+
+vi.mock('@microsoft/microsoft-graph-client', async importOriginal => (await import('./fakeGraph')).fakeGraphClient(await importOriginal()))
 
 const { TEST_MICROSOFT_REFRESH_TOKEN } = process.env
 
@@ -105,5 +108,28 @@ describe.skipIf(!TEST_MICROSOFT_REFRESH_TOKEN)('microsoft-todo', () => {
       const foundDeleted = tasksAfterDelete.find(t => t.id === created.id)
       expect(foundDeleted).toBeUndefined()
     }, 30000)
+  })
+})
+
+describe('todo worker with a fake Graph', () => {
+  const now = Temporal.Now.instant().toString()
+  const task1 = { createdDateTime: now, id: 't1', importance: 'low', lastModifiedDateTime: now, status: 'notStarted', title: 'Task' }
+  const list = { displayName: 'List', id: 'l1', isOwner: true, isShared: false }
+
+  beforeEach(() => {
+    graph.responses = {
+      '/me/todo/lists': { value: [list, { id: 'l2' }] },
+      '/me/todo/lists/l1/tasks/delta': { '@odata.deltaLink': 'task-delta', value: [task1, { id: 't2', title: 'Broken' }] },
+    }
+  })
+
+  test('a bad list and a bad task leave the others readable', async ({ task }) => {
+    const worker = await getMicrosoftTodoWorker(await connectedUser(task.id))
+    await vi.waitFor(() => {
+      expect(worker.getStatus()).toBe('connected')
+    })
+
+    expect(worker.getAllTasks().map(t => t.id)).toEqual(['t1'])
+    expect(worker.getProblems().map(p => p.kind)).toEqual(['unreadable', 'unreadable'])
   })
 })

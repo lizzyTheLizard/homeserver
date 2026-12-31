@@ -1,9 +1,12 @@
-import { beforeAll, describe, expect, test } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
 import type { UserSession } from '@/app/shared/auth/session'
 import { getMicrosoftMailWorker } from './mail'
 import { setMicrosoftToken } from '@/app/assistant/_external/microsoft-token'
 import { transactional } from '@/app/shared/_external/db/access'
+import { connectedUser, graph } from './fakeGraph'
+
+vi.mock('@microsoft/microsoft-graph-client', async importOriginal => (await import('./fakeGraph')).fakeGraphClient(await importOriginal()))
 
 const { TEST_MICROSOFT_REFRESH_TOKEN } = process.env
 
@@ -59,5 +62,31 @@ describe.skipIf(!TEST_MICROSOFT_REFRESH_TOKEN)('microsoft-mail', () => {
       expect(message.body.contentType).toBeDefined()
       expect(message.body.content).toBeDefined()
     }
+  })
+})
+
+describe('mail worker with a fake Graph', () => {
+  const message = {
+    bodyPreview: '',
+    from: { emailAddress: { address: 'a@b.c' } },
+    id: 'm1',
+    isRead: false,
+    receivedDateTime: Temporal.Now.instant().toString(),
+    subject: 'Hi',
+    toRecipients: [],
+  }
+
+  beforeEach(() => {
+    graph.responses = { '/me/mailFolders/inbox/messages/delta': { '@odata.deltaLink': 'mail-delta', value: [message, { id: 'm2', subject: 'Broken' }] } }
+  })
+
+  test('a bad message leaves the others readable', async ({ task }) => {
+    const worker = await getMicrosoftMailWorker(await connectedUser(task.id))
+    await vi.waitFor(() => {
+      expect(worker.getStatus()).toBe('connected')
+    })
+
+    expect(worker.getInboxMessages().map(m => m.id)).toEqual(['m1'])
+    expect(worker.getProblems()).toMatchObject([{ area: 'mail', kind: 'unreadable' }])
   })
 })
