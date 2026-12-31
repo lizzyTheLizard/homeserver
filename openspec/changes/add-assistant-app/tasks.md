@@ -15,8 +15,8 @@ All paths are relative to `services/web` unless stated otherwise.
 
 ## 3. Move integrations and tools to the assistant application
 
-- [ ] 3.1 `git mv` the Microsoft area to `app/assistant/microsoft` with its tools in `_tools` and `graph.ts`, its token storage (`microsoft-token.ts`) and `microsoft-problems.ts` in `app/assistant/_external`, require `assistant` in pages, actions and callback, and change the callback path; verify its tests pass, including refusal without the role
-- [ ] 3.2 Move the WhatsApp area to `app/assistant/whatsapp` the same way, with the WAHA client `whatsapp.ts` and `whatsapp-types.ts` in `app/assistant/_external`; verify its tests pass, including refusal without the role
+- [ ] 3.1 `git mv` the Microsoft area to `app/assistant/microsoft` with its tools in `_tools` and `graph.ts` (as `microsoft-graph.ts`), its token storage (`microsoft-token.ts`) and `microsoft-problems.ts` in `app/assistant/_external`, require `assistant` in pages, actions and callback, and change the callback path; verify its tests pass, including refusal without the role
+- [ ] 3.2 Move the WhatsApp area to `app/assistant/whatsapp` the same way, with the WAHA client `whatsapp.ts` (as `waha.ts`) and its types (as `waha-types.ts`) in `app/assistant/_external`; verify its tests pass, including refusal without the role
 - [ ] 3.3 Move the weather and geolocation tools and `location.ts` flat into `app/assistant/_tools` (no subfolders), and `openmeteo.ts`, `openstreetmap.ts` and `groq.ts` to `app/assistant/_external`; verify their tests pass
 - [ ] 3.4 Point the start page chat, greeting and client at the new paths; verify the start page tests pass, the client still sends the location and `grep -r "app/startpage\|\.\./startpage" app/assistant` finds nothing
 
