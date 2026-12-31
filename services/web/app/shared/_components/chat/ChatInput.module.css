@@ -1,6 +1,6 @@
 .form {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 0.5rem;
   padding: 0.3rem 0.3rem 0.3rem 1.25rem;
   border: 1.5px solid var(--default-border-color);

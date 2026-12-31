@@ -66,13 +66,3 @@ export const Disabled: Story = {
     await expect(args.onSubmit).not.toHaveBeenCalled()
   },
 }
-
-export const SendButtonCentered: Story = {
-  args: { value: 'one\ntwo\nthree\nfour' },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const send = canvas.getByRole('button', { name: 'Send' }).getBoundingClientRect()
-    const input = canvas.getByRole('textbox').getBoundingClientRect()
-    await expect(Math.abs(send.top + send.height / 2 - (input.top + input.height / 2))).toBeLessThan(2)
-  },
-}
