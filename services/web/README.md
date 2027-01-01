@@ -7,7 +7,7 @@ The Next.js portal at [www.gutschi.site](https://www.gutschi.site) (dev: `http:/
 | **Cash**      | Double-entry bookkeeping for private finances: projects, journals, accounts, reports, monthly closing |
 | **CoEditor**  | AI-powered document editor backed by an OpenAI-compatible model                                       |
 | **Admin**     | Administration dashboard: metrics, configuration, project management                                  |
-| **Assistant** | Stored AI chats with tools and approval, Microsoft mail/tasks/calendar and WhatsApp                   |
+| **Assistant** | Stored AI chats with history, tools and approval, Microsoft mail/tasks/calendar and WhatsApp          |
 | **Startpage** | Browser start page with a clock and a quick assistant chat                                            |
 
 Shared code lives in `app/shared/`. Each app's own specification is in [`openspec/specs/web`](../../openspec/specs/web/spec.md).

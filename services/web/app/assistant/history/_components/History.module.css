@@ -1,0 +1,21 @@
+.mobileItem {
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--default-border-color);
+  cursor: pointer;
+  background: white;
+}
+
+.mobileItem:hover {
+  background: var(--default-hover-color);
+}
+
+.mobileTitle {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.mobileMeta {
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  color: #888;
+}

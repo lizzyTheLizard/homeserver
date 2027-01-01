@@ -12,6 +12,7 @@ export const applications: Application[] = [
     description: 'Personal assistant with Microsoft and WhatsApp',
     getLinks: () => [
       { href: '/assistant/chat', text: 'Assistant' },
+      { href: '/assistant/history', text: 'History' },
       { href: '/assistant/whatsapp', text: 'WhatsApp' },
       { href: '/assistant/microsoft', text: 'Microsoft' },
     ],
