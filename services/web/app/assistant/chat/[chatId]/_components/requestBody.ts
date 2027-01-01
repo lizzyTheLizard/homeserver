@@ -1,5 +1,5 @@
-import type { UIMessage } from 'ai'
 import { isToolUIPart } from 'ai'
+import type { UIMessage } from 'ai'
 
 /** Only the new message or the approval decisions are sent, the history is kept by the server. */
 export function requestBody(chatId: string, messages: UIMessage[], location: { lat: number; lon: number }) {

@@ -7,7 +7,6 @@ import { useState } from 'react'
 import { z } from 'zod'
 import { denyPendingApprovals } from '../../_helper/uimessages.helpers'
 import { getLocation } from '../../../_tools/location'
-import { requestBody } from './requestBody'
 import { namesById, toolCallProps } from './toolCall'
 import { ChatInput } from './ChatInput'
 import { ChatMessageBubble } from './ChatMessageBubble'
@@ -74,6 +73,16 @@ const transport = new DefaultChatTransport<UIMessage>({
 })
 
 const refusalSchema = z.object({ error: z.string() })
+
+/** Only the new message or the approval decisions are sent, the history is kept by the server. */
+function requestBody(chatId: string, messages: UIMessage[], location: { lat: number; lon: number }) {
+  const last = messages.at(-1)
+  if (last?.role === 'user') return { chatId, location, message: last.parts.map(part => (part.type === 'text' ? part.text : '')).join('') }
+  const approvals = (last?.parts ?? []).flatMap(part =>
+    isToolUIPart(part) && part.state === 'approval-responded' ? [{ approvalId: part.approval.id, approved: part.approval.approved }] : [],
+  )
+  return { approvals, chatId, location }
+}
 
 // The server refuses with {"error": "..."}, a failing model reports plain text
 function errorText(error: Error): string {
