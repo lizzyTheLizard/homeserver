@@ -144,7 +144,7 @@ const messageSchema = z.object({
   fromMe: z.boolean(),
   id: z.union([z.string(), z.object({ _serialized: z.string() })]),
   notifyName: z.string().nullish(),
-  timestamp: z.number(),
+  timestamp: z.number().nullish(),
 })
 
 function mapChat(chat: z.infer<typeof chatSchema>): Chat {
