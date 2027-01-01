@@ -8,5 +8,6 @@ import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
 export async function loadChat(chatId: string): Promise<UIMessage[] | undefined> {
   const user = await getAuthenticatedUserSession('assistant')
   const messages = await nontransactional(async c => findMessages(c, chatId, user.email))
-  return messages && toUIMessages(messages)
+  if (!messages) return undefined
+  return toUIMessages(messages)
 }
