@@ -108,7 +108,7 @@ function main() {
 }
 
 function readPaths(baseRef, extraArgs = []) {
-  const output = execFileSync("git", ["diff", "--name-only", ...extraArgs, `${baseRef}...HEAD`], { encoding: "utf8" });
+  const output = execFileSync("git", ["diff", "--name-only", "--no-renames", ...extraArgs, `${baseRef}...HEAD`], { encoding: "utf8" });
   return output.split("\n").filter(Boolean);
 }
 
