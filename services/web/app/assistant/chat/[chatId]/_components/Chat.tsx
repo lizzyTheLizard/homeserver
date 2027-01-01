@@ -5,7 +5,7 @@ import { DefaultChatTransport, isToolUIPart, lastAssistantMessageIsCompleteWithA
 import type { UIMessage } from 'ai'
 import { useState } from 'react'
 import { z } from 'zod'
-import { denyPendingApprovals } from '../../../_chat/history'
+import { denyPendingApprovals } from '../../history'
 import { getLocation } from '../../../_tools/location'
 import { requestBody } from './requestBody'
 import { namesById, toolCallProps } from './toolCall'

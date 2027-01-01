@@ -25,7 +25,7 @@ app/assistant/
   chat/page.tsx                 create chat, redirect
   chat/[chatId]/{page,server}.tsx/ts, _components/   load chat, useChat container
   chat/api/route.ts             POST stream
-  _chat/                        tools registry, system prompt, approval policy, store
+  chat/{history,systemPrompt,tools}.ts   tool registry, system prompt, approval policy
   _external/                    all clients of external services, flat (moved), see below
   microsoft/{page,server,callback,_components,_graph,_tools}      _graph: mail, todo, calendar, status
   whatsapp/{page,server,_components,_tools}

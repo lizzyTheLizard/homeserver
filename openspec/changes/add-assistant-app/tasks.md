@@ -23,7 +23,7 @@ All paths are relative to `services/web` unless stated otherwise.
 ## 4. Chat backend
 
 - [x] 4.1 Add `db/190_assistant_chat.sql` and a chat store (create, load by owner, save); verify with PGlite tests including a foreign and an unknown ID
-- [x] 4.2 Add the tool registry, approval policy and system prompt in `app/assistant/_chat`; verify a test classifies every registered tool as reading or changing
+- [x] 4.2 Add the tool registry, approval policy and system prompt in `app/assistant/chat`; verify a test classifies every registered tool as reading or changing
 - [x] 4.3 Add `app/assistant/chat/api/route.ts` with `streamText`, `toolApproval`, validation and persistence; verify route tests with a mock model: stored answer, 401/403/404/409/400, approve, deny, altered and repeated approval, model failure keeps the user message, abandoned request still stores
 
 ## 5. Chat components

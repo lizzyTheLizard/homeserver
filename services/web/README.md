@@ -22,7 +22,7 @@ A refused sign-in creates no session; the cookie only keeps the account's name (
 
 ## Assistant and Startpage
 
-The assistant application (`app/assistant/`) is only for members of the group `assistant`. Its chat is built with AI SDK UI: `POST /assistant/chat/api` streams the answer and stores the chat in the table `assistant_chat`, one address per chat. The browser only sends new messages and approval decisions, the history lives on the server. Which tools need approval is listed in `assistant/_chat/tools.ts`; a new tool has to be classified there.
+The assistant application (`app/assistant/`) is only for members of the group `assistant`. Its chat is built with AI SDK UI: `POST /assistant/chat/api` streams the answer and stores the chat in the table `assistant_chat`, one address per chat. The browser only sends new messages and approval decisions, the history lives on the server. Which tools need approval is listed in `assistant/chat/tools.ts`; a new tool has to be classified there.
 
 The startpage (`/`) has its own chat, `POST /startpage/assistant/chat` (newline-delimited JSON, conversations in the memory of the web process) with its skills in `startpage/assistant/`. It is open to every user and uses the assistant's tools without that approval step. The assistant application never imports start page code.
 

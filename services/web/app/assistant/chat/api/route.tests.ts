@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({ getUserSession: vi.fn(), send: vi.fn(), settin
 vi.mock('@/app/shared/auth/auth', () => ({ getUserSession: mocks.getUserSession }))
 vi.mock('@/app/shared/logger', () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() } }))
 vi.mock('../../_external/groq', () => ({ MAX_TOOL_ITERATIONS: 10, agentSettings: mocks.settings }))
-vi.mock('../../_chat/tools', () => ({
+vi.mock('../tools', () => ({
   createChatTools: () => ({
     send_whatsapp_message: tool({ execute: mocks.send, inputSchema: z.object({ chatId: z.string(), message: z.string() }) }),
   }),
