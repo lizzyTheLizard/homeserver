@@ -5,6 +5,7 @@ import { DefaultChatTransport, isToolUIPart, lastAssistantMessageIsCompleteWithA
 import type { UIMessage } from 'ai'
 import { useState } from 'react'
 import { z } from 'zod'
+import { denyPendingApprovals } from '../../../_chat/history'
 import { getLocation } from '../../../_tools/location'
 import { requestBody } from './requestBody'
 import { namesById, toolCallProps } from './toolCall'
@@ -15,18 +16,19 @@ import { ChatToolCall } from '@/app/shared/_components/chat/ChatToolCall'
 
 export function Chat({ chatId, initialMessages }: { chatId: string; initialMessages: UIMessage[] }) {
   const [input, setInput] = useState('')
-  const { messages, sendMessage, addToolApprovalResponse, status, error } = useChat({
+  const { messages, setMessages, sendMessage, addToolApprovalResponse, status, error } = useChat({
     id: chatId,
     messages: initialMessages,
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
     transport,
   })
   const working = status === 'submitted' || status === 'streaming'
-  const pending = messages.at(-1)?.parts.some(part => isToolUIPart(part) && part.state === 'approval-requested') ?? false
   const names = namesById(messages)
 
   function submit() {
     setInput('')
+    // A new message instead of a decision denies what is waiting; the server does the same with its copy
+    setMessages(denyPendingApprovals)
     void sendMessage({ text: input.trim() })
   }
 
@@ -54,7 +56,7 @@ export function Chat({ chatId, initialMessages }: { chatId: string; initialMessa
           }),
         )}
       </ChatMessageList>
-      <ChatInput value={input} onChange={setInput} onSubmit={submit} disabled={working || pending} />
+      <ChatInput value={input} onChange={setInput} onSubmit={submit} disabled={working} />
     </>
   )
 }

@@ -163,7 +163,7 @@ The application SHALL accept from the browser only the decision about a pending 
 
 ### Requirement: The chat input sends multi-line messages
 
-The input SHALL accept multiple lines. Enter SHALL send a message that is non-empty after trimming; Enter with Shift, Ctrl or Cmd SHALL insert a line break; a send button SHALL do the same as Enter. Nothing SHALL be sent while an answer is produced or an approval is pending.
+The input SHALL accept multiple lines. Enter SHALL send a message that is non-empty after trimming; Enter with Shift, Ctrl or Cmd SHALL insert a line break; a send button SHALL do the same as Enter. Nothing SHALL be sent while an answer is produced. A message sent while an approval is pending SHALL deny every call waiting in that answer and SHALL then be answered.
 
 #### Scenario: Sending
 
@@ -172,8 +172,13 @@ The input SHALL accept multiple lines. Enter SHALL send a message that is non-em
 
 #### Scenario: Not ready
 
-- **WHEN** an answer is being produced or an approval is pending
+- **WHEN** an answer is being produced
 - **THEN** sending is disabled
+
+#### Scenario: A message instead of a decision
+
+- **WHEN** the user sends a message while an approval is pending
+- **THEN** the pending calls are shown as denied, nothing is executed and the message is answered
 
 ### Requirement: The chat works on desktop and mobile
 

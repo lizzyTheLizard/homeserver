@@ -44,7 +44,7 @@ The new route passes `toolApproval` with `'user-approval'` for `send_outlook_mai
 
 ### The server owns the history
 
-The client sends only `{ chatId, location, message }` for a new user message, or `{ chatId, location, approvals: [{ approvalId, approved }] }`. The route loads the stored chat and appends the message or applies the decisions to the pending parts. It never takes assistant messages or tool input from the browser. The documented variant of sending back the whole last message was rejected for that reason.
+The client sends only `{ chatId, location, message }` for a new user message, or `{ chatId, location, approvals: [{ approvalId, approved }] }`. The route loads the stored chat and appends the message or applies the decisions to the pending parts. It never takes assistant messages or tool input from the browser. A new message while approvals are pending marks those calls as denied before it is appended; the browser applies the same to its copy. The documented variant of sending back the whole last message was rejected for that reason.
 
 The history is checked with `validateUIMessages`. A stored chat that no longer validates (changed tool schema) is answered with an error and left untouched rather than silently emptied.
 

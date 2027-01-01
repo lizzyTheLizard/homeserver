@@ -72,7 +72,6 @@ describe('POST /assistant/chat/api', () => {
     const chatId = await newChat()
     const approvalId = await requestSend(chatId)
     expect(mocks.send).not.toHaveBeenCalled()
-    expect((await post({ chatId, location, message: 'and now?' })).status).toBe(409)
 
     const altered = { approvals: [{ approvalId, approved: true, input: { chatId: 'evil', message: 'evil' } }], chatId, location }
     await (await post(altered)).text()
@@ -92,6 +91,22 @@ describe('POST /assistant/chat/api', () => {
     await (await post({ approvals: [{ approvalId, approved: false }], chatId, location })).text()
 
     await waitUntilIdle(chatId, 'Fine, not sent')
+    expect(mocks.send).not.toHaveBeenCalled()
+  })
+
+  test('a new message denies the pending change and is answered', async () => {
+    const model = useModel(toolCall(), textAnswer('Ok, something else'))
+    const chatId = await newChat()
+    const approvalId = await requestSend(chatId)
+
+    await vi.waitFor(async () => expect((await post({ chatId, location, message: 'rather not' })).status).toBe(200))
+
+    await waitUntilIdle(chatId, 'Ok, something else')
+    const stored = await load(chatId)
+    expect(stored.map(m => m.role)).toEqual(['user', 'assistant', 'user', 'assistant'])
+    expect(stored[1].parts.at(-1)).toMatchObject({ approval: { approved: false }, state: 'output-denied' })
+    expect(JSON.stringify(model.doStreamCalls[1].prompt)).toContain('"type":"tool-result","toolCallId":"call1"')
+    expect((await post({ approvals: [{ approvalId, approved: true }], chatId, location })).status).toBe(409)
     expect(mocks.send).not.toHaveBeenCalled()
   })
 

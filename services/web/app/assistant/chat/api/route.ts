@@ -11,7 +11,7 @@ import {
 import type { ToolSet, UIMessage } from 'ai'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { applyApprovals, closeInterruptedCalls, hasPendingApproval } from '../../_chat/history'
+import { applyApprovals, closeInterruptedCalls, denyPendingApprovals } from '../../_chat/history'
 import { findChatMessages, saveChatMessages } from '../../_data/Chat'
 import { systemPrompt } from '../../_chat/systemPrompt'
 import { createChatTools, toolApproval } from '../../_chat/tools'
@@ -62,9 +62,8 @@ async function answer(user: UserSession, body: Body): Promise<Response> {
 
   let history: UIMessage[]
   if ('message' in body) {
-    if (hasPendingApproval(stored)) return refuse(409, 'An approval is pending')
     const message: UIMessage = { id: createMessageId(), parts: [{ text: body.message, type: 'text' }], role: 'user' }
-    history = [...closeInterruptedCalls(stored), message]
+    history = [...closeInterruptedCalls(denyPendingApprovals(stored)), message]
   } else {
     const decided = applyApprovals(stored, body.approvals)
     if (!decided) return refuse(409, 'No such approval is pending')

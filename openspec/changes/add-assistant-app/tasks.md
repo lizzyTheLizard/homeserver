@@ -44,6 +44,10 @@ All paths are relative to `services/web` unless stated otherwise.
 - [x] 7.1 Update `services/web/README.md`, the root `README.md`, `AGENTS.md` (chat endpoint exception) and `openspec/specs/README.md` (add `web/assistant` with `chat`, `microsoft`, `whatsapp`; remove the three retired start page entries); verify no old `/startpage/{favorites,microsoft,whatsapp}` path is left outside `openspec/changes`
 - [x] 7.2 Run `pnpm lint`, `pnpm test` and `pnpm build` and verify all pass
 
+## 8. Messages while an approval is pending
+
+- [x] 8.1 Let a new message deny the pending calls on the endpoint and in the chat page; verify a route test: nothing is executed, the message is answered and the old approval is refused
+
 ## Workflow follow-up
 
 - Before merging: create the VoidAuth group `assistant`, assign it, and register the Entra redirect addresses.
