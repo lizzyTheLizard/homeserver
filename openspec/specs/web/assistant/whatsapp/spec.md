@@ -105,3 +105,10 @@ Each signed-in user SHALL have a WhatsApp session separate from every other user
 
 - **WHEN** two users use WhatsApp
 - **THEN** each sees only the chats and messages of their own account
+
+### Requirement: Messages without a time do not block a chat
+The system SHALL load a chat's messages when WhatsApp reports no time for some of them, and SHALL show such a message with text without a time.
+
+#### Scenario: A message has no time
+- **WHEN** a chat contains a text message without a time
+- **THEN** all text messages are loaded and that message is shown without a time
