@@ -1,9 +1,16 @@
 import { getToolName, isToolUIPart } from 'ai'
 import type { UIMessage } from 'ai'
+import type { Message } from '../_data/Message'
 
 export interface ApprovalDecision {
   approvalId: string
   approved: boolean
+}
+
+export function toUIMessages(messages: Message[]): UIMessage[] {
+  // Messages are only ever stored from UIMessages; the endpoint validates them before the model gets them
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+  return messages as UIMessage[]
 }
 
 /**

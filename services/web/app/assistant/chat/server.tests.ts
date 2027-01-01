@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import { findChatMessages } from '../_data/Chat'
+import { findMessages } from '../_data/Message'
 import { createNewChat } from './server'
 import { nontransactional } from '@/app/shared/_external/db/access'
 import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
@@ -12,7 +12,7 @@ describe('createNewChat', () => {
 
     const id = await createNewChat()
 
-    expect(await nontransactional(async c => findChatMessages(c, id, task.id))).toEqual([])
+    expect(await nontransactional(async c => findMessages(c, id, task.id))).toEqual([])
     expect(getAuthenticatedUserSession).toHaveBeenCalledWith('assistant')
   })
 

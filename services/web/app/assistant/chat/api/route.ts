@@ -11,8 +11,8 @@ import {
 import type { ToolSet, UIMessage } from 'ai'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { applyApprovals, closeInterruptedCalls, denyPendingApprovals } from '../history'
-import { findChatMessages, saveChatMessages } from '../../_data/Chat'
+import { applyApprovals, closeInterruptedCalls, denyPendingApprovals, toUIMessages } from '../history'
+import { findMessages, saveMessages } from '../../_data/Message'
 import { systemPrompt } from '../systemPrompt'
 import { createChatTools, toolApproval } from '../tools'
 import { MAX_TOOL_ITERATIONS, agentSettings } from '../../_external/groq'
@@ -51,8 +51,9 @@ const busyChats = new Set<string>()
 /** Stores the request in the chat and streams the answer. The chat stays busy until the answer is stored. */
 async function answer(user: UserSession, body: Body): Promise<Response> {
   const { chatId, location } = body
-  const stored = await nontransactional(async c => findChatMessages(c, chatId, user.email))
-  if (!stored) return refuse(404, 'Chat not found')
+  const found = await nontransactional(async c => findMessages(c, chatId, user.email))
+  if (!found) return refuse(404, 'Chat not found')
+  const stored = toUIMessages(found)
 
   let history: UIMessage[]
   if ('message' in body) {
@@ -107,7 +108,7 @@ async function answer(user: UserSession, body: Body): Promise<Response> {
 const createMessageId = createIdGenerator({ prefix: 'msg', size: 16 })
 
 async function save(user: UserSession, chatId: string, messages: UIMessage[]): Promise<void> {
-  await nontransactional(async c => saveChatMessages(c, chatId, user.email, messages))
+  await nontransactional(async c => saveMessages(c, chatId, user.email, messages))
 }
 
 // A stored result that no longer matches its schema must not make the whole chat unreadable

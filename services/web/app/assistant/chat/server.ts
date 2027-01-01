@@ -1,5 +1,5 @@
 'use server'
-import { createChat } from '../_data/Chat'
+import { createChat } from '../_data/Message'
 import { transactional } from '@/app/shared/_external/db/access'
 import { getAuthenticatedUserSession } from '@/app/shared/auth/auth'
 

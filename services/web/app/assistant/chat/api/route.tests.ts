@@ -3,9 +3,10 @@ import { tool } from 'ai'
 import type { UIMessage } from 'ai'
 import { MockLanguageModelV4, simulateReadableStream } from 'ai/test'
 import { z } from 'zod'
-import { createChat, findChatMessages } from '../../_data/Chat'
+import { createChat, findMessages } from '../../_data/Message'
 import { nontransactional } from '@/app/shared/_external/db/access'
 import { POST as handler } from './route'
+import { toUIMessages } from '../history'
 
 const mocks = vi.hoisted(() => ({ getUserSession: vi.fn(), send: vi.fn(), settings: {} as Record<string, unknown> }))
 
@@ -179,7 +180,7 @@ async function post(body: unknown): Promise<Response> {
 }
 
 async function load(chatId: string): Promise<UIMessage[]> {
-  return (await nontransactional(async c => findChatMessages(c, chatId, email))) ?? []
+  return toUIMessages((await nontransactional(async c => findMessages(c, chatId, email))) ?? [])
 }
 
 async function waitForMessages(chatId: string, count: number): Promise<UIMessage[]> {
