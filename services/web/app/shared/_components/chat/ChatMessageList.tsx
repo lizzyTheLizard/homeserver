@@ -5,6 +5,8 @@ import styles from './ChatMessageList.module.css'
 
 export interface ChatMessageListProps {
   children: React.ReactNode
+  /** Shown in place of the messages while there are none */
+  placeholder?: string
   /** Whether an answer is being produced */
   working?: boolean
   error?: string
@@ -13,7 +15,7 @@ export interface ChatMessageListProps {
 }
 
 /** The scrolling area of a chat. It follows new content as long as the user is at its end. */
-export function ChatMessageList({ children, working, error, followKey }: ChatMessageListProps) {
+export function ChatMessageList({ children, placeholder, working, error, followKey }: ChatMessageListProps) {
   const ref = useRef<HTMLDivElement>(null)
   const atEndRef = useRef(true)
 
@@ -34,6 +36,7 @@ export function ChatMessageList({ children, working, error, followKey }: ChatMes
 
   return (
     <div ref={ref} className={styles.list} onScroll={handleScroll}>
+      {placeholder && <p className={styles.placeholder}>{placeholder}</p>}
       {children}
       {working && (
         <div className={styles.working} role="status" aria-label="Working…">

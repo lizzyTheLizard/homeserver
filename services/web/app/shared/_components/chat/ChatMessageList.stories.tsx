@@ -21,7 +21,12 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Empty: Story = {}
+export const Empty: Story = {
+  args: { children: null, placeholder: 'The assistant is ready. What can I do for you?' },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(/assistant is ready/)).toBeVisible()
+  },
+}
 
 export const Working: Story = {
   args: { children: <ChatMessageBubble role="user" text="Hello" />, working: true },

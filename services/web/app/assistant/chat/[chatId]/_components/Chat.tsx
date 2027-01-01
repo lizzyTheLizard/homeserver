@@ -38,7 +38,12 @@ export function Chat({ chatId, initialMessages }: { chatId: string; initialMessa
 
   return (
     <>
-      <ChatMessageList working={working} error={error ? errorText(error) : undefined} followKey={messages.length}>
+      <ChatMessageList
+        placeholder={messages.length === 0 ? 'The assistant is ready. What can I do for you?' : undefined}
+        working={working}
+        error={error ? errorText(error) : undefined}
+        followKey={messages.length}
+      >
         {messages.flatMap(message =>
           message.parts.map((part, index) => {
             const key = `${message.id}_${index.toString()}`

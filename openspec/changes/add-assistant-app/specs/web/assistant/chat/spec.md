@@ -180,6 +180,15 @@ The input SHALL accept multiple lines. Enter SHALL send a message that is non-em
 - **WHEN** the user sends a message while an approval is pending
 - **THEN** the pending calls are shown as denied, nothing is executed and the message is answered
 
+### Requirement: An empty chat says that the assistant is ready
+
+A chat without messages SHALL show a short text stating that the assistant is ready. The text SHALL disappear once the chat has a message.
+
+#### Scenario: The first message
+
+- **WHEN** the user sends the first message of a chat
+- **THEN** the text is gone and the message is shown
+
 ### Requirement: The chat works on desktop and mobile
 
 On desktop and mobile screens the chat SHALL keep the input reachable at the bottom, SHALL scroll the messages, SHALL follow new content and SHALL NOT scroll horizontally.

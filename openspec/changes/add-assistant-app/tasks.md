@@ -48,6 +48,10 @@ All paths are relative to `services/web` unless stated otherwise.
 
 - [x] 8.1 Let a new message deny the pending calls on the endpoint and in the chat page; verify a route test: nothing is executed, the message is answered and the old approval is refused
 
+## 9. Empty chat
+
+- [x] 9.1 Show that the assistant is ready while a chat has no messages; verify with a `ChatMessageList` story
+
 ## Workflow follow-up
 
 - Before merging: create the VoidAuth group `assistant`, assign it, and register the Entra redirect addresses.

@@ -65,3 +65,9 @@
   color: var(--danger-text-color);
   overflow-wrap: anywhere;
 }
+
+.placeholder {
+  margin: auto;
+  text-align: center;
+  opacity: 0.6;
+}
