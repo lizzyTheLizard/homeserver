@@ -12,4 +12,4 @@
 
 ## 3. Integration
 
-- [ ] 3.1 Run `pnpm lint`, `pnpm test` and `pnpm build`, and in `pnpm dev` send a message, find the chat in the history, and continue it; verify all succeed
+- [x] 3.1 Run `pnpm lint`, `pnpm test` and `pnpm build`, and in `pnpm dev` send a message, find the chat in the history, and continue it; verify all succeed
