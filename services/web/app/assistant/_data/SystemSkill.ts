@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { skillSchema } from './skillSchema'
+import { skillSchema } from './Skill'
 
 export const SYSTEM_SKILLS_DIR = join(process.cwd(), 'app', 'assistant', '_skills')
 

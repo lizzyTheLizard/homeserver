@@ -2,7 +2,7 @@ import { tool } from 'ai'
 import type { ToolSet } from 'ai'
 import { z } from 'zod/v4'
 import { findSkillByName } from '../_data/Skill'
-import { getSystemSkills } from '../_data/systemSkills'
+import { getSystemSkills } from '../_data/SystemSkill'
 import { nontransactional } from '@/app/shared/_external/db/access'
 import type { UserSession } from '@/app/shared/auth/session'
 

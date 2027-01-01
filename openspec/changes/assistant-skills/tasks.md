@@ -4,7 +4,7 @@
 
 - [x] 1.1 Add `db/210_assistant_skill.sql` and `app/assistant/_data/Skill.ts` (list, find by name, save, delete, all by owner); verify with tests against PGlite covering owner isolation and the unique name
 - [x] 1.2 Write the five system skills in `app/assistant/_skills/` as described in design.md; verify each names only tools that exist in `createChatTools` (test)
-- [x] 1.3 Add `app/assistant/_data/systemSkills.ts` and the trace entry in `next.config.ts`; verify with unit tests that all files parse with unique valid names and that `pnpm --filter @homeserver/web build` puts them into `.next/standalone`
+- [x] 1.3 Add `app/assistant/_data/SystemSkill.ts` and the trace entry in `next.config.ts`; verify with unit tests that all files parse with unique valid names and that `pnpm --filter @homeserver/web build` puts them into `.next/standalone`
 
 ## 2. Skills in the chat
 

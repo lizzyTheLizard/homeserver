@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import { getSystemSkills, parseSkillFile } from './systemSkills'
+import { getSystemSkills, parseSkillFile } from './SystemSkill'
 import { createChatTools } from '../chat/tools'
 
 vi.mock('@/app/shared/logger', () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() } }))

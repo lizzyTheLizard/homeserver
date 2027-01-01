@@ -1,5 +1,5 @@
 import { Temporal } from 'temporal-polyfill'
-import type { SkillSummary } from '../_data/availableSkills'
+import type { SkillSummary } from '../_data/Skill'
 
 export function systemPrompt(location: { lat: number; lon: number }, skills: SkillSummary[]): string {
   return `You are the personal assistant of the signed-in user. Your tone is friendly, helpful and concise.

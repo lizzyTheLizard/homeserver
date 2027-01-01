@@ -19,7 +19,7 @@ See `proposal.md`. Relevant current state:
 
 ### Storage
 
-- System skills: `app/assistant/_skills/<name>.md` with `name` and `description` frontmatter and the instructions below, read from disk by `_data/systemSkills.ts`. A malformed file throws; a test loads all of them, so this fails in CI and not at runtime. `next.config.ts` gets an `outputFileTracingIncludes` entry for `/assistant/**`. Markdown files were preferred over TypeScript strings because they are what the user edits in code and match the `SKILL.md` format of the AI SDK example.
+- System skills: `app/assistant/_skills/<name>.md` with `name` and `description` frontmatter and the instructions below, read from disk by `_data/SystemSkill.ts`. A malformed file throws; a test loads all of them, so this fails in CI and not at runtime. `next.config.ts` gets an `outputFileTracingIncludes` entry for `/assistant/**`. Markdown files were preferred over TypeScript strings because they are what the user edits in code and match the `SKILL.md` format of the AI SDK example.
 - User skills: table `assistant_skill (id TEXT PRIMARY KEY, owner_email, name, description, content, created_at, updated_at, UNIQUE (owner_email, name))`, access in `_data/Skill.ts`. Name and description are columns, not frontmatter.
 
 ### Offering and loading
