@@ -34,9 +34,10 @@ See `proposal.md`. Relevant current state:
 
 ### Editor
 
-`@mdxeditor/editor` in one client component, loaded with `next/dynamic` and `ssr: false`, with plugins for headings, lists, quotes, links, code blocks, thematic breaks, markdown shortcuts, a small toolbar and `diffSourcePlugin` (source mode).
+`@mdxeditor/editor` in one client component in `app/shared/_components`, loaded with `next/dynamic` and `ssr: false`, with plugins for headings, lists, quotes, links, code blocks, thematic breaks, markdown shortcuts, a small toolbar and `diffSourcePlugin` (source mode).
 
-- `suppressHtmlProcessing` is set, as skill texts contain placeholders such as `<name>`. Source mode is the way out when rich text cannot parse a document; a story or test renders every system skill without a parse error.
+- `suppressHtmlProcessing` is set and HTML syntax is disabled, as skill texts contain placeholders such as `<name>`. Source mode is the way out when rich text cannot parse a document.
+- The editor and the Skills components have no stories, so no automated test renders them.
 - The same component with `readOnly` shows system skills.
 - It is remounted per opened skill (`key`), because the editor reads its value only once.
 - The sidebar is made wider on desktop for this page by overriding `--sidebar-width` in the page's CSS module.

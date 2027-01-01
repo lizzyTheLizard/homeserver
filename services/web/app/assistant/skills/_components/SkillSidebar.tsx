@@ -1,6 +1,6 @@
 'use client'
 import type { SkillInput } from '../../_data/Skill'
-import { LazyMarkdownEditor } from './LazyMarkdownEditor'
+import { LazyMarkdownEditor } from '@/app/shared/_components/LazyMarkdownEditor'
 import { Input } from '@/app/shared/_components/form/Input'
 import { Sidebar } from '@/app/shared/_components/sidebar/Sidebar'
 import type { ActionResponse } from '@/app/shared/_helper/ActionResponse'
