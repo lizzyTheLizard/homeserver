@@ -11,7 +11,7 @@ import {
 import type { ToolSet, UIMessage } from 'ai'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { applyApprovals, closeInterruptedCalls, denyPendingApprovals, toUIMessages } from '../history'
+import { applyApprovals, closeInterruptedCalls, denyPendingApprovals, toUIMessages } from '../_helper/uimessages.helpers'
 import { findMessages, saveMessages } from '../../_data/Message'
 import { systemPrompt } from '../systemPrompt'
 import { createChatTools, toolApproval } from '../tools'

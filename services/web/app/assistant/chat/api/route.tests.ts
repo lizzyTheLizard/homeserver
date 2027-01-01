@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { createChat, findMessages } from '../../_data/Message'
 import { nontransactional } from '@/app/shared/_external/db/access'
 import { POST as handler } from './route'
-import { toUIMessages } from '../history'
+import { toUIMessages } from '../_helper/uimessages.helpers'
 
 const mocks = vi.hoisted(() => ({ getUserSession: vi.fn(), send: vi.fn(), settings: {} as Record<string, unknown> }))
 

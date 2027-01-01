@@ -1,6 +1,6 @@
 import { getToolName, isToolUIPart } from 'ai'
 import type { UIMessage } from 'ai'
-import type { Message } from '../_data/Message'
+import type { Message } from '../../_data/Message'
 
 export interface ApprovalDecision {
   approvalId: string
