@@ -25,7 +25,7 @@ All changes are spec-driven and change-first with [OpenSpec](https://github.com/
 
 ## Architecture rules
 
-- **Web:** React Server Components by default, `"use client"` only for interactivity. Mutations are Server Actions in a `server.ts` next to each `page.tsx`, no separate API layer. The streaming assistant endpoint is the exception (`POST /startpage/assistant/chat`).
+- **Web:** React Server Components by default, `"use client"` only for interactivity. Mutations are Server Actions in a `server.ts` next to each `page.tsx`, no separate API layer. The streaming chat endpoints are the exception (`POST /assistant/chat/api`, `POST /startpage/assistant/chat`).
 - **Auth:** `services/web/proxy.ts` runs before every route; `/shared/auth/*`, `/shared/ping`, static assets and Next.js internals bypass it. Row ownership is keyed on `owner_email` (OIDC claim), there is no users table.
 - **Database:** all access goes through `transactional(fn)` or `nontransactional(fn)` in `app/shared/_external/db/access.ts`. Migrations are append-only, see the [web README](services/web/README.md#database-and-migrations). Wichteln has its own `db/` folder.
 - **Tests (web):** `unit` is `**/*.tests.ts` except `server.tests.ts`; every `server.ts` has a `server.tests.ts` (integration, in-memory PGlite with all migrations); `storybook` runs story interaction tests.

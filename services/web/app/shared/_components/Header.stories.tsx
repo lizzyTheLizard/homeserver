@@ -38,8 +38,8 @@ export const Mobile: StoryObj<typeof meta> = {
 
 export const MobileMultipleTabs: StoryObj<typeof meta> = {
   args: {
-    accessibleApplications: ['startpage', 'coeditor'],
-    path: '/startpage/favorites',
+    accessibleApplications: ['assistant', 'coeditor'],
+    path: '/assistant/chat',
   },
   globals: {
     viewport: { isRotated: false, value: 'mobile1' },

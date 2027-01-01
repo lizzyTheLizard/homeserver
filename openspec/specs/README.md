@@ -6,9 +6,10 @@ This folder holds the OpenSpec capabilities for Gutschi.site. This file records 
    application, sign-in, errors and events and server actions.
    - **[web/startpage](web/startpage/spec.md)** — the start page, its assistant chat and input.
      - [web/startpage/assistant](web/startpage/assistant/spec.md) — chat endpoint, conversations, skills and tools.
-     - [web/startpage/favorites](web/startpage/favorites/spec.md) — favorite management.
-     - [web/startpage/microsoft](web/startpage/microsoft/spec.md) — mail, tasks, events and the Microsoft connection.
-     - [web/startpage/whatsapp](web/startpage/whatsapp/spec.md) — the WhatsApp area.
+   - **[web/assistant](web/assistant/spec.md)** — the assistant application and who may use it.
+     - [web/assistant/chat](web/assistant/chat/spec.md) — stored chats, tools and approval.
+     - [web/assistant/microsoft](web/assistant/microsoft/spec.md) — mail, tasks, events and the Microsoft connection.
+     - [web/assistant/whatsapp](web/assistant/whatsapp/spec.md) — the WhatsApp area.
    - **[web/coeditor](web/coeditor/spec.md)** — the CoEditor area.
      - [web/coeditor/editor](web/coeditor/editor/spec.md) — the editor and its command execution.
      - [web/coeditor/history](web/coeditor/history/spec.md) — the history page.

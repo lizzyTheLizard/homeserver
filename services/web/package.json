@@ -10,13 +10,14 @@
     "test": "vitest --run",
     "test:watch": "vitest --watch",
     "clean": "rimraf .next storybook-static dist next-env.d.ts",
-    "storybook": "storybook dev -p 6006",
+    "storybook": "storybook dev -p 6006 -h 0.0.0.0",
     "build-storybook": "storybook build",
     "format": "oxfmt -c ../../.oxfmtrc.json",
     "format:check": "oxfmt --check -c ../../.oxfmtrc.json"
   },
   "dependencies": {
     "@ai-sdk/groq": "^4.0.85",
+    "@ai-sdk/react": "^4.0.219",
     "@microsoft/microsoft-graph-client": "^3.0.7",
     "ai": "^7.0.177",
     "async-mutex": "^0.5.0",

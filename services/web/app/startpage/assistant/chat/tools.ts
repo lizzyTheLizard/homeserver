@@ -1,12 +1,12 @@
 import type { ToolSet } from 'ai'
 import type { UserSession } from '@/app/shared/auth/session'
-import createGeolocationTools from '../_tools/geolocation-tools'
-import createMicrosoftCalendarTools from '../_tools/microsoft-calendar-tools'
-import createMicrosoftMailTools from '../_tools/microsoft-mail-tools'
-import createMicrosoftTodoTools from '../_tools/microsoft-todo-tools'
+import createGeolocationTools from '@/app/assistant/_tools/geolocation-tools'
+import createMicrosoftCalendarTools from '@/app/assistant/microsoft/_tools/microsoft-calendar-tools'
+import createMicrosoftMailTools from '@/app/assistant/microsoft/_tools/microsoft-mail-tools'
+import createMicrosoftTodoTools from '@/app/assistant/microsoft/_tools/microsoft-todo-tools'
 import createSkillsTools from '../_tools/skills-tools'
-import createWeatherTools from '../_tools/weather-tools'
-import createWhatsappTools from '../_tools/whatsapp-tools'
+import createWeatherTools from '@/app/assistant/_tools/weather-tools'
+import createWhatsappTools from '@/app/assistant/whatsapp/_tools/whatsapp-tools'
 import { logger } from '@/app/shared/logger'
 
 const TOOL_FACTORIES: ((user: UserSession) => ToolSet)[] = [

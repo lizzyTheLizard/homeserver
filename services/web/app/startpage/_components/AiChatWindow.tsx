@@ -7,7 +7,7 @@ import type { Message } from './AiChatMessageList'
 import { useEffect, useRef, useState } from 'react'
 import { AiChatInput } from '@/app/shared/_components/chat/AiChatInput'
 import { Icon } from '@/app/shared/_components/Icon'
-import { getLocation } from '../_helper/location'
+import { getLocation } from '@/app/assistant/_tools/location'
 import styles from './AiChatWindow.module.css'
 
 export function AiChatWindow({ loading = false }: { loading?: boolean }) {

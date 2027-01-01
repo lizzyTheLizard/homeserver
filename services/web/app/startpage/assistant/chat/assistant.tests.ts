@@ -6,12 +6,12 @@ const { mockDeepseekSend, mockGetTools, mockGenerateInitialMessages } = vi.hoist
   mockGetTools: vi.fn(),
 }))
 
-vi.mock('../_external/groq', () => ({ send: mockDeepseekSend }))
+vi.mock('@/app/assistant/_external/groq', () => ({ send: mockDeepseekSend }))
 vi.mock('./tools', () => ({ getTools: mockGetTools }))
 vi.mock('./initial', () => ({ generateInitialMessages: mockGenerateInitialMessages }))
 
 import type { AssistantEvent } from './types'
-import type { SendOptions } from '../_external/groq'
+import type { SendOptions } from '@/app/assistant/_external/groq'
 import { createAssistantInstance } from './assistant'
 
 const user = { applications: ['startpage'], email: 'test@test.com', name: 'Test User' }

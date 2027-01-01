@@ -1,0 +1,19 @@
+/* The chat fills the window below the header and scrolls inside */
+.main {
+  box-sizing: border-box;
+  height: calc(100dvh - 4rem);
+  min-height: 0;
+  width: 100%;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 0 1rem 1rem;
+}
+
+@media (max-width: 600px) {
+  .main {
+    /* Header bar 2.75rem, page tabs 3.5rem and their borders */
+    height: calc(100dvh - 6.25rem - 3px);
+    margin: 0;
+    padding: 0 0.5rem 0.5rem;
+  }
+}
