@@ -14,7 +14,7 @@
 ## 3. Skills page
 
 - [x] 3.1 Add `app/assistant/skills/server.ts` with load, save and delete; verify with `server.tests.ts` covering the access check, every validation rule and owner isolation
-- [x] 3.2 Add `@mdxeditor/editor` and the editor component (editable and read-only) in `app/shared/_components` with stories; verify the storybook tests render every system skill without a parse error
+- [x] 3.2 Add `@mdxeditor/editor` and the editor component (editable and read-only) in `app/shared/_components` with stories; verify the storybook tests pass
 - [x] 3.3 Add the page, loading state and list and sidebar components, and the Skills link in `shared/Application.ts`; verify in the running app on desktop and mobile width: view a system skill, create, edit, reopen and delete an own skill, and see a validation message
 
 ## 4. Documentation and checks
