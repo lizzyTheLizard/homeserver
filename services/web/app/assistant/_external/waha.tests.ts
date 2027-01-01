@@ -90,6 +90,18 @@ describe('mapMessages', () => {
       ['m4', '4178', 'group'],
     ])
   })
+
+  test('keeps a message without a timestamp, with an empty time', () => {
+    const messages = mapMessages([
+      { body: 'timed', fromMe: true, id: 'm1', timestamp: 1_700_000_000 },
+      { body: 'untimed', fromMe: true, id: 'm2' },
+    ])
+
+    expect(messages.map(m => [m.id, m.messageTimestamp])).toEqual([
+      ['m2', ''],
+      ['m1', '2023-11-14T22:13:20Z'],
+    ])
+  })
 })
 
 describe('client', () => {
