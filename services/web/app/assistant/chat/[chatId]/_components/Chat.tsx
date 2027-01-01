@@ -7,7 +7,6 @@ import { useState } from 'react'
 import { z } from 'zod'
 import { denyPendingApprovals } from '../../_helper/uimessages.helpers'
 import { getLocation } from '../../../_tools/location'
-import { namesById, toolCallProps } from './toolCall'
 import { ChatInput } from './ChatInput'
 import { ChatMessageBubble } from './ChatMessageBubble'
 import { ChatMessageList } from './ChatMessageList'
@@ -52,7 +51,8 @@ export function Chat({ chatId, initialMessages }: { chatId: string; initialMessa
             return (
               <ChatToolCall
                 key={key}
-                {...toolCallProps(part, names)}
+                part={part}
+                names={names}
                 onApprove={approvalId ? () => decide(approvalId, true) : undefined}
                 onDeny={approvalId ? () => decide(approvalId, false) : undefined}
               />
@@ -82,6 +82,22 @@ function requestBody(chatId: string, messages: UIMessage[], location: { lat: num
     isToolUIPart(part) && part.state === 'approval-responded' ? [{ approvalId: part.approval.id, approved: part.approval.approved }] : [],
   )
   return { approvals, chatId, location }
+}
+
+/** Names of the things earlier tool results listed, so that an approval can name them instead of only their id. */
+function namesById(messages: UIMessage[]): Map<string, string> {
+  const names = new Map<string, string>()
+  function collect(value: unknown): void {
+    if (Array.isArray(value)) value.forEach(collect)
+    if (typeof value !== 'object' || value === null) return
+    const entry = new Map<string, unknown>(Object.entries(value))
+    const id = entry.get('id')
+    const name = ['name', 'subject', 'title', 'displayName'].map(key => entry.get(key)).find(n => typeof n === 'string' && n)
+    if (typeof id === 'string' && typeof name === 'string') names.set(id, name)
+    entry.forEach(collect)
+  }
+  for (const message of messages) for (const part of message.parts) if ('output' in part) collect(part.output)
+  return names
 }
 
 // The server refuses with {"error": "..."}, a failing model reports plain text

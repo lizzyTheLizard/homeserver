@@ -56,7 +56,7 @@ The route saves the user message before calling the model, saves everything in `
 
 ### Chat UI
 
-`useChat` from `@ai-sdk/react` with `DefaultChatTransport`, `prepareSendMessagesRequest`, the `x-requested-with` header (so an expired session yields 401) and `sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses`. The container lives beside the page; `ChatMessageList`, `ChatMessageBubble`, `ChatToolCall` and `ChatInput` in `app/assistant/chat/[chatId]/_components` are presentational, take plain props and do not import AI SDK types beyond what they need to show. New names keep the existing `Ai*` components untouched. No history recall, chips or editable blocks.
+`useChat` from `@ai-sdk/react` with `DefaultChatTransport`, `prepareSendMessagesRequest`, the `x-requested-with` header (so an expired session yields 401) and `sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses`. The container lives beside the page; `ChatMessageList`, `ChatMessageBubble`, `ChatToolCall` and `ChatInput` in `app/assistant/chat/[chatId]/_components` are presentational; `ChatToolCall` takes the AI SDK tool part and derives what it shows, the others take plain props. New names keep the existing `Ai*` components untouched. No history recall, chips or editable blocks.
 
 ### System prompt
 
