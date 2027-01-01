@@ -27,7 +27,7 @@ Every page, data change, chat request and sign-in callback of the assistant appl
 
 ### Requirement: The chat is the main page of the application
 
-The application SHALL offer the pages Assistant, WhatsApp and Microsoft, and SHALL open the Assistant chat when the application itself is opened.
+The application SHALL offer the pages Assistant, History, WhatsApp and Microsoft, and SHALL open the Assistant chat when the application itself is opened.
 
 #### Scenario: Opening the application
 
