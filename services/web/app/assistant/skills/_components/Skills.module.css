@@ -1,0 +1,11 @@
+.skills {
+  display: flex;
+  flex-direction: column;
+}
+
+/* A document needs more room than the usual sidebar */
+@media (min-width: 600px) {
+  :root:has(.skills) {
+    --sidebar-width: min(700px, 50vw);
+  }
+}

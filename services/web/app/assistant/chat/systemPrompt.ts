@@ -1,6 +1,7 @@
 import { Temporal } from 'temporal-polyfill'
+import type { SkillSummary } from '../_data/Skill'
 
-export function systemPrompt(location: { lat: number; lon: number }): string {
+export function systemPrompt(location: { lat: number; lon: number }, skills: SkillSummary[]): string {
   return `You are the personal assistant of the signed-in user. Your tone is friendly, helpful and concise.
 
 The current date and time is ${Temporal.Now.plainDateTimeISO().toString()}.
@@ -21,5 +22,10 @@ Weather in Bern on 16.07.2026:
 - Morning: partly cloudy, 18 °C
 - Afternoon: light rain, 22 °C
 
-Take an umbrella.`
+Take an umbrella.
+
+Skills are instructions for particular tasks. HARD RULE: when the topic of a request matches the description of a skill below, your first step MUST be to call load_skill with its name, before any other tool, and then follow the instructions. This applies even when another tool could answer the request directly or you think you know how. Only skip it when no description matches or the skill is already loaded in this chat.
+
+Available skills:
+${skills.map(s => `- ${s.name}: ${s.description}`).join('\n')}`
 }

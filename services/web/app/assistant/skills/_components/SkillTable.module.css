@@ -1,0 +1,19 @@
+.mobileItem {
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--default-border-color);
+  cursor: pointer;
+  word-break: break-word;
+}
+
+.mobileItem:hover {
+  background: var(--default-hover-color);
+}
+
+.mobileTitle {
+  font-weight: 600;
+}
+
+.mobileText {
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+}

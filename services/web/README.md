@@ -24,6 +24,8 @@ A refused sign-in creates no session; the cookie only keeps the account's name (
 
 The assistant application (`app/assistant/`) is only for members of the group `assistant`. Its chat is built with AI SDK UI: `POST /assistant/chat/api` streams the answer and stores the chat in the table `assistant_chat`, one address per chat. The browser only sends new messages and approval decisions, the history lives on the server. Which tools need approval is listed in `assistant/chat/tools.ts`; a new tool has to be classified there.
 
+The chat has skills: the system prompt lists their names and descriptions, and the tool `load_skill` returns the instructions of one. System skills are defined in code, one Markdown file each in [`app/assistant/_skills/`](app/assistant/_skills) with `name` (equal to the file name) and `description` frontmatter. Users manage their own skills at `/assistant/skills`; they are stored in the table `assistant_skill`. The start page chat does not use these skills.
+
 The startpage (`/`) has its own chat, `POST /startpage/assistant/chat` (newline-delimited JSON, conversations in the memory of the web process) with its skills in `startpage/assistant/`. It is open to every user and uses the assistant's tools without that approval step. The assistant application never imports start page code.
 
 Clients of external services are in `assistant/_external/`: the language model, Microsoft Graph, WAHA, Open-Meteo and OpenStreetMap. The mail, todo and calendar workers built on Graph are in `assistant/microsoft/_graph/`.

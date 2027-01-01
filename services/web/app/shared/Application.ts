@@ -15,6 +15,7 @@ export const applications: Application[] = [
       { href: '/assistant/history', text: 'History' },
       { href: '/assistant/whatsapp', text: 'WhatsApp' },
       { href: '/assistant/microsoft', text: 'Microsoft' },
+      { href: '/assistant/skills', text: 'Skills' },
     ],
     icon: 'assistant',
     key: 'assistant',

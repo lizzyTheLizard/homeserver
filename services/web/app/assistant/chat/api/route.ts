@@ -13,6 +13,9 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { applyApprovals, closeInterruptedCalls, denyPendingApprovals, toUIMessages } from '../_helper/uimessages.helpers'
 import { findMessages, saveMessages } from '../../_data/Message'
+import { findSkillsByOwner } from '../../_data/Skill'
+import type { SkillSummary } from '../../_data/Skill'
+import { getSystemSkills } from '../../_data/SystemSkill'
 import { systemPrompt } from '../systemPrompt'
 import { createChatTools, toolApproval } from '../tools'
 import { MAX_TOOL_ITERATIONS, agentSettings } from '../../_external/groq'
@@ -70,9 +73,10 @@ async function answer(user: UserSession, body: Body): Promise<Response> {
   // Stored before anything runs: the message survives a failing model and a decision cannot be used twice
   await save(user, chatId, messages)
 
+  const skills = await findAvailableSkills(user.email)
   const result = streamText({
     ...agentSettings,
-    instructions: systemPrompt(location),
+    instructions: systemPrompt(location, skills),
     maxOutputTokens: 2048,
     messages: await convertToModelMessages(messages, { tools }),
     stopWhen: isStepCount(MAX_TOOL_ITERATIONS),
@@ -106,6 +110,14 @@ async function answer(user: UserSession, body: Body): Promise<Response> {
 }
 
 const createMessageId = createIdGenerator({ prefix: 'msg', size: 16 })
+
+/** The skills offered to a user: the system skills, then the user's own unless a system skill has taken the name. */
+async function findAvailableSkills(ownerEmail: string): Promise<SkillSummary[]> {
+  const system = getSystemSkills()
+  const names = new Set(system.map(s => s.name))
+  const own = await nontransactional(async c => findSkillsByOwner(c, ownerEmail))
+  return [...system, ...own.filter(s => !names.has(s.name))].map(({ name, description }) => ({ description, name }))
+}
 
 async function save(user: UserSession, chatId: string, messages: UIMessage[]): Promise<void> {
   await nontransactional(async c => saveMessages(c, chatId, user.email, messages))
