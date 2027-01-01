@@ -1,8 +1,8 @@
-# web/startpage/microsoft Specification
+# web/assistant/microsoft Specification
 
 ## Purpose
 
-Defines the Microsoft area of the start page: connecting the user's Microsoft account and showing their mail, tasks and calendar events.
+Defines the Microsoft area of the assistant application: connecting the user's Microsoft account and showing their mail, tasks and calendar events.
 
 ## Requirements
 

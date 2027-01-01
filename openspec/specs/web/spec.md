@@ -27,7 +27,7 @@ Every request SHALL be authenticated before it is served, except for the paths u
 
 ### Requirement: Features are gated by the applications granted to the session
 
-The application SHALL record the applications a user may access in their session at sign-in and SHALL reject a request for a feature the session does not carry. The StartPage and CoEditor applications SHALL be granted to every user, the admin application only to a member of the group `web_admin`, and the cash application only to a user who owns at least one cash project.
+The application SHALL record the applications a user may access in their session at sign-in and SHALL reject a request for a feature the session does not carry. The StartPage and CoEditor applications SHALL be granted to every user, the admin application only to a member of the group `web_admin`, the assistant application only to a member of the group `assistant`, and the cash application only to a user who owns at least one cash project.
 
 #### Scenario: Granted feature is served
 
@@ -69,14 +69,29 @@ The application SHALL record the applications a user may access in their session
 - **WHEN** the navigation renders
 - **THEN** only the applications the session carries are shown
 
+#### Scenario: Assistant follows the group
+
+- **WHEN** a member of the groups `web` and `assistant` signs in
+- **THEN** their session carries the assistant application
+
+#### Scenario: No assistant without the group
+
+- **WHEN** a user who is not in the group `assistant` signs in
+- **THEN** their session does not carry the assistant application
+
 ### Requirement: Each application offers its pages as header links
 
-The header SHALL show the signed-in user's applications and, for the current application, links to its pages: the StartPage offers Favorites, WhatsApp and Microsoft, CoEditor offers Editor, Settings and History, the admin application offers Dashboard, Metrics, Config and Cash, and a cash project period offers Journal, Accounts, Reports and Closing.
+The header SHALL show the signed-in user's applications that have pages of their own and, for the current application, links to its pages: the assistant application offers Assistant, WhatsApp and Microsoft, CoEditor offers Editor, Settings and History, the admin application offers Dashboard, Metrics, Config and Cash, and a cash project period offers Journal, Accounts, Reports and Closing.
+
+#### Scenario: Assistant links
+
+- **WHEN** a user is in the assistant application
+- **THEN** the header links to Assistant, WhatsApp and Microsoft
 
 #### Scenario: StartPage links
 
-- **WHEN** a user is on a StartPage page
-- **THEN** the header links to Favorites, WhatsApp and Microsoft
+- **WHEN** the navigation renders
+- **THEN** it offers no StartPage entry and no Favorites link, as the start page has no pages of its own
 
 #### Scenario: CoEditor links
 
@@ -90,7 +105,7 @@ The header SHALL show the signed-in user's applications and, for the current app
 
 ### Requirement: Data changes go through server actions
 
-Mutating an entity SHALL go through the page's server action, which SHALL authenticate the user against the application it belongs to, validate the input and answer with success, including the changed entity where there is one, or with an error the caller can display.
+Mutating an entity SHALL go through the page's server action, except for chat messages, which are stored by the chat endpoint. The action SHALL authenticate the user against the application it belongs to, validate the input and answer with success, including the changed entity where there is one, or with an error the caller can display.
 
 #### Scenario: A valid change succeeds
 
@@ -147,7 +162,7 @@ A page that fails to render, is forbidden or does not exist SHALL show an error 
 
 ### Requirement: Notable changes and failures are recorded in the event log
 
-The application SHALL record notable changes and failures as events carrying a time, a level (INFO, WARN or ERROR) and a message, and SHALL make the recorded events available to the admin application. Creating, changing or deleting a record, signing in and signing out SHALL be recorded as INFO events naming the record or user.
+The application SHALL record notable changes and failures as events carrying a time, a level (INFO, WARN or ERROR) and a message, and SHALL make the recorded events available to the admin application. Creating, changing or deleting a record, signing in and signing out SHALL be recorded as INFO events naming the record or user; storing the messages of a chat is not recorded.
 
 #### Scenario: A change is recorded
 
@@ -267,7 +282,7 @@ Every shared data table SHALL offer a search field that keeps the rows where at 
 
 ### Requirement: The chat input accepts multiple lines
 
-The shared chat input, used by the assistant chat and the CoEditor custom-command input, SHALL accept and display multiple lines of text so users can compose multi-line messages such as pasted code or multi-paragraph text.
+The shared chat input, used by the start page chat and the CoEditor custom-command input, SHALL accept and display multiple lines of text so users can compose multi-line messages such as pasted code or multi-paragraph text.
 
 #### Scenario: Pasting multi-line text
 

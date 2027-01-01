@@ -145,28 +145,9 @@ The assistant SHALL offer each available skill by its name and description and S
 - **WHEN** the assistant loads a skill
 - **THEN** it receives the skill's instructions
 
-### Requirement: The assistant's WhatsApp tools return only recent messages
-
-The tool that returns a chat's messages and the WhatsApp overview SHALL return only the messages from the last 24 hours, or from the last 7 days, or from the last 30 days, whichever window first contains messages.
-
-#### Scenario: The narrowest window with messages is used
-
-- **WHEN** a chat has messages from the last 24 hours and older ones
-- **THEN** only the messages from the last 24 hours are returned
-
-#### Scenario: A wider window is used when the narrower ones are empty
-
-- **WHEN** a chat's newest message is two days old
-- **THEN** the messages from the last 7 days are returned
-
-#### Scenario: An old chat yields no messages
-
-- **WHEN** the chat's newest message is older than 30 days
-- **THEN** no messages are returned
-
 ### Requirement: The assistant reads and changes the user's data through tools
 
-The assistant SHALL be able to read and act on the user's Microsoft mail, tasks and calendar and the user's WhatsApp chats, and to look up the weather and the location of a named place, each acting on the signed-in user's own accounts.
+The assistant SHALL be able to read and act on the user's Microsoft mail, tasks and calendar and the user's WhatsApp chats, and to look up the weather and the location of a named place, each acting on the signed-in user's own accounts. It SHALL use the assistant application's tools for every user of the start page, whether or not they are granted that application, and SHALL run them without the tool approval of the assistant application's chat.
 
 #### Scenario: A question is answered from the user's data
 
@@ -182,3 +163,8 @@ The assistant SHALL be able to read and act on the user's Microsoft mail, tasks 
 
 - **WHEN** the assistant sends a WhatsApp message
 - **THEN** the message is sent as plain text to the requested chat from the user's own WhatsApp account
+
+#### Scenario: A user without the assistant application
+
+- **WHEN** a user who is not granted the assistant application asks the start page assistant about their mail
+- **THEN** the assistant reads it through its tools as for any other user

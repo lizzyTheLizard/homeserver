@@ -112,7 +112,7 @@ VoidAuth SHALL let visitors register themselves with a username, an e-mail addre
 
 ### Requirement: Group membership is managed by administrators in VoidAuth
 
-The groups `admin`, `dev`, `web`, `web_admin` and `wichteln-admin` SHALL be assigned to users only by a VoidAuth administrator.
+The groups `admin`, `dev`, `web`, `web_admin`, `assistant` and `wichteln-admin` SHALL be assigned to users only by a VoidAuth administrator.
 
 #### Scenario: A user cannot grant themselves a group
 

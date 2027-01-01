@@ -1,8 +1,8 @@
-# web/startpage/whatsapp Specification
+# web/assistant/whatsapp Specification
 
 ## Purpose
 
-Defines the WhatsApp area of the start page: pairing the account, listing chats, reading and replying to messages and archiving chats, with a separate WhatsApp account per user.
+Defines the WhatsApp area of the assistant application: pairing the account, listing chats, reading and replying to messages and archiving chats, with a separate WhatsApp account per user.
 
 ## Requirements
 
