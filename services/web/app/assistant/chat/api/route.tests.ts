@@ -3,7 +3,8 @@ import { tool } from 'ai'
 import type { UIMessage } from 'ai'
 import { MockLanguageModelV4, simulateReadableStream } from 'ai/test'
 import { z } from 'zod'
-import { createChat, findMessages } from '../../_data/Message'
+import { createChat, findMessages, saveMessages } from '../../_data/Message'
+import { createOrModifySkill, removeSkill } from '../../_data/Skill'
 import { nontransactional } from '@/app/shared/_external/db/access'
 import { POST as handler } from './route'
 import { toUIMessages } from '../_helper/uimessages.helpers'
@@ -13,12 +14,16 @@ const mocks = vi.hoisted(() => ({ getUserSession: vi.fn(), send: vi.fn(), settin
 vi.mock('@/app/shared/auth/auth', () => ({ getUserSession: mocks.getUserSession }))
 vi.mock('@/app/shared/logger', () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() } }))
 vi.mock('../../_external/groq', () => ({ MAX_TOOL_ITERATIONS: 10, agentSettings: mocks.settings }))
-vi.mock('../tools', () => ({
-  createChatTools: () => ({
-    send_whatsapp_message: tool({ execute: mocks.send, inputSchema: z.object({ chatId: z.string(), message: z.string() }) }),
-  }),
-  toolApproval: { send_whatsapp_message: 'user-approval' },
-}))
+vi.mock('../tools', async () => {
+  const { default: createSkillTools } = await import('../../_tools/skill-tools')
+  return {
+    createChatTools: (user: { applications: string[]; email: string; name: string }) => ({
+      ...createSkillTools(user),
+      send_whatsapp_message: tool({ execute: mocks.send, inputSchema: z.object({ chatId: z.string(), message: z.string() }) }),
+    }),
+    toolApproval: { send_whatsapp_message: 'user-approval' },
+  }
+})
 
 const location = { lat: 1, lon: 2 }
 let email = ''
@@ -57,6 +62,49 @@ describe('POST /assistant/chat/api', () => {
     mocks.getUserSession.mockResolvedValue(undefined)
     expect((await post({ chatId, location, message: 'x' })).status).toBe(401)
     expect(model.doStreamCalls).toHaveLength(0)
+  })
+
+  test('the prompt lists the system skills and the own ones as they are now', async () => {
+    const model = useModel(textAnswer('a'), textAnswer('b'), textAnswer('c'))
+    const chatId = await newChat()
+    const skill = { content: 'Pack socks', description: 'Packing list', id: `${email}-1`, name: 'packing' }
+    await nontransactional(async c => createOrModifySkill(c, email, skill))
+    await nontransactional(async c => createOrModifySkill(c, email, { ...skill, description: 'Shadowed', id: `${email}-2`, name: 'weather' }))
+    await nontransactional(async c => createOrModifySkill(c, 'other@test.com', { ...skill, description: 'Foreign', id: `${email}-3` }))
+
+    await (await post({ chatId, location, message: 'one' })).text()
+    await waitUntilIdle(chatId, 'a')
+    expect(prompt(model, 0)).toContain('- packing: Packing list')
+    expect(prompt(model, 0)).toContain('- email: ')
+    expect(prompt(model, 0)).not.toContain('Shadowed')
+    expect(prompt(model, 0)).not.toContain('Foreign')
+
+    await nontransactional(async c => createOrModifySkill(c, email, { ...skill, description: 'Suitcase' }))
+    await vi.waitFor(async () => expect((await post({ chatId, location, message: 'two' })).status).toBe(200))
+    await waitUntilIdle(chatId, 'b')
+    expect(prompt(model, 1)).toContain('- packing: Suitcase')
+
+    await nontransactional(async c => removeSkill(c, email, skill.id))
+    await vi.waitFor(async () => expect((await post({ chatId, location, message: 'three' })).status).toBe(200))
+    await waitUntilIdle(chatId, 'c')
+    expect(prompt(model, 2)).not.toContain('- packing')
+  })
+
+  test('a chat that loaded a since deleted skill can be continued', async () => {
+    useModel(textAnswer('Still here'))
+    const chatId = await newChat()
+    const call = { input: { name: 'gone' }, output: 'Old instructions', state: 'output-available', toolCallId: 'l1', type: 'tool-load_skill' }
+    await nontransactional(async c =>
+      saveMessages(c, chatId, email, [
+        { id: 'u1', parts: [{ text: 'hi', type: 'text' }], role: 'user' },
+        { id: 'a1', parts: [call], role: 'assistant' },
+      ]),
+    )
+
+    const response = await post({ chatId, location, message: 'again' })
+
+    expect(response.status).toBe(200)
+    expect(await response.text()).toContain('Still here')
   })
 
   test('a change waits for approval and runs once with the proposed values', async () => {
@@ -205,4 +253,8 @@ async function requestSend(chatId: string): Promise<string> {
 
 function text(message: UIMessage): string {
   return message.parts.map(p => (p.type === 'text' ? p.text : '')).join('')
+}
+
+function prompt(model: MockLanguageModelV4, call: number): string {
+  return JSON.stringify(model.doStreamCalls[call].prompt[0])
 }

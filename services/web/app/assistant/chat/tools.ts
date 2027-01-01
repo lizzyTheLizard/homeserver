@@ -1,6 +1,7 @@
 import type { ToolSet } from 'ai'
 import type { UserSession } from '@/app/shared/auth/session'
 import createGeolocationTools from '../_tools/geolocation-tools'
+import createSkillTools from '../_tools/skill-tools'
 import createWeatherTools from '../_tools/weather-tools'
 import createMicrosoftCalendarTools from '../microsoft/_tools/microsoft-calendar-tools'
 import createMicrosoftMailTools from '../microsoft/_tools/microsoft-mail-tools'
@@ -23,6 +24,7 @@ export const READING_TOOLS = [
   'list_todo_lists',
   'list_todo_tasks',
   'list_whatsapp_chats',
+  'load_skill',
 ]
 
 /** Tools that send, create, change or archive something and therefore need the user's approval. */
@@ -46,6 +48,7 @@ export function createChatTools(user: UserSession): ToolSet {
     ...createMicrosoftCalendarTools(user),
     ...createMicrosoftMailTools(user),
     ...createMicrosoftTodoTools(user),
+    ...createSkillTools(user),
     ...createWeatherTools(),
     ...createWhatsappTools(user),
   }

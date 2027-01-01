@@ -1,0 +1,6 @@
+.editor {
+  border: 1px solid var(--default-border-color);
+  border-radius: var(--border-radius);
+  /* The editor applies this class to its popups too, which must be above the sidebar on small screens */
+  z-index: 400;
+}

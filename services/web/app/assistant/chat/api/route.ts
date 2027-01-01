@@ -13,6 +13,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { applyApprovals, closeInterruptedCalls, denyPendingApprovals, toUIMessages } from '../_helper/uimessages.helpers'
 import { findMessages, saveMessages } from '../../_data/Message'
+import { findAvailableSkills } from '../../_data/availableSkills'
 import { systemPrompt } from '../systemPrompt'
 import { createChatTools, toolApproval } from '../tools'
 import { MAX_TOOL_ITERATIONS, agentSettings } from '../../_external/groq'
@@ -70,9 +71,10 @@ async function answer(user: UserSession, body: Body): Promise<Response> {
   // Stored before anything runs: the message survives a failing model and a decision cannot be used twice
   await save(user, chatId, messages)
 
+  const skills = await nontransactional(async c => findAvailableSkills(c, user.email))
   const result = streamText({
     ...agentSettings,
-    instructions: systemPrompt(location),
+    instructions: systemPrompt(location, skills),
     maxOutputTokens: 2048,
     messages: await convertToModelMessages(messages, { tools }),
     stopWhen: isStepCount(MAX_TOOL_ITERATIONS),
