@@ -20,7 +20,7 @@ const meta = {
     )
   },
   tags: ['autodocs'],
-  title: 'Shared/Chat/ChatInput',
+  title: 'Assistant/ChatInput',
 } satisfies Meta<typeof ChatInput>
 
 export default meta

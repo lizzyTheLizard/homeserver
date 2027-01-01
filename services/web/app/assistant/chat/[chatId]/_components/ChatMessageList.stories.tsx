@@ -15,7 +15,7 @@ const meta = {
     ),
   ],
   tags: ['autodocs'],
-  title: 'Shared/Chat/ChatMessageList',
+  title: 'Assistant/ChatMessageList',
 } satisfies Meta<typeof ChatMessageList>
 
 export default meta

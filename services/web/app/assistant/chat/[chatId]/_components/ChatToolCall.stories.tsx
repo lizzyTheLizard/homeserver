@@ -6,7 +6,7 @@ const meta = {
   args: { onApprove: fn(), onDeny: fn(), title: 'Send WhatsApp message' },
   component: ChatToolCall,
   tags: ['autodocs'],
-  title: 'Shared/Chat/ChatToolCall',
+  title: 'Assistant/ChatToolCall',
 } satisfies Meta<typeof ChatToolCall>
 
 export default meta

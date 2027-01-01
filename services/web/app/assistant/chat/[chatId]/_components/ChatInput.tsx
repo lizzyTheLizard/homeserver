@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { Icon } from '../Icon'
+import { Icon } from '@/app/shared/_components/Icon'
 import styles from './ChatInput.module.css'
 
 export interface ChatInputProps {

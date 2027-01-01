@@ -1,6 +1,6 @@
 import { getToolName } from 'ai'
 import type { DynamicToolUIPart, ToolUIPart, UIMessage } from 'ai'
-import type { ChatToolCallProps, ChatToolCallState } from '@/app/shared/_components/chat/ChatToolCall'
+import type { ChatToolCallProps, ChatToolCallState } from './ChatToolCall'
 
 type ToolPart = ToolUIPart | DynamicToolUIPart
 

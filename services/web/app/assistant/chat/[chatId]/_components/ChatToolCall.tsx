@@ -1,4 +1,4 @@
-import { Button } from '../form/Button'
+import { Button } from '@/app/shared/_components/form/Button'
 import styles from './ChatToolCall.module.css'
 
 export type ChatToolCallState = 'running' | 'approval' | 'done' | 'failed' | 'denied'

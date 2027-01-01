@@ -12,7 +12,7 @@ The start page mixes a landing page, favorites, personal-data pages and a chat w
 - **BREAKING** The Microsoft sign-in callback address becomes `/assistant/microsoft/callback` and must be registered in Entra.
 - New main page of the application: a chat built on AI SDK UI, one address per chat, chats and messages stored in the database.
 - The Microsoft, WhatsApp, weather and geolocation tools are server-side tools owned by the assistant application. The new chat asks for approval before every tool that sends, creates, changes or archives something.
-- New, simplified presentational chat components in `shared/_components/chat`, with stories. The existing components stay unchanged.
+- New, simplified presentational chat components in `app/assistant/chat/[chatId]/_components`, with stories. The existing components stay unchanged.
 - The start page chat stays as it is for every user and uses the tools and integrations of the assistant application (confirmed: no role check there). Nothing in the assistant application refers to start page code.
 - The StartPage entry leaves the header navigation, as it has no pages of its own any more; the start page stays at `/`.
 

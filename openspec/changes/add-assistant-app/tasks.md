@@ -28,7 +28,7 @@ All paths are relative to `services/web` unless stated otherwise.
 
 ## 5. Chat components
 
-- [x] 5.1 Add `ChatInput` in `shared/_components/chat` with CSS module and stories; verify interaction tests for Enter, modifier+Enter, empty and disabled
+- [x] 5.1 Add `ChatInput` in `app/assistant/chat/[chatId]/_components` with CSS module and stories; verify interaction tests for Enter, modifier+Enter, empty and disabled
 - [x] 5.2 Add `ChatMessageBubble` and `ChatToolCall` (running, done, failed, denied, approval with values) with stories; verify plain-text rendering, wrapping and approve/deny interaction tests
 - [x] 5.3 Add `ChatMessageList` (scrolls, follows new content) with stories; verify stories for empty, working, error and long conversations
 

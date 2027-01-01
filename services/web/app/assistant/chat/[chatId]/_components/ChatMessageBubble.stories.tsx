@@ -5,7 +5,7 @@ import { ChatMessageBubble } from './ChatMessageBubble'
 const meta = {
   component: ChatMessageBubble,
   tags: ['autodocs'],
-  title: 'Shared/Chat/ChatMessageBubble',
+  title: 'Assistant/ChatMessageBubble',
 } satisfies Meta<typeof ChatMessageBubble>
 
 export default meta

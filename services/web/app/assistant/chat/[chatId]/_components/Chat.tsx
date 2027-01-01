@@ -9,10 +9,10 @@ import { denyPendingApprovals } from '../../history'
 import { getLocation } from '../../../_tools/location'
 import { requestBody } from './requestBody'
 import { namesById, toolCallProps } from './toolCall'
-import { ChatInput } from '@/app/shared/_components/chat/ChatInput'
-import { ChatMessageBubble } from '@/app/shared/_components/chat/ChatMessageBubble'
-import { ChatMessageList } from '@/app/shared/_components/chat/ChatMessageList'
-import { ChatToolCall } from '@/app/shared/_components/chat/ChatToolCall'
+import { ChatInput } from './ChatInput'
+import { ChatMessageBubble } from './ChatMessageBubble'
+import { ChatMessageList } from './ChatMessageList'
+import { ChatToolCall } from './ChatToolCall'
 
 export function Chat({ chatId, initialMessages }: { chatId: string; initialMessages: UIMessage[] }) {
   const [input, setInput] = useState('')
