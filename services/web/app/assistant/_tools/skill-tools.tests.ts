@@ -6,7 +6,7 @@ import { nontransactional } from '@/app/shared/_external/db/access'
 
 describe('load_skill', () => {
   test('returns a system skill', async ({ task }) => {
-    await expect(load(task.id, 'weather')).resolves.toContain('get_detailed_weather')
+    await expect(load(task.id, 'calendar')).resolves.toContain('list_calendar_events')
   })
 
   test('returns an own skill', async ({ task }) => {
@@ -16,9 +16,9 @@ describe('load_skill', () => {
   })
 
   test('prefers the system skill over an own one of the same name', async ({ task }) => {
-    await createSkill(task.id, 'weather', 'Mine')
+    await createSkill(task.id, 'calendar', 'Mine')
 
-    await expect(load(task.id, 'weather')).resolves.not.toBe('Mine')
+    await expect(load(task.id, 'calendar')).resolves.not.toBe('Mine')
   })
 
   test('fails for a foreign or unknown skill', async ({ task }) => {

@@ -69,7 +69,7 @@ describe('POST /assistant/chat/api', () => {
     const chatId = await newChat()
     const skill = { content: 'Pack socks', description: 'Packing list', id: `${email}-1`, name: 'packing' }
     await nontransactional(async c => createOrModifySkill(c, email, skill))
-    await nontransactional(async c => createOrModifySkill(c, email, { ...skill, description: 'Shadowed', id: `${email}-2`, name: 'weather' }))
+    await nontransactional(async c => createOrModifySkill(c, email, { ...skill, description: 'Shadowed', id: `${email}-2`, name: 'email' }))
     await nontransactional(async c => createOrModifySkill(c, 'other@test.com', { ...skill, description: 'Foreign', id: `${email}-3` }))
 
     await (await post({ chatId, location, message: 'one' })).text()
