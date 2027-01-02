@@ -87,15 +87,15 @@ describe('loadMessages', () => {
     signIn(task.id)
     vi.mocked(getWhatsappMessages).mockResolvedValue([])
 
-    expect(await loadMessages('123@s.whatsapp.net')).toEqual([])
+    expect(await loadMessages('123@s.whatsapp.net')).toEqual({ data: [], success: true })
     expect(getWhatsappMessages).toHaveBeenCalledWith(task.id, '123@s.whatsapp.net')
   })
 
-  test('logs and rethrows a failure', async ({ task }) => {
+  test('logs and reports a failure', async ({ task }) => {
     signIn(task.id)
     vi.mocked(getWhatsappMessages).mockRejectedValue(new Error('bridge down'))
 
-    await expect(loadMessages('x')).rejects.toThrow('bridge down')
+    expect(await loadMessages('x')).toEqual({ error: 'bridge down', success: false })
     expect(mockWarn.mock.calls[0][0]).toContain('bridge down')
   })
 })

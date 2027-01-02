@@ -1,5 +1,5 @@
 // oxlint-disable eslint/no-underscore-dangle -- field names of the WAHA/whatsapp-web.js payloads
-import type { Chat, Message, SyncStatus } from './waha-types'
+import type { Chat, Contact, LidMapping, Message, SyncStatus } from './waha-types'
 import { config } from '@/app/shared/config'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
@@ -40,9 +40,23 @@ export async function getWhatsappChats(userId: string): Promise<Chat[]> {
 }
 
 export async function getWhatsappMessages(userId: string, chatId: string): Promise<Message[]> {
+  const contacts = await getContacts(userId)
+  const lidMappings = await getLidMappings(userId)
   const url = `/api/${sessionName(userId)}/chats/${encodeURIComponent(chatId)}/messages?limit=${MESSAGES_LIMIT.toString()}&downloadMedia=false`
   const response = await wahaFetch(url, {}, 'fetch messages')
-  return mapMessages(await response.json())
+  return mapMessages(await response.json(), contacts, lidMappings)
+}
+
+async function getContacts(userId: string): Promise<Contact[]> {
+  const url = `/api/contacts/all?session=${sessionName(userId)}`
+  const response = await wahaFetch(url, {}, 'fetch contacts')
+  return mapContacts(await response.json())
+}
+
+async function getLidMappings(userId: string): Promise<LidMapping[]> {
+  const url = `/api/${sessionName(userId)}/lids?limit=9999`
+  const response = await wahaFetch(url, {}, 'fetch lid mappings')
+  return mapLidMappings(await response.json())
 }
 
 export async function sendWhatsappMessage(userId: string, chatId: string, message: string): Promise<void> {
@@ -79,13 +93,25 @@ export function mapChats(data: unknown): Chat[] {
     .sort((a, b) => (Date.parse(b.lastMessageTimestamp) || 0) - (Date.parse(a.lastMessageTimestamp) || 0))
 }
 
-export function mapMessages(data: unknown): Message[] {
+export function mapMessages(data: unknown, contacts: Contact[], lidMappings: LidMapping[]): Message[] {
   return z
     .array(messageSchema)
     .parse(data)
-    .map(mapMessage)
+    .map(message => mapMessage(message, contacts, lidMappings))
     .filter(message => message.content.length > 0)
     .sort((a, b) => (Date.parse(a.messageTimestamp) || 0) - (Date.parse(b.messageTimestamp) || 0))
+}
+
+export function mapContacts(data: unknown): Contact[] {
+  return z
+    .array(contactSchema)
+    .parse(data)
+    .filter(contact => !contact.isGroup)
+    .map(mapContact)
+}
+
+export function mapLidMappings(data: unknown): LidMapping[] {
+  return z.array(lidMappingSchema).parse(data)
 }
 
 interface FetchOptions {
@@ -99,7 +125,7 @@ async function wahaFetch(path: string, options: FetchOptions, action: string): P
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
     headers: { 'X-Api-Key': config.WAHA_API_KEY, ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }) },
     method: options.method ?? 'GET',
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(40_000),
   })
   if (response.ok || (options.allowNotFound === true && response.status === 404)) return response
   throw new Error(`Failed to ${action}: ${response.status.toString()} ${await response.text()}`)
@@ -142,9 +168,24 @@ const messageSchema = z.object({
   body: z.string().nullish(),
   from: z.string().nullish(),
   fromMe: z.boolean(),
-  id: z.union([z.string(), z.object({ _serialized: z.string() })]),
+  id: z.string(),
   notifyName: z.string().nullish(),
+  participant: z.string().nullish(),
   timestamp: z.number().nullish(),
+  to: z.string().nullish(),
+})
+
+const contactSchema = z.object({
+  id: z.string(),
+  isGroup: z.boolean(),
+  name: z.string().nullish(),
+  number: z.string().nullish(),
+  pushname: z.string().nullish(),
+})
+
+const lidMappingSchema = z.object({
+  lid: z.string(),
+  pn: z.string(),
 })
 
 function mapChat(chat: z.infer<typeof chatSchema>): Chat {
@@ -159,15 +200,29 @@ function mapChat(chat: z.infer<typeof chatSchema>): Chat {
   }
 }
 
-function mapMessage(message: z.infer<typeof messageSchema>): Message {
-  const sender = message.author ?? message.from ?? ''
-  const name = (message.notifyName ?? message._data?.notifyName ?? '').trim()
+function mapMessage(message: z.infer<typeof messageSchema>, contacts: Contact[], lidMappings: LidMapping[]): Message {
+  let sender = message.participant ?? message.from ?? ''
+  if (sender.endsWith('@lid')) sender = lidMappings.find(m => m.lid === sender)?.pn ?? sender
   return {
     content: message.body ?? '',
     fromMe: message.fromMe,
-    fromName: message.fromMe ? 'Me' : name || sender.replace(/@(?:c\.us|s\.whatsapp\.net|lid)$/, ''),
-    id: typeof message.id === 'string' ? message.id : message.id._serialized,
+    fromName: message.fromMe ? 'Me' : senderName(message, sender, contacts),
+    id: message.id,
     messageTimestamp: toIso(message.timestamp),
+  }
+}
+
+// The contact's name or push name, else the name sent with the message, else the number
+function senderName(message: z.infer<typeof messageSchema>, sender: string, contacts: Contact[]): string {
+  const contactName = contacts.find(c => c.id === sender)?.name
+  const notifyName = (message.notifyName ?? message._data?.notifyName)?.trim()
+  return contactName || notifyName || sender.replace(/@(?:c\.us|s\.whatsapp\.net|lid)$/, '')
+}
+
+function mapContact(contact: z.infer<typeof contactSchema>): Contact {
+  return {
+    id: contact.id,
+    name: contact.name?.trim() || contact.pushname?.trim() || '',
   }
 }
 

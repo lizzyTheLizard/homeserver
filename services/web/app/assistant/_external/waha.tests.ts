@@ -6,6 +6,7 @@ import {
   getWhatsappMessages,
   getWhatsappStatus,
   mapChats,
+  mapContacts,
   mapMessages,
   mapSessionStatus,
   sendWhatsappMessage,
@@ -76,30 +77,75 @@ describe('mapChats', () => {
 })
 
 describe('mapMessages', () => {
-  test('maps, drops empty messages and sorts oldest first', () => {
-    const messages = mapMessages([
-      { _data: { notifyName: 'Bob' }, body: 'later', from: '4179@c.us', fromMe: false, id: 'm2', timestamp: 1_700_000_100 },
-      { body: 'first', fromMe: true, id: { _serialized: 'm1' }, timestamp: 1_700_000_000 },
-      { body: '', from: '4179@c.us', fromMe: false, id: 'm3', timestamp: 1_700_000_200 },
-      { author: '4178@c.us', body: 'group', from: 'g@g.us', fromMe: false, id: 'm4', timestamp: 1_700_000_300 },
-    ])
+  test('drops empty messages and sorts oldest first', () => {
+    const messages = mapMessages(
+      [
+        { body: 'later', from: '4179@c.us', fromMe: false, id: 'm2', timestamp: 1_700_000_100 },
+        { body: 'first', from: '4170@c.us', fromMe: true, id: 'm1', timestamp: 1_700_000_000 },
+        { body: '', from: '4179@c.us', fromMe: false, id: 'm3', timestamp: 1_700_000_200 },
+      ],
+      [{ id: '4170@c.us', name: 'My Own Name' }],
+      [],
+    )
 
     expect(messages.map(m => [m.id, m.fromName, m.content])).toEqual([
       ['m1', 'Me', 'first'],
-      ['m2', 'Bob', 'later'],
-      ['m4', '4178', 'group'],
+      ['m2', '4179', 'later'],
     ])
   })
 
+  test.each([
+    ['the contact of the sender', { from: '4179@c.us', notifyName: 'Push' }, 'Bob'],
+    ['the group participant, not the group', { from: 'g@g.us', participant: '4179@c.us' }, 'Bob'],
+    ['the contact behind a LID', { from: '111@lid' }, 'Bob'],
+    ['the name sent with an unknown sender', { from: '4178@c.us', notifyName: ' Carol ' }, 'Carol'],
+    ['the name in the raw data of an unknown sender', { _data: { notifyName: 'Dan' }, from: '4178@c.us' }, 'Dan'],
+    ['the number of a nameless contact', { from: '4177@c.us' }, '4177'],
+    ['the number behind a LID without a contact', { from: '222@lid' }, '4176'],
+    ['the LID without a mapping', { from: '333@lid' }, '333'],
+  ])('names a message after %s', (_case, message, fromName) => {
+    const contacts = [
+      { id: '4179@c.us', name: 'Bob' },
+      { id: '4177@c.us', name: '' },
+    ]
+    const lidMappings = [
+      { lid: '111@lid', pn: '4179@c.us' },
+      { lid: '222@lid', pn: '4176@c.us' },
+    ]
+
+    expect(mapMessages([{ body: 'hi', fromMe: false, id: 'm1', ...message }], contacts, lidMappings)[0]?.fromName).toBe(fromName)
+  })
+
   test('keeps a message without a timestamp, with an empty time', () => {
-    const messages = mapMessages([
-      { body: 'timed', fromMe: true, id: 'm1', timestamp: 1_700_000_000 },
-      { body: 'untimed', fromMe: true, id: 'm2' },
-    ])
+    const messages = mapMessages(
+      [
+        { body: 'timed', fromMe: true, id: 'm1', timestamp: 1_700_000_000 },
+        { body: 'untimed', fromMe: true, id: 'm2' },
+      ],
+      [],
+      [],
+    )
 
     expect(messages.map(m => [m.id, m.messageTimestamp])).toEqual([
       ['m2', ''],
       ['m1', '2023-11-14T22:13:20Z'],
+    ])
+  })
+})
+
+describe('mapContacts', () => {
+  test('prefers the saved name over the push name and drops groups', () => {
+    const contacts = mapContacts([
+      { id: 'a@c.us', isGroup: false, name: 'Saved', pushname: 'Push' },
+      { id: 'b@c.us', isGroup: false, name: ' ', pushname: 'Push' },
+      { id: 'c@c.us', isGroup: false },
+      { id: 'g@g.us', isGroup: true, name: 'Group' },
+    ])
+
+    expect(contacts).toEqual([
+      { id: 'a@c.us', name: 'Saved' },
+      { id: 'b@c.us', name: 'Push' },
+      { id: 'c@c.us', name: '' },
     ])
   })
 })
@@ -145,11 +191,15 @@ describe('client', () => {
 
   test('getWhatsappChats and getWhatsappMessages map the responses', async () => {
     fetchMock.mockResolvedValueOnce(json([{ archived: true, id: 'a@c.us', name: 'Alice', timestamp: 1_700_000_000 }]))
-    fetchMock.mockResolvedValueOnce(json([{ body: 'hi', fromMe: true, id: 'm1', timestamp: 1_700_000_000 }]))
+    fetchMock.mockResolvedValueOnce(json([{ id: '4179@c.us', isGroup: false, name: 'Bob' }]))
+    fetchMock.mockResolvedValueOnce(json([{ lid: '111@lid', pn: '4179@c.us' }]))
+    fetchMock.mockResolvedValueOnce(json([{ body: 'hi', from: '111@lid', fromMe: false, id: 'm1', timestamp: 1_700_000_000 }]))
 
     expect((await getWhatsappChats('a@b.ch'))[0]?.isArchived).toBe(true)
-    expect(await getWhatsappMessages('a@b.ch', 'a@c.us')).toHaveLength(1)
-    expect(calls()[1]?.url).toContain('/chats/a%40c.us/messages')
+    expect((await getWhatsappMessages('a@b.ch', 'a@c.us'))[0]?.fromName).toBe('Bob')
+    expect(calls()[1]?.url).toContain(`/api/contacts/all?session=${sessionName('a@b.ch')}`)
+    expect(calls()[2]?.url).toContain(`/api/${sessionName('a@b.ch')}/lids`)
+    expect(calls()[3]?.url).toContain('/chats/a%40c.us/messages')
     expect(calls()[0]?.url).toContain('sortBy=conversationTimestamp')
   })
 

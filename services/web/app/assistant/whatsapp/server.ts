@@ -30,9 +30,9 @@ export async function loadData(): Promise<{ chats: Chat[]; status: SyncStatus; e
   }
 }
 
-export async function loadMessages(chatId: string): Promise<Message[]> {
+export async function loadMessages(chatId: string): ActionResponse<Message[]> {
   const user = await getAuthenticatedUserSession('assistant')
-  return withUser(async email => getWhatsappMessages(email, chatId), user.email)
+  return toResponse(withUser(async email => getWhatsappMessages(email, chatId), user.email))
 }
 
 export async function getStatus(): ActionResponse<SyncStatus> {
