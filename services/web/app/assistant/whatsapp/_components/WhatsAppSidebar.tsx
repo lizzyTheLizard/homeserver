@@ -23,13 +23,17 @@ export function WhatsAppSidebar({ selectedChat, sidebarId, onArchivedChange, onM
   const [archiveLoading, setArchiveLoading] = useState(false)
   const [sendLoading, setSendLoading] = useState(false)
   const [actionError, setActionError] = useState<string | undefined>(undefined)
+  const [loadError, setLoadError] = useState<string | undefined>(undefined)
   const [messageText, setMessageText] = useState('')
   const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!selectedChat) return
     void loadMessages(selectedChat.id)
-      .then(setMessages)
+      .then(result => {
+        if (result.success) setMessages(result.data)
+        else setLoadError(result.error)
+      })
       .finally(() => {
         setMessagesLoading(false)
       })
@@ -72,10 +76,15 @@ export function WhatsAppSidebar({ selectedChat, sidebarId, onArchivedChange, onM
 
   // WAHA can take a moment to list a new message, so read again shortly after
   function reloadMessages(chatId: string) {
-    void loadMessages(chatId).then(setMessages)
+    void loadMessages(chatId).then(showReloaded)
     setTimeout(() => {
-      void loadMessages(chatId).then(setMessages)
+      void loadMessages(chatId).then(showReloaded)
     }, RELOAD_DELAY_MS)
+  }
+
+  function showReloaded(result: Awaited<ReturnType<typeof loadMessages>>) {
+    if (result.success) setMessages(result.data)
+    setLoadError(result.success ? undefined : result.error)
   }
 
   return (
@@ -88,6 +97,7 @@ export function WhatsAppSidebar({ selectedChat, sidebarId, onArchivedChange, onM
             {!messagesLoading && messages?.map(msg => <MessageBubble key={msg.id} message={msg} />)}
           </div>
           <div className={styles.sidebarActions}>
+            {loadError && <div className="error">{loadError}</div>}
             {actionError && <div className="error">{actionError}</div>}
             <div className={styles.sidebarActionRow}>
               <Button

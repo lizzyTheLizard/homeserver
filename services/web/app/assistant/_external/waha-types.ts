@@ -15,3 +15,13 @@ export interface Chat {
   isGroup: boolean
   lastMessageTimestamp: string
 }
+
+export interface Contact {
+  id: string
+  name: string
+}
+
+export interface LidMapping {
+  lid: string
+  pn: string
+}
