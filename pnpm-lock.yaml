@@ -204,7 +204,7 @@ importers:
         version: 3.1.0
       croner:
         specifier: ^11.0.1
-        version: 11.2.1
+        version: 11.2.2
     devDependencies:
       '@types/node':
         specifier: ^26.6.2
@@ -3237,8 +3237,8 @@ packages:
   crelt@1.0.7:
     resolution: {integrity: sha512-aK6BbWfhf4U/wCcLHKPJl/xa6VkVstRaPywWtMKGwuOLc/wZTyQYuoxgvZnNsBvv7Kg3YTBQYYBCggcviQczuA==}
 
-  croner@11.2.1:
-    resolution: {integrity: sha512-hjI6YpuuHXKEuNp6JvNqqtz0KUxgTFGBoqQQ9A77kN5kF+INZdQoqFI9J7nQF8H9LXK/vKMVBt27X2qSljrd5A==}
+  croner@11.2.2:
+    resolution: {integrity: sha512-Yb8+4TPcXvRV8Ssz4SKSmLrn7C+C9l+W4L97fTLoTp1wH9Z9rPv/9dFqTYgJjkmSbu3WNKa/67ZLiQhl/BcVEQ==}
     engines: {node: '>=18.0'}
 
   cross-spawn@7.0.6:
@@ -7633,7 +7633,7 @@ snapshots:
 
   crelt@1.0.7: {}
 
-  croner@11.2.1: {}
+  croner@11.2.2: {}
 
   cross-spawn@7.0.6:
     dependencies:
