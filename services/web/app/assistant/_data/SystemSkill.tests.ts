@@ -8,7 +8,7 @@ describe('system skills', () => {
   test('all files are valid and have unique names', () => {
     const names = getSystemSkills().map(s => s.name)
 
-    expect(names).toEqual(['calendar', 'email', 'todo', 'weather', 'whatsapp'])
+    expect(names).toEqual(['calendar', 'email', 'todo', 'whatsapp'])
   })
 
   test('only name tools the chat has', () => {

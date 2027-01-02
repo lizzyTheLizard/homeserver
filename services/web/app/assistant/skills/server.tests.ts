@@ -26,7 +26,7 @@ describe('skills actions', () => {
     expect(await saveSkill(skill)).toMatchObject({ data: skill, success: true })
     expect(await saveSkill({ ...skill, content: '## Changed\n\n- a' })).toMatchObject({ success: true })
     const data = await loadSkills()
-    expect(data.systemSkills.map(s => s.name)).toContain('weather')
+    expect(data.systemSkills.map(s => s.name)).toContain('email')
     expect(data.ownSkills).toMatchObject([{ content: '## Changed\n\n- a', name: 'packing' }])
 
     expect(await deleteSkill(skill.id)).toMatchObject({ success: true })
@@ -38,7 +38,7 @@ describe('skills actions', () => {
     ['name', 'With Space'],
     ['name', 'double--hyphen'],
     ['name', 'a'.repeat(65)],
-    ['name', 'weather'],
+    ['name', 'email'],
     ['description', '  '],
     ['description', 'two\nlines'],
     ['description', 'a'.repeat(1025)],
